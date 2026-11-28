@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'ranged',
   attackStyle: 'Ranged physical attack',
   identity: 'Accuracy and exploiting weaknesses',
-  baseDamage: { min: 8, max: 11 },
+  baseDamage: { min: 7, max: 10 },
   basicAttack: 'aimed_shot',
   basicAttackCost: 2,
   art: {

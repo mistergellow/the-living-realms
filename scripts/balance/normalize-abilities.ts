@@ -22,6 +22,7 @@ import {
   SKILLS,
   WEAPON_TYPES,
   abilityValue,
+  precisionDamageFactor,
   abilityCost,
   type AbilityDef,
   type AbilityEffect,
@@ -76,7 +77,8 @@ const hasNumbers = (a: AbilityDef) =>
 
 /** The factor that puts an ability on budget (searching, since rounding moves it). */
 function factorFor(a: AbilityDef): number {
-  const want = TARGET * (TUNE[a.id] ?? 1) * abilityCost(a);
+  // Request #98: Precision weapons hit softer (they attack more often).
+  const want = TARGET * (TUNE[a.id] ?? 1) * precisionDamageFactor(a) * abilityCost(a);
   let lo = 0.05;
   let hi = 8;
   for (let i = 0; i < 40; i++) {

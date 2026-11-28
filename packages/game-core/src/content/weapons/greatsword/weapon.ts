@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Wide two-handed swings',
   identity: 'Hits the two nearest enemies at once',
-  baseDamage: { min: 10, max: 14 },
+  baseDamage: { min: 11, max: 14 },
   basicAttack: 'great_swing',
   basicAttackCost: 3,
   art: {

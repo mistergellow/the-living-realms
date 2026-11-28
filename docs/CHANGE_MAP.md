@@ -394,6 +394,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Ação nova:** `combatActionSchema` → `planAction`/`resolvePlanned` (engine) ou `rift/run.ts` + `rifts.service.ts` (`act`) se for de corrida → `CombatPage.tsx`/`RunPage.tsx`
 - **Posições da formação (D38, 3 colunas × 2 linhas) mudarem:** `combat-layout.ts` (`place`) e o teste `combat-render.test.ts`
 - Equilíbrio: `pnpm sim` (`scripts/simulate-balance.ts`) depois de mudar números; metas em `docs/REQUESTS.md` (A23)
+- **Armas de Precision com menos dano (pedido #98, D142/A158):** `PRECISION_WEAPON_RULES`/`precisionDamageFactor` (`game-core/src/balance.ts`) → alvo do `normalize-abilities.ts`, teto do fator no `tune.ts`, teste `balance.test.ts` (orçamento × poder × fator). Mudar o atributo de uma arma (`weapons/<tipo>/weapon.ts`) muda isto também
 
 ## Estados, Block e intenções (Slay the Spire + Darkest Dungeon)
 

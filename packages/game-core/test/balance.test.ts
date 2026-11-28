@@ -7,6 +7,7 @@ import {
   RIFT_TIER_RULES,
   SKILLS,
   budgetRatio,
+  precisionDamageFactor,
   getAbility,
   riftTierModifiers,
   type AbilityDef,
@@ -34,7 +35,12 @@ const players = [
 describe('ability budget (request #94, combat C1)', () => {
   it('every player ability gives its budget × its power (within the tolerance)', () => {
     const off = players
-      .map((a) => ({ id: a.id, ratio: budgetRatio(a), power: ABILITY_POWER[a.id] ?? 1 }))
+      // Request #98: Precision weapons are set below the budget on purpose.
+      .map((a) => ({
+        id: a.id,
+        ratio: budgetRatio(a),
+        power: (ABILITY_POWER[a.id] ?? 1) * precisionDamageFactor(a),
+      }))
       .filter(
         (x) =>
           x.ratio < x.power * (1 - BUDGET_RULES.tolerance) ||

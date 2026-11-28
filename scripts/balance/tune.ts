@@ -13,7 +13,12 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ABILITY_POWER, POWER_LIMITS } from '../../packages/game-core/src/index.js';
+import {
+  ABILITY_POWER,
+  getAbility,
+  POWER_LIMITS,
+  precisionDamageFactor,
+} from '../../packages/game-core/src/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TARGET = Number(process.env.TARGET ?? 52);
@@ -98,8 +103,13 @@ for (let round = 1; round <= ROUNDS; round++) {
     // Nudge towards the target; damped so the sim's noise does not make it swing.
     const step =
       1 + Math.max(-0.1, Math.min(0.1, (TARGET - win) / Number(process.env.DAMP ?? 250)));
-    for (const id of own)
-      tune[id] = Math.max(POWER_LIMITS.min, Math.min(POWER_LIMITS.max, (tune[id] ?? 1) * step));
+    for (const id of own) {
+      // Request #98 (D142): Precision weapons stay below the budget — the
+      // tuner may not lift them above power 1 (their extra Focus is the edge).
+      const a = getAbility(id);
+      const max = a && precisionDamageFactor(a) < 1 ? 1 : POWER_LIMITS.max;
+      tune[id] = Math.max(POWER_LIMITS.min, Math.min(max, (tune[id] ?? 1) * step));
+    }
   }
   save();
   normalize();

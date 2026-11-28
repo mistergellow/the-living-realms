@@ -66,6 +66,26 @@ export const BUDGET_RULES = {
   cleanse: 5,
 } as const;
 
+/**
+ * Request #98 (owner, D142): Precision gives Focus, so Precision weapons attack
+ * more often — they must hit softer. A weapon ability that scales with
+ * Precision gets this much less value per point of cost: as the main
+ * attribute (bow, crossbow, lance, sling) and as the second one (spear, tome).
+ * PROVISIONAL numbers (A158). The tuner may not lift them back above power 1.
+ */
+export const PRECISION_WEAPON_RULES = { primaryPct: 20, secondaryPct: 10 } as const;
+
+/** Request #98: 1, or less for a weapon ability that scales with Precision. */
+export function precisionDamageFactor(a: AbilityDef): number {
+  if (a.source !== 'weapon') return 1;
+  const s = a.scaling as Record<string, number | undefined>;
+  const p = s.precision ?? 0;
+  if (p <= 0) return 1;
+  const top = Math.max(...Object.values(s).map((v) => v ?? 0));
+  const pct = p >= top ? PRECISION_WEAPON_RULES.primaryPct : PRECISION_WEAPON_RULES.secondaryPct;
+  return 1 - pct / 100;
+}
+
 const avg = (e: { min: number; max: number }) => (e.min + e.max) / 2;
 
 /** How many targets the ability's area hits, on average. */

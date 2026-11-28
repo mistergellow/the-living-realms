@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Spiked blows',
   identity: 'Every hit tears: Bleed',
-  baseDamage: { min: 13, max: 15 },
+  baseDamage: { min: 14, max: 16 },
   basicAttack: 'spiked_blow',
   basicAttackCost: 2,
   art: {

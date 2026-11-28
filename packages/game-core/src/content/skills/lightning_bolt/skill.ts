@@ -12,7 +12,10 @@ export default defineSkill({
   focusCost: 2,
   manaCost: 4,
   targeting: ANY_ENEMY,
-  effects: [{ kind: 'damage', damageType: 'magic', min: 9, max: 13 }, { kind: 'status', status: 'shock', turns: 2 }],
+  effects: [
+    { kind: 'damage', damageType: 'magic', min: 9, max: 13 },
+    { kind: 'status', status: 'shock', turns: 2 },
+  ],
   scaling: {
     intellect: 1,
   },

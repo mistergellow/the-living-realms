@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'magic',
   attackStyle: 'Holy light',
   identity: 'Smites one enemy; its light heals the whole party',
-  baseDamage: { min: 12, max: 16 },
+  baseDamage: { min: 13, max: 17 },
   basicAttack: 'smite',
   basicAttackCost: 2,
   art: {
