@@ -12,18 +12,8 @@ export default defineSkill({
   manaCost: 0,
   targeting: ANY_ENEMY,
   effects: [
-    {
-      kind: 'damage',
-      damageType: 'physical',
-      min: 9,
-      max: 11,
-    },
-    {
-      kind: 'status',
-      status: 'mark',
-      turns: 2,
-      value: 25,
-    },
+    { kind: 'damage', damageType: 'physical', min: 11, max: 13 },
+    { kind: 'status', status: 'mark', turns: 2, value: 25 },
   ],
   scaling: {
     agility: 0.6,

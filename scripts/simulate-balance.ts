@@ -17,6 +17,8 @@ import {
   combatAction,
   computeStats,
   continueRun,
+  getItemDef,
+  weaponScaling,
   createRun,
   decisionOptions,
   findNode,
@@ -53,7 +55,7 @@ const attrs = (o: Partial<Attributes>): Attributes => ({
 
 /** Typical 12-point builds, one per starter weapon. */
 /** One typical 12-point build per weapon type (request #46: 21 types). */
-const BUILDS: Record<string, { attributes: Attributes; main: string; off?: string }> = {
+const RAW_BUILDS: Record<string, { attributes: Attributes; main: string; off?: string }> = {
   'sword+shield': {
     attributes: attrs({ might: 10, agility: 9, endurance: 8 }),
     main: 'training_sword',
@@ -121,6 +123,35 @@ const BUILDS: Record<string, { attributes: Attributes; main: string; off?: strin
   sling: { attributes: attrs({ precision: 10, will: 9, endurance: 8 }), main: 'leather_sling' },
 };
 
+/**
+ * Request #94 (C1): every build spends the 12 starting points the way a player
+ * would — +5 on the weapon's main attribute, +4 on its second one (or
+ * Endurance), +3 on Precision (more Focus per round: every player wants it),
+ * or on Endurance when the weapon already uses Precision.
+ */
+function fairAttributes(mainDefId: string): Attributes {
+  const type = getItemDef(mainDefId)?.weaponType;
+  const scaling = type ? weaponScaling(type) : {};
+  // +5 / +4: the weapon's attributes (then Endurance); +3: Precision (Focus),
+  // or the next one when Precision is already taken.
+  const first = [
+    ...(Object.entries(scaling) as Array<[keyof Attributes, number]>)
+      .sort((x, y) => y[1] - x[1])
+      .map(([k]) => k),
+    'endurance' as const,
+  ].filter((k, i, all) => all.indexOf(k) === i);
+  const order: Array<keyof Attributes> = [first[0]!, first[1]!];
+  for (const k of ['precision', 'endurance', 'agility'] as const)
+    if (order.length < 3 && !order.includes(k)) order.push(k);
+  const out = attrs({});
+  [5, 4, 3].forEach((pts, i) => (out[order[i]!] += pts));
+  return out;
+}
+
+const BUILDS = Object.fromEntries(
+  Object.entries(RAW_BUILDS).map(([k, b]) => [k, { ...b, attributes: fairAttributes(b.main) }]),
+);
+
 function party(names: string[]): Array<Omit<RunMember, 'conditions' | 'left'>> {
   return names.map((name, i) => {
     const build = BUILDS[name]!;
@@ -163,6 +194,9 @@ const avg = (e: { min: number; max: number }) => (e.min + e.max) / 2;
 const has = (t: Combatant, id: string) => t.statuses.some((s) => s.id === id);
 
 /** Heuristic value of an ability against a target group, per Focus. */
+let dragging = false;
+let biggest = 0;
+
 function score(
   a: AbilityDef,
   targets: Combatant[],
@@ -176,7 +210,9 @@ function score(
         const mark = has(t, 'mark') ? 1.25 : 1;
         const synergy = e.bonusVs && has(t, e.bonusVs.status) ? e.bonusVs.multiplier : 1;
         const finisher = t.hp < avg(e) * 2 ? 1.5 : 1;
-        v += (avg(e) * mark * synergy * finisher) / (t.block > 0 ? 2 : 1);
+        // A long fight: go for the strongest foe (e.g. the boss that keeps summoning).
+        const focusBig = dragging && t.maxHp >= biggest ? 2 : 1;
+        v += (avg(e) * mark * synergy * finisher * focusBig) / (t.block > 0 ? 2 : 1);
       }
       if (e.kind === 'status' && !has(t, e.status) && t.hp >= t.maxHp * 0.35)
         v += e.status === 'mark' || e.status === 'weaken' ? 3 : (e.value ?? 0) * e.turns * 0.7;
@@ -191,6 +227,13 @@ function score(
 function planRound(run: RunState): RunState {
   let s = run;
   const c = () => s.combat as CombatState;
+  dragging = c().round > 6;
+  biggest = Math.max(
+    ...c()
+      .combatants.filter((u) => u.side === 'enemies' && !u.downed)
+      .map((u) => u.maxHp),
+    0,
+  );
   for (const m of s.party) {
     const id = `p:${m.characterId}`;
     let blocks = 0;
@@ -237,10 +280,18 @@ function planRound(run: RunState): RunState {
   return s;
 }
 
-let rift: RiftDef = getRift('shattered_breach')!;
+const STALEMATE_ROUNDS = 40;
+
+/** Request #94: the Rifts players meet at tier 1 (every theme that opens at tier 1). */
+const TIER1 = Object.values(RIFT_THEMES)
+  .filter((t) => t.minTier <= 1)
+  .map((t) => themedRift(t, 1));
+let rift: RiftDef = TIER1[0]!;
+let rotate = !process.env.SIM;
 
 /** One whole run; returns the outcome and the room type where it ended. */
 function playRun(names: string[], seed: number) {
+  if (rotate) rift = TIER1[seed % TIER1.length]!;
   let s = createRun({ rift, party: party(names), leaderId: `${names[0]}-0`, seed });
   let rng = seed;
   const rand = (n: number) => {
@@ -257,8 +308,18 @@ function playRun(names: string[], seed: number) {
         if (r.ok) s = r.state;
       }
       if (['combat', 'elite', 'boss'].includes(findNode(s.map, pick)!.type)) fights++;
-    } else if (s.phase === 'combat' && s.combat!.phase === 'planning') s = planRound(s);
-    else if (s.phase === 'event' && !s.event!.result) {
+    } else if (s.phase === 'combat' && s.combat!.phase === 'planning') {
+      // Request #94: a fight past round 40 never ends (nobody can kill anyone).
+      // Count it as a loss and remember who it was against.
+      if ((s.combat as CombatState).round > STALEMATE_ROUNDS) {
+        const foes = (s.combat as CombatState).combatants
+          .filter((c) => c.side === 'enemies' && !c.downed)
+          .map((c) => c.name)
+          .join('+');
+        return { won: false, where: `stalemate vs ${foes}`, fights, rooms: s.roomsVisited };
+      }
+      s = planRound(s);
+    } else if (s.phase === 'event' && !s.event!.result) {
       // Best odds approach with the best BASE stat in the party; else the safe one.
       const ev = getEvent(s.event!.eventId)!;
       let best = { id: decisionOptions(s)[0]!, tester: s.party[0]!.characterId, p: 0.5 };
@@ -323,6 +384,7 @@ if (process.env.SIM === 'themes') {
     'greatsword',
     'tome+talisman',
   ];
+  rotate = false;
   const base = getRift('shattered_breach')!;
   // "legacy": the rooms every Rift had before request #71, for comparison.
   const legacy = {
@@ -353,12 +415,26 @@ if (process.env.SIM === 'themes') {
     }
   }
 } else {
-  const solo = Object.keys(BUILDS).map((b) => {
-    const r = simulate([b]);
-    console.log(b.padEnd(15), r.line);
-    return r.win;
-  });
+  // Request #94: ONLY=a,b limits the builds (to run several in parallel); TIER picks the tier.
+  const only = process.env.ONLY?.split(',');
+  const tier = Number(process.env.TIER ?? 1);
+  if (tier !== 1)
+    TIER1.splice(
+      0,
+      TIER1.length,
+      ...Object.values(RIFT_THEMES)
+        .filter((t) => t.minTier <= tier)
+        .map((t) => themedRift(t, tier)),
+    );
+  const solo = Object.keys(BUILDS)
+    .filter((b) => !only || only.includes(b))
+    .map((b) => {
+      const r = simulate([b]);
+      console.log(b.padEnd(15), r.line);
+      return r.win;
+    });
   console.log(`solo average ${Math.round((solo.reduce((a, b) => a + b, 0) / solo.length) * 100)}%`);
+  if (process.env.NOGROUPS) process.exit(0);
   for (const group of [
     ['sword+shield', 'bow'],
     ['sword+shield', 'bow', 'staff'],

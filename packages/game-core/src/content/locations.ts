@@ -20,14 +20,7 @@ export type LocationScene = 'town' | 'wilds';
  * (NPCs and shops come with the economy and NPC phases).
  */
 export type LocationActionId =
-  | 'npcs'
-  | 'shop'
-  | 'market'
-  | 'storage'
-  | 'blacksmith'
-  | 'rifts'
-  | 'map'
-  | 'worldboss';
+  'npcs' | 'shop' | 'market' | 'storage' | 'blacksmith' | 'rifts' | 'map' | 'worldboss';
 
 export interface LocationAction {
   id: LocationActionId;

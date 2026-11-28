@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'ranged',
   attackStyle: 'Slow, heavy bolts',
   identity: 'Few shots, each one hits hard; pierces Dodge',
-  baseDamage: { min: 10, max: 12 },
+  baseDamage: { min: 7, max: 8 },
   basicAttack: 'bolt_shot',
   basicAttackCost: 3,
   art: {

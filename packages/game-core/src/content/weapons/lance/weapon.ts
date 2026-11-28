@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Long charging thrusts',
   identity: 'Reaches the two nearest enemies; charges and marks',
-  baseDamage: { min: 10, max: 13 },
+  baseDamage: { min: 6, max: 7 },
   basicAttack: 'lance_thrust',
   basicAttackCost: 2,
   art: {

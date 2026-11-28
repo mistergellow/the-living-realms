@@ -18,6 +18,7 @@ import {
   nextRiftReset,
   riftDay,
   parseRiftId,
+  RIFT_TIER_RULES,
   riftTierModifiers,
   STARTER_KITS,
   worldBossDamage,
@@ -86,8 +87,12 @@ describe('terrain and Rift entrances (request #43)', () => {
     expect(easy.startingThreat).toBe(0);
     expect(hard.startingThreat).toBeGreaterThan(0);
     expect(hard.rewards.reputation).toBeGreaterThan(easy.rewards.reputation);
-    expect(riftTierModifiers(1)).toEqual({ hpMultiplier: 1, powerMultiplier: 1 });
-    expect(riftTierModifiers(5).hpMultiplier).toBeGreaterThan(1);
+    // Request #94: tier 1 is the base (tuned by the sim); higher tiers are harder.
+    expect(riftTierModifiers(1)).toEqual({
+      hpMultiplier: RIFT_TIER_RULES.baseHp,
+      powerMultiplier: RIFT_TIER_RULES.basePower,
+    });
+    expect(riftTierModifiers(5).hpMultiplier).toBeGreaterThan(riftTierModifiers(1).hpMultiplier);
   });
 });
 

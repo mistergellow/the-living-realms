@@ -11,13 +11,7 @@ export default defineSkill({
   focusCost: 2,
   manaCost: 4,
   targeting: ALLY,
-  effects: [
-    {
-      kind: 'heal',
-      min: 10,
-      max: 13,
-    },
-  ],
+  effects: [{ kind: 'heal', min: 10, max: 12 }],
   scaling: {
     will: 1,
   },

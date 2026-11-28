@@ -11,14 +11,7 @@ export default defineSkill({
   focusCost: 1,
   manaCost: 3,
   targeting: ANY_ENEMY,
-  effects: [
-    {
-      kind: 'status',
-      status: 'burn',
-      turns: 3,
-      value: 4,
-    },
-  ],
+  effects: [{ kind: 'status', status: 'burn', turns: 3, value: 4 }],
   scaling: {
     intellect: 1,
   },

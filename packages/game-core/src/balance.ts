@@ -1,0 +1,138 @@
+import type { AbilityDef, AbilityEffect } from './content/abilities.js';
+
+/*
+ * Request #94 (combat redesign C1): the ability BUDGET. Every ability has a
+ * VALUE (what it does, in "damage points") and a COST (Focus and Mana); a
+ * fair ability gives about `valuePerCost` value per point of cost. The test
+ * `balance.test.ts` fails when a player ability strays too far from it, so a
+ * 30-damage hit for 3 Focus next to a 15-damage hit for 2 cannot happen again.
+ *
+ * The weights are a model, not the truth — the simulation (`pnpm sim`) has the
+ * last word. ALL NUMBERS PROVISIONAL (A149).
+ */
+export const BUDGET_RULES = {
+  /** Value one point of Focus buys (≈ damage to one target). */
+  perFocus: 8,
+  /** Value one point of Mana buys. */
+  perMana: 1.6,
+  /** Abilities may stray this far from the budget (0.25 = ±25 %). */
+  tolerance: 0.25,
+  /** How many targets an area really hits, on average. */
+  hits: { single: 1, column: 1.3, allNear: 1.8, all: 2.3 },
+  /** Hitting further away is worth more (safer, picks targets). */
+  reach: { first: 1, first2: 1.3, any: 1.2 },
+  /** Value of statuses, per target. */
+  status: {
+    /** Damage over time: per point of damage per turn. */
+    dotPerPoint: 0.8,
+    weaken: 5,
+    mark: 4,
+    stun: 11,
+    chill: 4,
+    blind: 5,
+    impale: 4,
+    taunt: 5,
+    intangible: 12,
+    ritual: 6,
+    fuse: 4,
+    /** Strength: per point per turn. */
+    strengthPerPoint: 1.3,
+    /** Thorns / regen: per point per turn. */
+    thornsPerPoint: 0.6,
+    regenPerPoint: 0.9,
+  },
+  /** Block and heal, per point. */
+  blockPerPoint: 1.6,
+  healPerPoint: 2,
+  /** Extras on damage. */
+  drain: 1.4,
+  bonusVs: 1.25,
+  bonusVsBlock: 1.15,
+  /** Swap / cleanse / summon: flat value. */
+  swap: 6,
+  cleanse: 5,
+} as const;
+
+const avg = (e: { min: number; max: number }) => (e.min + e.max) / 2;
+
+/** How many targets the ability's area hits, on average. */
+function targetsHit(a: AbilityDef): number {
+  const B = BUDGET_RULES.hits;
+  const { area, reach, side } = a.targeting;
+  if (side === 'self') return 1;
+  if (area === 'single') return B.single;
+  if (area === 'column') return B.column;
+  return reach === 'first' || reach === 'first2' ? B.allNear : B.all;
+}
+
+function reachFactor(a: AbilityDef): number {
+  if (a.targeting.side !== 'enemy') return 1;
+  const r = a.targeting.reach;
+  const B = BUDGET_RULES.reach;
+  if (r === 'first') return B.first;
+  if (r === 'first2') return B.first2;
+  return B.any;
+}
+
+function statusValue(e: Extract<AbilityEffect, { kind: 'status' }>): number {
+  const S = BUDGET_RULES.status;
+  const v = e.value ?? 0;
+  switch (e.status) {
+    case 'bleed':
+    case 'burn':
+      return v * e.turns * S.dotPerPoint;
+    case 'strength':
+      return v * e.turns * S.strengthPerPoint;
+    case 'thorns':
+      return v * e.turns * S.thornsPerPoint;
+    case 'regen':
+      return v * e.turns * S.regenPerPoint;
+    default:
+      return (S as Record<string, number>)[e.status] ?? 4;
+  }
+}
+
+/** What an ability does, in "damage points" (one use, average targets). */
+export function abilityValue(a: AbilityDef): number {
+  const n = targetsHit(a);
+  const reach = reachFactor(a);
+  let v = 0;
+  for (const e of a.effects) {
+    switch (e.kind) {
+      case 'damage': {
+        let d = avg(e) * n * reach;
+        if (e.drain) d *= BUDGET_RULES.drain;
+        if (e.bonusVs) d *= BUDGET_RULES.bonusVs;
+        if (e.bonusVsBlock) d *= BUDGET_RULES.bonusVsBlock;
+        v += d;
+        break;
+      }
+      case 'status':
+        v += statusValue(e) * n;
+        break;
+      case 'block':
+        v += avg(e) * BUDGET_RULES.blockPerPoint * n;
+        break;
+      case 'heal':
+        v += avg(e) * BUDGET_RULES.healPerPoint * n;
+        break;
+      case 'swap':
+        v += BUDGET_RULES.swap;
+        break;
+      case 'cleanse':
+        v += BUDGET_RULES.cleanse * n;
+        break;
+      case 'summon':
+        v += 10;
+        break;
+    }
+  }
+  return v;
+}
+
+/** What an ability costs, in value it should give (Focus and Mana). */
+export const abilityCost = (a: AbilityDef) =>
+  a.focusCost * BUDGET_RULES.perFocus + a.manaCost * BUDGET_RULES.perMana;
+
+/** Value given per value paid: 1 = exactly on budget. */
+export const budgetRatio = (a: AbilityDef) => abilityValue(a) / Math.max(1, abilityCost(a));

@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'magic',
   attackStyle: 'Spinning, rune-charged rings',
   identity: 'Thrown at any enemy; ricochets through all of them',
-  baseDamage: { min: 8, max: 10 },
+  baseDamage: { min: 3, max: 3 },
   basicAttack: 'chakram_throw',
   basicAttackCost: 1,
   art: {

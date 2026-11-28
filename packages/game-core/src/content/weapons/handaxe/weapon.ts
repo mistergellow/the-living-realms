@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Quick hacks, or thrown',
   identity: 'Light enough for the off hand; can be thrown at any enemy',
-  baseDamage: { min: 14, max: 17 },
+  baseDamage: { min: 10, max: 12 },
   basicAttack: 'hack',
   basicAttackCost: 2,
   art: {

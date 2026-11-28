@@ -11,14 +11,7 @@ export default defineSkill({
   focusCost: 1,
   manaCost: 3,
   targeting: ALLY,
-  effects: [
-    {
-      kind: 'status',
-      status: 'regen',
-      turns: 3,
-      value: 4,
-    },
-  ],
+  effects: [{ kind: 'status', status: 'regen', turns: 3, value: 4 }],
   scaling: {
     will: 1,
   },

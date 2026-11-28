@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'magic',
   attackStyle: 'Magical attack',
   identity: 'Magical precision and control',
-  baseDamage: { min: 6, max: 8 },
+  baseDamage: { min: 3, max: 3 },
   basicAttack: 'wand_bolt',
   basicAttackCost: 1,
   art: {

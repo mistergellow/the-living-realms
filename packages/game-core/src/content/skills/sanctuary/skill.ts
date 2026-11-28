@@ -12,17 +12,8 @@ export default defineSkill({
   manaCost: 6,
   targeting: ALL_ALLIES,
   effects: [
-    {
-      kind: 'block',
-      min: 4,
-      max: 5,
-    },
-    {
-      kind: 'status',
-      status: 'regen',
-      turns: 2,
-      value: 3,
-    },
+    { kind: 'block', min: 5, max: 7 },
+    { kind: 'status', status: 'regen', turns: 2, value: 3 },
   ],
   scaling: {
     will: 0.5,

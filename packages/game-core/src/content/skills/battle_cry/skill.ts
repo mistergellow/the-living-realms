@@ -16,7 +16,7 @@ export default defineSkill({
       kind: 'status',
       status: 'strength',
       turns: 2,
-      value: 2,
+      value: 3,
     },
   ],
   scaling: {},

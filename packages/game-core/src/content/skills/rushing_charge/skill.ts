@@ -12,17 +12,8 @@ export default defineSkill({
   manaCost: 0,
   targeting: NEAREST,
   effects: [
-    {
-      kind: 'damage',
-      damageType: 'physical',
-      min: 8,
-      max: 10,
-    },
-    {
-      kind: 'status',
-      status: 'stun',
-      turns: 1,
-    },
+    { kind: 'damage', damageType: 'physical', min: 7, max: 8 },
+    { kind: 'status', status: 'stun', turns: 1 },
   ],
   scaling: {
     might: 0.6,

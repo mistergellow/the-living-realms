@@ -1,4 +1,4 @@
-import { readChance, STARTER_TOOLS } from '@realms/game-core';
+import { getAbility, readChance, skillLevelMultiplier, STARTER_TOOLS } from '@realms/game-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCharacter,
@@ -39,6 +39,10 @@ const sheetOf = async (cookie: string, id: string) =>
 
 const post = (cookie: string, url: string, payload: Record<string, unknown>) =>
   t.app.inject({ method: 'POST', url, headers: { cookie }, payload });
+
+/** The first effect with a range of an ability, as written in the content. */
+const dmg = (id: string) =>
+  getAbility(id)!.effects.find((e) => 'min' in e) as { min: number; max: number };
 
 describe('character creation (attributes + starter kit)', () => {
   it('rejects overspent or out-of-range point-buy', async () => {
@@ -84,7 +88,8 @@ describe('character creation (attributes + starter kit)', () => {
     expect(sheet.abilities[0]).toMatchObject({
       grantedBy: 'Hunting Bow',
       focusCost: 2,
-      effects: ['7–9 physical damage'], // request #65: ranged attacks deal physical damage
+      // Request #65: ranged attacks deal physical damage. Numbers from the content (#94 rebalance).
+      effects: [`${dmg('aimed_shot').min}–${dmg('aimed_shot').max} physical damage`],
       scaling: 'Precision 60% · Agility 40%',
     });
     expect(sheet.reputation).toBe(0);
@@ -354,10 +359,14 @@ describe('Skill Books (request #47)', () => {
     expect(healAt(tried).level).toBe(tried.notice!.ok ? 2 : 1);
     // Both books are used up, success or not.
     expect(tried.inventory.some((i) => i.defId === 'book_second_wind')).toBe(false);
-    // Whole numbers, rounded down (request #59): Heal 6–8 → 7–9 at level 3.
+    // Whole numbers, rounded down (request #59): the level-3 numbers of the content.
     await t.dbHandle
       .sql`update character_skills set level = 3 where character_id = ${id} and skill_id = 'second_wind'`;
-    expect(healAt(await sheetOf(cookie, id)).effects[0]).toBe('Heal 7–9');
+    const h = dmg('second_wind');
+    const m3 = skillLevelMultiplier(3);
+    expect(healAt(await sheetOf(cookie, id)).effects[0]).toBe(
+      `Heal ${Math.floor(h.min * m3)}–${Math.floor(h.max * m3)}`,
+    );
     // Request #53: 21 levels, 1 … 10, M1 … M10, P; P takes 21 books.
     await t.dbHandle
       .sql`update character_skills set level = 20 where character_id = ${id} and skill_id = 'second_wind'`;

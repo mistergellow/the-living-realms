@@ -11,14 +11,7 @@ export default defineSkill({
   focusCost: 1,
   manaCost: 0,
   targeting: ANY_ENEMY,
-  effects: [
-    {
-      kind: 'damage',
-      damageType: 'ranged',
-      min: 3,
-      max: 4,
-    },
-  ],
+  effects: [{ kind: 'damage', damageType: 'ranged', min: 5, max: 6 }],
   scaling: {
     precision: 1,
   },

@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Physical thrust',
   identity: 'Reach and positional control',
-  baseDamage: { min: 7, max: 9 },
+  baseDamage: { min: 6, max: 8 },
   basicAttack: 'thrust',
   basicAttackCost: 2,
   art: {

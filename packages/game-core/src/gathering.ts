@@ -1,6 +1,13 @@
 import type { Rng } from './combat/rng.js';
 import { activityItems, PROFESSIONS, professionTerrains } from './content/professions.js';
-import { mapHexAt, regionAt, REGIONS, REGION_IDS, worldMapHexes, type RegionId } from './content/world-map.js';
+import {
+  mapHexAt,
+  regionAt,
+  REGIONS,
+  REGION_IDS,
+  worldMapHexes,
+  type RegionId,
+} from './content/world-map.js';
 import { hexDistance } from './hex.js';
 import type { HexCoord, ItemRarity } from '@realms/shared';
 

@@ -391,9 +391,16 @@ export type RiftId = keyof typeof RIFTS;
  * reputation.
  */
 export const RIFT_TIER_RULES = {
+  /**
+   * Request #94 (C1): enemy HP and damage at tier 1 (1 = as written in
+   * enemies.ts). Tuned with `pnpm sim` so a solo hero wins a tier-1 Rift about
+   * half the time; tier 2 is hard solo and tier 3+ is for groups (D139, A148).
+   */
+  baseHp: 0.65,
+  basePower: 0.75,
   // Request #71: steeper (was +25% HP and +15% damage per tier).
-  hpPerTier: 0.45,
-  powerPerTier: 0.25,
+  hpPerTier: 0.15,
+  powerPerTier: 0.08,
   threatPerTier: 1,
   reputationPerTier: 0.5,
   names: ['Fringe Rift', 'Shallow Rift', 'Deep Rift', 'Abyssal Rift', 'Heart Rift'],
@@ -417,8 +424,8 @@ export const goldTierMultiplier = (tier = 1) => 1 + RIFT_GOLD_RULES.perTier * Ma
 export function riftTierModifiers(tier = 1): { hpMultiplier: number; powerMultiplier: number } {
   const t = Math.max(0, tier - 1);
   return {
-    hpMultiplier: 1 + RIFT_TIER_RULES.hpPerTier * t,
-    powerMultiplier: 1 + RIFT_TIER_RULES.powerPerTier * t,
+    hpMultiplier: RIFT_TIER_RULES.baseHp * (1 + RIFT_TIER_RULES.hpPerTier * t),
+    powerMultiplier: RIFT_TIER_RULES.basePower * (1 + RIFT_TIER_RULES.powerPerTier * t),
   };
 }
 

@@ -12,17 +12,8 @@ export default defineSkill({
   manaCost: 0,
   targeting: SELF,
   effects: [
-    {
-      kind: 'status',
-      status: 'strength',
-      turns: 2,
-      value: 3,
-    },
-    {
-      kind: 'block',
-      min: 5,
-      max: 5,
-    },
+    { kind: 'status', status: 'strength', turns: 2, value: 2 },
+    { kind: 'block', min: 2, max: 2 },
   ],
   scaling: {},
   requirements: {

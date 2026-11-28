@@ -12,15 +12,8 @@ export default defineSkill({
   manaCost: 0,
   targeting: ALLY,
   effects: [
-    {
-      kind: 'cleanse',
-      statuses: ['bleed'],
-    },
-    {
-      kind: 'heal',
-      min: 5,
-      max: 7,
-    },
+    { kind: 'cleanse', statuses: ['bleed'] },
+    { kind: 'heal', min: 4, max: 6 },
   ],
   scaling: {
     will: 0.5,

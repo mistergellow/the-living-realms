@@ -11,13 +11,7 @@ export default defineSkill({
   focusCost: 1,
   manaCost: 0,
   targeting: SELF,
-  effects: [
-    {
-      kind: 'block',
-      min: 9,
-      max: 11,
-    },
-  ],
+  effects: [{ kind: 'block', min: 5, max: 6 }],
   scaling: {},
   requirements: {
     agility: 6,

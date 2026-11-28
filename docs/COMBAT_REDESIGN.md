@@ -171,8 +171,9 @@ própria. Exemplos:
    - a solo, Rift tier 1: **todas as armas entre 45 % e 60 %** de vitórias;
    - em grupo: **~70 %** (os inimigos sobem com o número de jogadores);
    - o boss mata em cerca de 1/3 das derrotas (não é ele que decide tudo).
-3. **Escala com o grupo:** mais inimigos/vida por jogador, para o grupo não
-   ganhar sempre.
+3. ~~Escala com o grupo~~ — **rejeitado pelo dono (D139)**: as Rifts não
+   escalam com o grupo; a dificuldade vem do tier (solo: tier 1 jogável, tier 2
+   muito suado, tier 3+ praticamente impossível).
 
 ---
 
@@ -195,8 +196,9 @@ própria. Exemplos:
 - **Não agora:** Pilar 4 — **ficam 2 poderes por arma** (a variedade vem das
   skills dos livros e dos estados novos); feitios dos inimigos e salas com
   condições ficam para mais tarde.
-- **Meta:** Rift tier 1 — **a solo, cada arma entre 45 % e 60 %**; **em grupo
-  ~70 %**.
+- **Meta (corrigida, D139):** a solo, **tier 1 entre 45 % e 60 %** por arma,
+  **tier 2 entre 10 % e 25 %**, **tier 3+ ≈ 0–5 %**. **Sem escala com o
+  grupo** — os grupos é que permitem os tiers altos.
 - **Ordem:** começar por **C1 (equilíbrio)**; depois C2 (posições), C3
   (tipos/fraquezas), C4 (estados). C5 passa a "reequilibrar os 2 poderes de
   cada arma com as mecânicas novas"; C6 fica em espera; C7 (ecrã) no fim.

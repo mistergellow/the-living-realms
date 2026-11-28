@@ -15,12 +15,9 @@ export default defineSkill({
     {
       kind: 'damage',
       damageType: 'ranged',
-      min: 9,
-      max: 11,
-      bonusVs: {
-        status: 'mark',
-        multiplier: 2,
-      },
+      min: 11,
+      max: 13,
+      bonusVs: { status: 'mark', multiplier: 2 },
     },
   ],
   scaling: {

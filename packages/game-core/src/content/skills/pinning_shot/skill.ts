@@ -12,17 +12,8 @@ export default defineSkill({
   manaCost: 0,
   targeting: ANY_ENEMY,
   effects: [
-    {
-      kind: 'damage',
-      damageType: 'ranged',
-      min: 4,
-      max: 5,
-    },
-    {
-      kind: 'status',
-      status: 'stun',
-      turns: 1,
-    },
+    { kind: 'damage', damageType: 'ranged', min: 6, max: 7 },
+    { kind: 'status', status: 'stun', turns: 1 },
   ],
   scaling: {
     precision: 1,
