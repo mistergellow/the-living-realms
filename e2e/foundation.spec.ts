@@ -237,6 +237,13 @@ test('character system: attributes, starting weapon, sheet and equipment', async
 });
 
 test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ page }) => {
+  // Request #97: the battlefield froze when an animation threw (PixiJS stops its ticker).
+  const animationErrors: string[] = [];
+  page.on('pageerror', (e) => animationErrors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('Combat animation error'))
+      animationErrors.push(m.text());
+  });
   await register(page, `e2e-rift-${unique()}@example.com`);
   const raider = randomName('Raider');
   await createCharacter(page, raider);
@@ -276,6 +283,7 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await page.getByRole('button', { name: 'End turn' }).click();
   // The enemy phase plays out on the canvas first (the text log keeps pace with it).
   await expect(page.getByTestId('combat-log')).toContainText('Round 2', { timeout: 20_000 });
+  expect(animationErrors).toEqual([]);
 
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Abandon' }).click();

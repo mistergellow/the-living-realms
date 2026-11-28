@@ -2255,3 +2255,9 @@ compensou com o fator de cada poder, mas a decisão continua em aberto.
 `features/rifts/{combat,rift-doors}.css`, `city/CityPage.tsx`,
 `scripts/simulate-balance.ts`, `scripts/balance/fuzz-combat.ts`, testes
 `game-core/test/{positions-statuses,themed-drops}.test.ts`.
+
+**Verificação (#97):** `pnpm lint`, `pnpm typecheck`, `pnpm test` (game-core 216,
+server 120, web 23) e `pnpm test:e2e` (14) passam. O teste e2e da Rift falha
+agora se a fase do inimigo lançar um erro de animação — com o código antigo
+falha com "Cannot read properties of null (reading 'set')" (o freeze), com a
+correção passa.

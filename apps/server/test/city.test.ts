@@ -129,6 +129,8 @@ describe('city services (request #50)', () => {
     // With a Blessing Scroll a failure only takes 1 level off.
     await give(h, 'blessing_scroll', 50);
     await give(h, 'blade_shard', 100);
+    // Request #97: +8…+10 also need Void Essence.
+    await give(h, 'void_essence', 20);
     for (let i = 0; i < 30; i++) {
       const r = (
         await post(h, 'blacksmith/upgrade', { itemId: blade, blessing: true })
