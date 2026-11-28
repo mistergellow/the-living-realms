@@ -11,10 +11,7 @@ export default defineSkill({
   focusCost: 2,
   manaCost: 0,
   targeting: NEAREST,
-  effects: [
-    { kind: 'damage', damageType: 'physical', min: 4, max: 6 },
-    { kind: 'status', status: 'bleed', turns: 3, value: 3 },
-  ],
+  effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }, { kind: 'status', status: 'bleed', turns: 3, value: 3 }],
   scaling: {
     agility: 0.5,
     intellect: 0.5,

@@ -35,6 +35,13 @@ export const COMBAT_RULES = {
   /** Request #53: caps for Mark and Weaken values (percent) from skill levels. */
   maxMarkPct: 100,
   maxWeakenPct: 75,
+  /**
+   * Request #95 — PROVISIONAL (A150): enemies get stronger each time they
+   * repeat an attack (Slay the Spire style). Each earlier round in which the
+   * enemy used the same ability adds `perRepeat` of its damage, up to
+   * `maxRepeats` times (+20 % … +100 %).
+   */
+  enemyEscalation: { perRepeat: 0.2, maxRepeats: 5 },
   /** Safety net: most actions one unit can plan in a round. */
   maxActionsPerRound: 8,
   maxLog: 250,

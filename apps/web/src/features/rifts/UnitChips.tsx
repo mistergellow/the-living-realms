@@ -1,4 +1,4 @@
-import { CHAMPION_AFFIXES, describeEffects, getAbility } from '@realms/game-core';
+import { CHAMPION_AFFIXES, COMBAT_RULES, describeEffects, getAbility } from '@realms/game-core';
 import type { CombatantView, IntentView } from '@realms/shared';
 import { EffectIcon, StatusIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 
@@ -31,10 +31,17 @@ export function IntentChips({
         const a = getAbility(it.abilityId);
         if (!a) return null;
         const dmg = a.effects.find((e) => e.kind === 'damage');
+        // Request #95: a repeated attack hits harder (+20 % per earlier round).
+        const repeats = it.repeats ?? 0;
+        const boost = 1 + COMBAT_RULES.enemyEscalation.perRepeat * repeats;
         const value =
           dmg && dmg.kind === 'damage'
-            ? `${Math.round(dmg.min * unit.power)}–${Math.round(dmg.max * unit.power)}`
+            ? `${Math.round(dmg.min * unit.power * boost)}–${Math.round(dmg.max * unit.power * boost)}`
             : (describeEffects(a)[0] ?? '');
+        const stronger =
+          repeats > 0
+            ? ` · stronger each time it repeats: +${Math.round((boost - 1) * 100)}% damage`
+            : '';
         const names = it.targetIds.map(nameOf).join(', ');
         const targets =
           a.targeting.area === 'all'
@@ -64,7 +71,8 @@ export function IntentChips({
             key={i}
             className="intent"
             data-kind={kind}
-            title={`${a.name}${it.count > 1 ? ` ×${it.count}` : ''}: ${describeEffects(a).join(', ')} → ${targets}`}
+            data-repeats={repeats || undefined}
+            title={`${a.name}${it.count > 1 ? ` ×${it.count}` : ''}: ${describeEffects(a).join(', ')} → ${targets}${stronger}`}
           >
             <EffectIcon
               kind={kind}
@@ -75,8 +83,13 @@ export function IntentChips({
                     ? `×${it.count}`
                     : null
               }
-              title={`${a.name}: ${describeEffects(a).join(', ')}`}
+              title={`${a.name}: ${describeEffects(a).join(', ')}${stronger}`}
             />
+            {repeats > 0 && (
+              <b className="intent-up" data-testid="intent-repeats" aria-label={stronger}>
+                ▲{repeats}
+              </b>
+            )}
             {extra && <EffectIcon kind="debuff" size="sm" title="Also applies a status" />}
             <em>→ {a.targeting.area === 'all' ? 'all' : (it.column ?? names)}</em>
           </span>

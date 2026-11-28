@@ -613,6 +613,29 @@
 .intent i {
   font-style: normal;
 }
+/* Request #95: the attack grows each time it repeats. */
+.intent[data-repeats] {
+  border-color: #e0662c;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 8px rgb(224 102 44 / 0.55);
+}
+.intent-up {
+  color: #ff9a4a;
+  font-size: 11px;
+  letter-spacing: -0.02em;
+  animation: intent-up 1.6s ease-in-out infinite;
+}
+@keyframes intent-up {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intent-up {
+    animation: none;
+  }
+}
 .intent em {
   font-style: normal;
   font-weight: 500;

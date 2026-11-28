@@ -611,6 +611,8 @@ function applyEffect(
       }
       // 1. Incoming damage.
       let dmg = roll(rng, effect.min, effect.max) * mult;
+      // Request #95: a repeated enemy attack hits harder each round.
+      dmg *= 1 + escalationBonus(actor, ability.id);
       // Request #67: "adds X damage" on the basic attack (same type as the attack).
       if (basic && g) dmg += addedRoll(rng, g.addedPhysical);
       // Request #53: Weaken and Mark carry their strength (percent) as value;
@@ -769,6 +771,19 @@ export const markFactor = (value: number) =>
 /** Damage factor of Weaken: −value % (default from COMBAT_RULES), at most −75 %. */
 export const weakenFactor = (value: number) =>
   value > 0 ? 1 - Math.min(COMBAT_RULES.maxWeakenPct, value) / 100 : COMBAT_RULES.weakenMultiplier;
+
+/**
+ * Request #95: extra damage an enemy's ability has from being repeated
+ * (0.2 = +20 %). Counts earlier rounds in which it used the ability.
+ */
+export function escalationBonus(
+  unit: Pick<Combatant, 'kind' | 'escalation'>,
+  abilityId: string,
+): number {
+  if (unit.kind !== 'enemy') return 0;
+  const { perRepeat, maxRepeats } = COMBAT_RULES.enemyEscalation;
+  return perRepeat * Math.min(maxRepeats, unit.escalation?.[abilityId] ?? 0);
+}
 
 const statusValue = (c: Combatant, id: StatusId) => c.statuses.find((s) => s.id === id)?.value ?? 0;
 
@@ -986,10 +1001,17 @@ function planEnemyIntents(state: CombatState): void {
     for (let guard = 0; guard < COMBAT_RULES.maxActionsPerRound; guard++) {
       const plan = bestMove(state, enemy, focus, rng);
       if (!plan) break;
+      const repeats = Math.min(
+        COMBAT_RULES.enemyEscalation.maxRepeats,
+        enemy.escalation?.[plan.ability.id] ?? 0,
+      );
       enemy.intents.push({
         abilityId: plan.ability.id,
         targetIds: plan.targets.map((t) => t.id),
         column: plan.column,
+        ...(repeats > 0 && plan.ability.effects.some((e) => e.kind === 'damage')
+          ? { repeats }
+          : {}),
       });
       focus -= plan.ability.focusCost;
     }
@@ -1265,6 +1287,14 @@ function resolveIntent(state: CombatState, rng: Rng, actorId: string, intent: In
   const targets = currentTargets(state, enemy, a, intent.column, intent.targetIds, rng);
   if (!targets.length) return skip(state, enemy.id, a.id, 'no target');
   applyAbility(state, rng, enemy, a, targets);
+  // Request #95: count the round once per ability (several uses in a round
+  // share the same bonus; the next round's use is the "repeat").
+  enemy.escalation ??= {};
+  enemy.escalatedAt ??= {};
+  if (enemy.escalatedAt[a.id] !== state.round) {
+    enemy.escalatedAt[a.id] = state.round;
+    enemy.escalation[a.id] = (enemy.escalation[a.id] ?? 0) + 1;
+  }
   checkPhases(state);
 }
 

@@ -397,7 +397,7 @@ export const RIFT_TIER_RULES = {
    * half the time; tier 2 is hard solo and tier 3+ is for groups (D139, A148).
    */
   baseHp: 0.65,
-  basePower: 0.75,
+  basePower: 0.56,
   // Request #71: steeper (was +25% HP and +15% damage per tier).
   hpPerTier: 0.15,
   powerPerTier: 0.08,

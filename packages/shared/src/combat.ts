@@ -73,6 +73,11 @@ export interface IntentView {
   targetIds: string[];
   /** Column targeted by column attacks (D41). */
   column: CombatColumn | null;
+  /**
+   * Request #95: how many earlier rounds the enemy already used this ability
+   * in this fight — each one adds damage (ENEMY_ESCALATION). Absent = 0.
+   */
+  repeats?: number;
 }
 
 /**
@@ -122,6 +127,13 @@ export interface CombatantView {
   abilityLevels?: Record<string, number>;
   /** Enemies only: planned actions for this round (D36). */
   intents: IntentView[];
+  /**
+   * Request #95 (enemies): rounds in which each ability was used so far in
+   * this fight; a repeated attack hits harder (Slay the Spire style).
+   */
+  escalation?: Record<string, number>;
+  /** Round in which `escalation` was last counted per ability (once per round). */
+  escalatedAt?: Record<string, number>;
   downed: boolean;
   isBoss: boolean;
   /** Enemies only (request #67): family for "strong against" bonuses. */

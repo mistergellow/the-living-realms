@@ -613,3 +613,40 @@ describe('skills (request #47)', () => {
     expect(unit(s, 'p:b').hp).toBeGreaterThan(before);
   });
 });
+
+describe('Enemies escalate (request #95, Slay the Spire style)', () => {
+  it('a repeated attack is shown and hits harder every round, up to a cap', () => {
+    const { perRepeat, maxRepeats } = COMBAT_RULES.enemyEscalation;
+    let s = encounter(
+      [member('a', 0, { maxHp: 9999, armor: 0 })],
+      room([{ enemy: 'rift_husk', slot: 0 }]),
+    );
+    const husk = () => s.combatants.find((c) => c.side === 'enemies')!;
+    const dealt: number[] = [];
+    const repeats: number[] = [];
+    for (let round = 0; round < maxRepeats + 3; round++) {
+      // No crits, no Strength: only the escalation changes the damage.
+      for (const c of s.combatants) c.stats = { ...c.stats, critChance: 0 };
+      const it = husk().intents[0]!;
+      repeats.push(it.repeats ?? 0);
+      const before = s.logSeq;
+      s = ok(setReady(s, 'p:a'));
+      dealt.push(
+        s.log
+          .filter((l) => l.seq > before && l.t === 'damage' && l.targetId === 'p:a')
+          .reduce(
+            (n, l) => n + (l as { amount: number }).amount + (l as { blocked: number }).blocked,
+            0,
+          ),
+      );
+    }
+    // Round 1 has no bonus; each round after adds one repeat, capped.
+    expect(repeats).toEqual(
+      Array.from({ length: maxRepeats + 3 }, (_, i) => Math.min(i, maxRepeats)),
+    );
+    expect(husk().escalation?.[husk().intents[0]!.abilityId]).toBeGreaterThanOrEqual(maxRepeats);
+    // Damage at the cap is about (1 + perRepeat × maxRepeats) times round 1's.
+    const capped = dealt[dealt.length - 1]!;
+    expect(capped / dealt[0]!).toBeGreaterThan(1 + perRepeat * maxRepeats - 0.6);
+  });
+});

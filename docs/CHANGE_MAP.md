@@ -400,6 +400,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Motor: `combat/engine.ts` (`beginTurn`: Block expira, dano contínuo, contagem; `applyEffect`; `planEnemyIntents` no início da ronda; `runEnemyPhase` executa as intenções), `COMBAT_RULES.markMultiplier/weakenMultiplier`
 - Web: `rifts/UnitChips.tsx` (`IntentChips`, `StatusChips`, colocados por cima do canvas em `CombatStage.tsx`), `combat.css` (cores dos chips), `combat-timeline.ts` + `combat-scene.ts` (animação de Block/estado/tick/atordoado; cores `STATUS_COLORS`), `combat-text.ts`
 - Testes: `game-core/test/combat.test.ts` ("Combat 2.0", "enemy intents"), `e2e`
+- **Escalada dos inimigos (pedido #95, A150):** `COMBAT_RULES.enemyEscalation` (`combat/state.ts`) → `escalationBonus` + contagem em `resolveIntent` + `repeats` em `planEnemyIntents` (`engine.ts`); contrato `CombatantView.escalation/escalatedAt`, `IntentView.repeats` (`shared/combat.ts`); web `IntentChips` (`UnitChips.tsx`, `.intent[data-repeats]`, `.intent-up` em `combat.css`); teste `combat.test.ts` ("Enemies escalate"). Mudar os valores = voltar a correr `scripts/balance/tune.ts` e `RIFT_TIER_RULES.basePower`
 - **Estado novo:** `STATUS_IDS` (shared) → efeito no motor → nome/descrição em `content/abilities.ts` → cor em `combat.css` e `STATUS_COLORS` (`combat-scene.ts`) → texto/animação
 
 ## Inimigos

@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Long reaping sweeps',
   identity: 'Reaps the two nearest enemies; drinks their life',
-  baseDamage: { min: 3, max: 5 },
+  baseDamage: { min: 4, max: 6 },
   basicAttack: 'reap',
   basicAttackCost: 2,
   art: {

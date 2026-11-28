@@ -301,8 +301,9 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A145 | Vida entre Rifts (pedido #85)                                   | regenera 10 % da vida máxima por hora real (cheia em 10 h); morrer deixa a 0 e é preciso ≥ 1 para entrar numa Rift; Healing Draught +40 %, Hearty Stew +25 %, Grilled Fish +15 %, Bandage +10 % (usados na mochila, fora de Rifts); world boss e PvP também usam e guardam a vida (pedido #86)                                                                                                                                                                                                                                                             | `HEALTH_RULES` (`health.ts`), `heal` nos itens consumíveis                                 |
 | A146 | Som (pedido #87)                                                | ligado por defeito com botão de som no header (os browsers só tocam depois do 1.º clique); música 50 %, efeitos 80 %; sons e música sintetizados (provisórios até haver ficheiros reais)                                                                                                                                                                                                                                                                                                                                                                   | `DEFAULT_AUDIO` (`lib/audio/engine.ts`), receitas em `sfx.ts`/`ambience.ts`                |
 | A147 | Fogueiras nas Rifts (pedido #90)                                | nunca garantidas (já não há fogueira fixa antes do boss); no máximo 1 por caminho em todos os tiers; pesos `safe 0,55 / explore 0,18 / mixed 0,22` (× 10 ÷ comprimento) → ~1 em 3 mapas tem uma, ~13 % dos caminhos passam por ela; cura 30 % HP / 40 % Mana (sem mudança)                                                                                                                                                                                                                                                                                 | `CAMPSITE_WEIGHTS`, `RIFT_SIZE_RULES` (`content/rifts.ts`)                                 |
-| A148 | Metas e dificuldade por tier (pedidos #94, D139)                | inimigos no tier 1: vida ×0,65 e força ×0,75 (`baseHp`/`basePower`); por tier: +15 % vida e +8 % força (`hpPerTier`/`powerPerTier`); resultado a solo (sim): tier 1 ≈ 54 %, tier 2 ≈ 13 %, tier 3 ≈ 0 %; grupos de 3 ganham o tier 3 e boa parte do tier 5                                                                                                                                                                                                                                                                                                 | `RIFT_TIER_RULES` (`content/rifts.ts`)                                                     |
+| A148 | Metas e dificuldade por tier (pedidos #94, D139)                | inimigos no tier 1: vida ×0,65 e força ×0,56 (`baseHp`/`basePower`; era 0,75 antes da escalada do pedido #95); por tier: +15 % vida e +8 % força (`hpPerTier`/`powerPerTier`); resultado a solo (sim, com escalada): tier 1 ≈ 53 % (todas as armas 42–63 %), tier 2 ≈ 11 %, tier 3 ≈ 0 %; grupos de 3 ganham o tier 3 e 65–77 % do tier 5                                                                                                                                                                                                                                                                                                 | `RIFT_TIER_RULES` (`content/rifts.ts`)                                                     |
 | A149 | Orçamento dos poderes (pedido #94)                              | 1 Focus = 8 de valor, 1 Mana = 1,6; dano × alvos (1 / coluna 1,3 / todos perto 1,8 / todos 2,3) × alcance (1 / 2 colunas 1,3 / qualquer 1,2); bloqueio 1,6 e cura 2 por ponto; estados com valor próprio; tolerância ±25 %; fator por poder 0,4–1,6 dado pela simulação                                                                                                                                                                                                                                                                                    | `BUDGET_RULES` (`balance.ts`), `ABILITY_POWER`/`POWER_LIMITS` (`content/ability-power.ts`) |
+| A150 | Escalada dos monstros (pedido #95)                              | cada ronda anterior em que o inimigo já usou o mesmo ataque soma **+20 % de dano** a esse ataque, até **5 vezes (+100 %)**; conta uma vez por ronda; só dano (não cura/bloqueio/estados); vale para todos os inimigos, bosses incluídos                                                                                                                                                                                                                                                                                                                       | `COMBAT_RULES.enemyEscalation` (`combat/state.ts`)                                         |
 
 ---
 
@@ -2101,3 +2102,30 @@ sozinho só faz o tier 2, e muito suado (D139).
 `city/api.ts`, `apps/server/src/modules/city/{city.service,city.routes}.ts`,
 `packages/shared/src/city.ts`, `apps/server/test/city.test.ts`,
 `packages/game-core/test/balance.test.ts`, `skills/{battle_cry,venom_strike,sniper_focus}/skill.ts`.
+
+### #95 — 2026-11-28 — Loot de grupo Need/Greed/Pass; monstros que escalam; identidade
+
+**Pedido:** o loot em grupo dividido ao estilo do WoW (Need, Greed, Pass); os
+monstros ficam mais fortes cada vez que repetem um ataque ("se fazem 5 de
+dano, no próximo ciclo acrescenta dano", estilo Slay the Spire); os monstros
+têm de ser divertidos, diferentes, ter identidade; os 2 ataques de cada arma
+têm de ser suficientemente diferentes para se escolher entre eles (uns mais
+para grupo, outros para solo).
+
+**Resultado — escalada dos monstros (A150):**
+
+- Cada ronda em que um inimigo usa um ataque conta; da próxima vez esse
+  ataque faz **+20 % de dano** por cada ronda anterior, até **+100 %**
+  (`COMBAT_RULES.enemyEscalation`, `escalationBonus` em `engine.ts`;
+  `CombatantView.escalation`). Lutas longas ficam perigosas — acabar depressa
+  passa a contar.
+- Na intenção aparece o dano já com o aumento, uma borda laranja e **▲N**
+  (quantas vezes já repetiu); o tooltip explica ("stronger each time it
+  repeats: +40% damage"). `IntentView.repeats`, `UnitChips.tsx`, `combat.css`.
+- **Equilíbrio refeito pela simulação** para manter as metas aprovadas
+  (D139): força dos inimigos no tier 1 de ×0,75 para ×0,56 (A148) e o
+  afinador (`scripts/balance/tune.ts`) voltou a ajustar os poderes. Solo:
+  **tier 1 ≈ 53 %, todas as 21 armas entre 42 % e 63 %** (antes 35–80 %);
+  tier 2 ≈ 11 %; tier 3 ≈ 0 %. Grupos de 3: tier 3 = 100 %, tier 5 = 65–77 %.
+- Teste: `combat.test.ts` ("Enemies escalate").
+
