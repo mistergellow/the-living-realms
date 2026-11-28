@@ -156,6 +156,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D144 | **Em grupo, todos os drops são divididos** (Need/Greed/Pass, com tempo para dar claim) — boss, salas de Loot/Secret, eventos e monstros; **o ouro não se divide: é o mesmo para todos** | 2026-11-28 | `finish()` (`rifts.service.ts`), `lootRollSeconds` (`rift/loot-roll.ts`) |
 | D145 | Cenário do combate/Rift **fica para já**. O dono **não gosta do display das intenções dos inimigos nem da UI geral do combate** → prioridade do C7 | 2026-11-28 | `UnitChips.tsx` (`IntentChips`), `CombatPage.tsx`, `combat.css` |
 | D146 | Penalização das armas de Precision **baixada para −10 % / −5 %** (era −20 % / −10 %) | 2026-11-28 | `PRECISION_WEAPON_RULES` (`balance.ts`) |
+| D147 | **Visão do jogo (dono):** um mundo RPG vivo "tipo anime isekai onde dá para fazer tudo"; tem de entreter a longo prazo, com **muito grind** e muita coisa para fazer: **comprar terrenos, montar casa, conviver com a guild, missões**, **história**; os **hexes entre cidades são zona de guerra** com uma mecânica interessante. Detalhes por propor ao dono (regra 4) | 2026-11-28 | `ROADMAP.md` (fases 5–8), proposta a escrever |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -2349,3 +2350,46 @@ flechas = perfuração, pancadas = impacto…).
 
 **Verificação (#99/#100):** lint, typecheck, `pnpm test` (game-core 220,
 server 121, web 23) e `pnpm test:e2e` (14) passam.
+
+### #101 — 2026-11-28 — "A Rift também pára; no telemóvel quase não dá para jogar"
+
+**Resultado:**
+
+- A correção do freeze (pedido #97) ainda **não está no `main`** (o Railway
+  faz deploy do `main`) — no jogo online continua o problema até ao merge.
+- Testado num telemóvel emulado (Pixel 7, toque): sem erros nem bloqueios;
+  encontrados e corrigidos:
+  - **As intenções dos inimigos tapavam o cartão de vitória/derrota** (e o
+    botão "Return home"): deixam de aparecer quando a luta acaba e o cartão
+    fica por cima de tudo (`CombatStage.tsx`, `.combat-overlay` z-index 30).
+  - **A vez dos inimigos demorava 7–10 s** (parecia parado): o replay
+    acelera quando há muitas ações — no máximo ≈ 2,4 s, pausas de impacto
+    proporcionais (`COMBAT_PACE` em `combat-scene.ts`). Agora 3–5 s com a
+    tua ação incluída.
+  - **View Transitions desligadas em ecrãs táteis** e com movimento
+    reduzido: num telemóvel lento o browser mostrava uma "fotografia" parada
+    até 4 s ("Transition was aborted because of timeout")
+    (`lib/view-transitions.ts`, `GameShell.tsx`, `HudTop.tsx`, `HomePage.tsx`).
+  - As intenções dos inimigos já não saem pela direita do ecrã no telemóvel
+    (centradas e em várias linhas, `combat.css`).
+- Teste e2e novo `e2e/mobile.spec.ts`: uma luta inteira num telemóvel, falha
+  se houver erro, se os controlos ficarem presos mais de 12 s ou se algo
+  tapar o cartão do fim.
+- O layout do combate no telemóvel (bonecos pequenos, muito espaço vazio em
+  cima) entra no C7, com a UI do combate e as intenções (D145).
+
+### #102 — 2026-11-28 — Visão: mundo RPG vivo, muito para fazer
+
+**Pedido:** "O jogo tem que entreter a longo prazo e ter muito grind. E muita
+coisa para fazer. Comprar terrenos. Montar casa. Conviver com a guild.
+Missões. Etc. E vão ter história. E as células entre cidades vão ser guerra e
+ter alguma mecânica gira com isso." "Queria um jogo tipo aqueles animes
+isekai que dá para fazer tudo. Um mundo RPG vivo."
+
+**Resultado:** registado como **D147** e no `ROADMAP.md`. Próximo passo:
+uma proposta (como `docs/COMBAT_REDESIGN.md`) com terrenos e casas, guild,
+missões e história, e a guerra pelos hexes entre cidades, para o dono
+aprovar antes de implementar.
+
+**Verificação (#101):** lint, typecheck, `pnpm test` e `pnpm test:e2e`
+(15, com o do telemóvel) passam.

@@ -10,6 +10,7 @@ import { useWorldConnection } from '../world/useWorldConnection';
 import { useWorldStore } from '../world/world-store';
 import './game.css';
 import { HudTop } from './hud/HudTop';
+import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
 
 const STATUS_LABEL = {
   idle: 'Idle',
@@ -154,7 +155,7 @@ function BottomNav({ characterId }: { characterId: string }) {
     <nav className="game-nav" aria-label="Main">
       {items.map((it) => (
         <NavLink
-          viewTransition
+          viewTransition={VIEW_TRANSITIONS}
           key={it.label}
           to={it.to}
           className={({ isActive }) =>

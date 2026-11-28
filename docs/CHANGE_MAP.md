@@ -382,6 +382,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Combate (motor)
 
+- **Ritmo e telemóvel (pedido #101):** `COMBAT_PACE` (`combat-scene.ts`: duração máxima de um replay e pausas de impacto proporcionais), intenções só em `planning` (`CombatStage.tsx`), `.combat-overlay` acima dos chips, intenções em várias linhas no telemóvel (`combat.css`), `VIEW_TRANSITIONS` (`lib/view-transitions.ts`, usado em `GameShell.tsx`, `HudTop.tsx`, `HomePage.tsx`); teste `e2e/mobile.spec.ts`
+
 - Regras e números: `packages/game-core/src/combat/state.ts` (`COMBAT_RULES`: Focus por turno/máximo, crítico, 60 s, reviver com 1 HP)
 - Motor: `packages/game-core/src/combat/engine.ts` (`createEncounter`, `applyAction`, `validTargets`, IA dos inimigos, `enterNextRoom`, `timeoutTurn`), `rng.ts` (aleatoriedade determinística)
 - **PvE (D59, Slay the Spire):** `planAction` resolve logo (`resolvePlanned`); `setReady` = End turn → `resolveRound` só com as intenções dos inimigos; `isPvp`; Block do grupo no início da ronda, dos inimigos no início da fase deles; ecrã: `pvp ? … : …` em `CombatPage.tsx` (`useReplayState.resolving` espera pela entrada `resolve`)

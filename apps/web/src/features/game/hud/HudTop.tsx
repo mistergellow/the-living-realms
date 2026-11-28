@@ -10,6 +10,7 @@ import { CharacterToken } from '../../characters/CharacterToken';
 import { fullIn, liveAp } from '../../world/ap';
 import { useWorldStore } from '../../world/world-store';
 import './hud.css';
+import { VIEW_TRANSITIONS } from '../../../lib/view-transitions';
 
 /*
  * Request #84: the top HUD. A big portrait in an ornate gilded frame in the
@@ -338,7 +339,7 @@ export function HudTop(props: {
     <header className="game-top tb-top">
       <div className="tb-hero">
         <Link
-          viewTransition
+          viewTransition={VIEW_TRANSITIONS}
           className="tb-portrait"
           to="/hero"
           title="Your hero"

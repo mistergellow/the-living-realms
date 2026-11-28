@@ -67,6 +67,15 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 - Enemy AI; combat log and replay from `game-core`
 - First playable test Rift to tune numbers
 
+## Owner's vision (request #102, D147)
+
+A living RPG world, "like an isekai anime where you can do everything": long-term
+entertainment with plenty of grind and things to do — **buying land, building a
+house, guild life, quests, a story**, and **war over the hexes between cities**
+with its own mechanic. A design proposal comes first (to approve), then the
+phases below absorb it (5 social/guild, 6 nations/war, 7 economy/land/houses,
+8 living world/quests/story).
+
 ## Phase 4 — The world map and movement ⏳ ❓
 
 Bring the hex world to life for exploration (Rifts placed on the map).

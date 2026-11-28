@@ -188,7 +188,8 @@ export function CombatStage({
             const nameOf = (id: string) => combat.combatants.find((c) => c.id === id)?.name ?? '';
             return (
               <Fragment key={`chips-${unit.id}`}>
-                {unit.kind === 'enemy' && (
+                {/* Request #101: no intents once the fight is over (they covered the result card). */}
+                {unit.kind === 'enemy' && combat.phase === 'planning' && (
                   <div
                     className="unit-chips unit-chips-intents"
                     style={{ left: p.x, top: r.top - 4, zIndex: 8 + lineOfSlot(unit.slot) }}

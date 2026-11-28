@@ -28,6 +28,7 @@ import { useWorldStore } from '../world/world-store';
 import { LocationScene } from './LocationScene';
 import '../professions/professions.css';
 import { playSfx, useAmbience } from '../../lib/audio';
+import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
 
 const ACTION_ICON: Record<LocationActionId, IconName> = {
   npcs: 'friends',
@@ -144,7 +145,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const activate = (s: Station) => {
     if (s.kind === 'link') {
-      if (s.to) void navigate(s.to, { viewTransition: true });
+      if (s.to) void navigate(s.to, { viewTransition: VIEW_TRANSITIONS });
       return;
     }
     choose(s.key === openKey ? null : s.key);
@@ -158,7 +159,7 @@ export function HomePage() {
       const s = stations[Number(e.key) - 1];
       if (!s || !/^[1-9]$/.test(e.key)) return;
       if (s.kind === 'link') {
-        if (s.to) void navigate(s.to, { viewTransition: true });
+        if (s.to) void navigate(s.to, { viewTransition: VIEW_TRANSITIONS });
       } else {
         const key = s.key === openKey ? null : s.key;
         playSfx(key ? 'open' : 'close');
@@ -423,7 +424,7 @@ function ActivityCard({ characterId }: { characterId: string }) {
           <Icon name="portal" />
         </span>
         <span className="activity-body">{body}</span>
-        <Link viewTransition className="btn btn-primary btn-sm" to={action.to}>
+        <Link viewTransition={VIEW_TRANSITIONS} className="btn btn-primary btn-sm" to={action.to}>
           {action.label}
         </Link>
       </div>
@@ -470,7 +471,7 @@ function NextStep({ characterId, atRift }: { characterId: string; atRift: boolea
         <strong>{step.title}</strong>
         <span className="muted">{step.body}</span>
       </span>
-      <Link viewTransition className="btn btn-primary btn-sm" to={step.to}>
+      <Link viewTransition={VIEW_TRANSITIONS} className="btn btn-primary btn-sm" to={step.to}>
         {step.label}
       </Link>
     </section>

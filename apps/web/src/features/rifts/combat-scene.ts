@@ -57,6 +57,9 @@ const COLORS = {
 };
 
 /** Colour of each status (chips use the same hues, see combat.css). */
+/** Request #101: pace of the replayed turn (ms). */
+const COMBAT_PACE = { maxBatchMs: 2400, minStepMs: 260 } as const;
+
 const STATUS_COLORS: Record<StatusId, number> = {
   bleed: 0xd8334a,
   burn: 0xff8a2a,
@@ -808,7 +811,9 @@ export class CombatScene implements PixiScene {
   private readonly hurt = new Sprite(vignetteTexture(0.95));
   private hurtAlpha = 0;
   private banner: Text | null = null;
-  private readonly stepMs: number;
+  /** Time per animation step; shrinks for long enemy turns (request #101). */
+  private stepMs: number;
+  private readonly baseStepMs: number;
   private destroyed = false;
 
   constructor(
@@ -823,7 +828,8 @@ export class CombatScene implements PixiScene {
       onIdle?: () => void;
     },
   ) {
-    this.stepMs = opts.reducedMotion ? 420 : 650;
+    this.baseStepMs = opts.reducedMotion ? 420 : 650;
+    this.stepMs = this.baseStepMs;
     this.unitsLayer.sortableChildren = true;
     this.slotMarks.zIndex = -1;
     this.unitsLayer.addChild(this.slotMarks);
@@ -908,6 +914,12 @@ export class CombatScene implements PixiScene {
   play(entries: ReadonlyArray<CombatLogEntry>): number {
     const steps = buildTimeline(entries);
     if (!steps.length) return 0;
+    // Request #101: a long enemy turn (many attacks) plays faster, so it never
+    // takes more than about COMBAT_PACE.maxBatchMs — 7–10 s felt like a freeze.
+    this.stepMs = Math.max(
+      COMBAT_PACE.minStepMs,
+      Math.min(this.baseStepMs, COMBAT_PACE.maxBatchMs / steps.length),
+    );
     const start = Math.max(this.now, this.queueEnd);
     steps.forEach((step, i) =>
       this.after(start - this.now + i * this.stepMs, () => this.runStep(step)),
@@ -1059,7 +1071,9 @@ export class CombatScene implements PixiScene {
           u.shownHp = Math.max(0, u.shownHp - e.amount);
           u.flash = 1;
           // Request #93: freeze for a beat on impact; a wounded hero reddens the screen.
-          this.hitStop = Math.max(this.hitStop, e.crit ? 120 : 65);
+          // Request #101: a fast (long) turn also has shorter impact pauses.
+          const pace = this.stepMs / this.baseStepMs;
+          this.hitStop = Math.max(this.hitStop, (e.crit ? 120 : 65) * pace);
           if (u.view.side === 'party')
             this.hurtAlpha = Math.max(this.hurtAlpha, e.crit ? 0.85 : 0.55);
           this.knock(u, away * (e.crit ? 16 : 9));

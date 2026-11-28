@@ -493,7 +493,8 @@
   place-items: center;
   background: rgb(5 4 3 / 0.8);
   backdrop-filter: blur(3px);
-  z-index: 5;
+  /* Request #101: above the unit chips (z 8–10), which covered the buttons. */
+  z-index: 30;
   padding: var(--space-4);
 }
 .end-card {
@@ -1377,4 +1378,17 @@
 }
 .tip-element[data-element='impact'] {
   background: #e0a36b;
+}
+
+/* Request #101: on phones, enemy intents stay over their enemy and wrap,
+   instead of running off the right edge of the screen. */
+@media (max-width: 37.5em) {
+  .unit-chips-intents {
+    transform: translate(-50%, -100%);
+  }
+  .unit-chips-intents .intents {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 5.5rem;
+  }
 }
