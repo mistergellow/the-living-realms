@@ -46,7 +46,17 @@ export function useInventoryActions(characterId: string | null) {
       api<CityDto>('POST', `/characters/${characterId}/items/sort`, { place }),
     onSuccess: done,
   });
-  return { move, sort };
+  /** Request #94: several items between the bag and the storage at once (in a capital). */
+  const moveMany = useMutation({
+    mutationFn: (v: { itemIds: string[]; to: 'bag' | 'storage' }) =>
+      api<CityDto>(
+        'POST',
+        `/characters/${characterId}/city/storage/${v.to === 'storage' ? 'deposit-many' : 'withdraw-many'}`,
+        { itemIds: v.itemIds },
+      ),
+    onSuccess: done,
+  });
+  return { move, sort, moveMany };
 }
 
 /** Player market (request #63). */

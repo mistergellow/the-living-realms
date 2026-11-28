@@ -1,5 +1,6 @@
 import {
   getItemDef,
+  mapHexAt,
   INVENTORY_RULES,
   ATTRIBUTE_SUMMARIES,
   attributeEffects,
@@ -26,11 +27,13 @@ import { ITEM_FILTERS, itemMatches, type ItemFilter } from './item-filters';
 import { DropDialog, GridTools, ItemGrid, ItemMenu, parseCellKey, SplitDialog } from './ItemGrid';
 import { useInventoryActions } from '../../city/api';
 import { LEFT_SLOTS, RIGHT_SLOTS, SLOT_LABELS } from './slots';
+import { useItemSelection } from './selection';
+import { useWorldStore } from '../../world/world-store';
 
 type Filter = ItemFilter;
 const FILTERS = ITEM_FILTERS;
-/** Request #59: the bag is a 5 × 4 grid of fixed positions. */
-const COLS = 5;
+/** Request #59: the bag is a grid of fixed positions; #94: 8 wide, so all 40 show at once. */
+const COLS = 8;
 
 const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -72,6 +75,18 @@ export function EquipmentTab({
     use.mutate(item.id);
   };
   const tip = useHover<ItemDto>();
+  // Request #94: pick several bag items and act on them at once.
+  const sel = useItemSelection(s.inventory);
+  const [confirmDrop, setConfirmDrop] = useState(false);
+  const [statsTab, setStatsTab] = useState<'attributes' | 'combat'>('attributes');
+  const position = useWorldStore((w) => w.self?.position ?? null);
+  const inCapital = !!(position && mapHexAt(position)?.capital);
+  const picked = s.inventory.filter((i) => sel.selected.has(i.id));
+  const dropPicked = async () => {
+    setConfirmDrop(false);
+    for (const i of picked) await drop.mutateAsync({ itemId: i.id });
+    sel.clear();
+  };
 
   const doEquip = (item: ItemDto, slot: EquipSlot | undefined) => {
     if (!slot || busy || item.broken || !item.slots.includes(slot)) return;
@@ -173,8 +188,8 @@ export function EquipmentTab({
           inv.sort.error
         }
       />
-      <div className="equip-grid">
-        <section className="panel paperdoll" data-testid="equipment">
+      <div className="eq-layout">
+        <section className="panel paperdoll eq-doll" data-testid="equipment">
           <div className="doll-col">{LEFT_SLOTS.map(renderSlot)}</div>
           <div className="doll-center">
             <div className="hero-stage">
@@ -210,13 +225,106 @@ export function EquipmentTab({
             </div>
           </div>
           <div className="doll-col">{RIGHT_SLOTS.map(renderSlot)}</div>
-          <p className="doll-hint">
-            Drag items between the bag and the slots · double-click to equip or unequip
-          </p>
+        </section>
+
+        <section className="panel sheet-stats eq-stats">
+          <div className="eq-tabs" role="tablist" aria-label="Character details">
+            <button
+              role="tab"
+              aria-selected={statsTab === 'attributes'}
+              onClick={() => setStatsTab('attributes')}
+            >
+              Attributes
+              {s.attributePoints > 0 && <span className="tab-count">+{s.attributePoints}</span>}
+            </button>
+            <button
+              role="tab"
+              aria-selected={statsTab === 'combat'}
+              onClick={() => setStatsTab('combat')}
+            >
+              Combat
+            </button>
+          </div>
+          <div className="eq-stats-body">
+            {statsTab === 'attributes' ? (
+              <>
+                {s.attributePoints > 0 && (
+                  <AllocatePanel
+                    key={s.attributePoints}
+                    base={s.baseAttributes}
+                    points={s.attributePoints}
+                    busy={allocate.isPending}
+                    onSave={(add) => allocate.mutate({ add })}
+                  />
+                )}
+                <table className="kv">
+                  <tbody>
+                    {ATTRIBUTE_KEYS.map((k) => {
+                      const bonus = s.attributes[k] - s.baseAttributes[k];
+                      return (
+                        <tr key={k} className="attr-row">
+                          <th>
+                            <span className="attr-name" tabIndex={0} data-testid={`attr-help-${k}`}>
+                              {ATTRIBUTE_NAMES[k]}
+                              {/* Request #50: what the attribute does, for new players. */}
+                              <span className="attr-tip" role="tooltip">
+                                <strong>{ATTRIBUTE_NAMES[k]}</strong>
+                                <span className="muted">{ATTRIBUTE_SUMMARIES[k]}</span>
+                                <ul>
+                                  {attributeEffects(k).map((line) => (
+                                    <li key={line}>
+                                      <Rich text={line} />
+                                    </li>
+                                  ))}
+                                </ul>
+                                <span className="muted small">
+                                  Base {s.baseAttributes[k]}
+                                  {bonus !== 0 ? `, gear ${fmt(bonus)}` : ''}. Requirements and
+                                  exploration tests use the base value only.
+                                </span>
+                              </span>
+                            </span>
+                          </th>
+                          <td data-testid={`sheet-attr-${k}`}>
+                            {s.attributes[k]}
+                            {bonus !== 0 && <span className="bonus"> ({fmt(bonus)})</span>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </>
+            ) : (
+              <table className="kv">
+                <tbody>
+                  {(
+                    [
+                      ['Armor', `${s.stats.armor} (−${s.stats.physicalReduction}%)`],
+                      ['Magic resist', `${s.stats.magicResist} (−${s.stats.magicReduction}%)`],
+                      ['Initiative', s.stats.initiative],
+                      ['Focus per round', s.stats.focusPerRound],
+                      ['Critical chance', `${s.stats.critChance}%`],
+                      ['Critical damage', `${s.stats.critDamage}%`],
+                      ['Healing done', `+${s.stats.healingPower}%`],
+                      ['Healing received', `+${s.stats.healingReceived}%`],
+                      ['Mana per turn', s.stats.manaRegen],
+                      ['Status potency', `+${s.stats.effectPotency}%`],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <tr key={k}>
+                      <th>{k}</th>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </section>
 
         <section
-          className="panel bag"
+          className="panel bag eq-bag"
           data-drop="inventory"
           data-accept={dragging ? dnd.drag?.payload.from !== 'inventory' : undefined}
         >
@@ -256,6 +364,8 @@ export function EquipmentTab({
               dimmed={(i) => !itemMatches(i, filter, search)}
               bind={(item) => dnd.bind({ item, from: 'inventory' }, !busy)}
               tip={(item) => tip.props(item)}
+              selected={sel.selected}
+              onClick={(item, e) => dnd.click(() => sel.toggle(item, e))()}
               onDoubleClick={(item) => {
                 const def = getItemDef(item.defId);
                 // Request #85: potions and food are drunk / eaten with a double-click.
@@ -270,93 +380,56 @@ export function EquipmentTab({
               testId="inventory"
             />
           </div>
-          <p className="doll-hint">
-            Drag to arrange · drop on the same item to stack · Shift + drop to split · right click
-            for more
-          </p>
-        </section>
-
-        <section className="panel sheet-stats">
-          <div className="stats-cols">
-            <div>
-              <div className="panel-title">
-                <span>Attributes</span>
-              </div>
-              {s.attributePoints > 0 && (
-                <AllocatePanel
-                  key={s.attributePoints}
-                  base={s.baseAttributes}
-                  points={s.attributePoints}
-                  busy={allocate.isPending}
-                  onSave={(add) => allocate.mutate({ add })}
-                />
-              )}
-              <table className="kv">
-                <tbody>
-                  {ATTRIBUTE_KEYS.map((k) => {
-                    const bonus = s.attributes[k] - s.baseAttributes[k];
-                    return (
-                      <tr key={k} className="attr-row">
-                        <th>
-                          <span className="attr-name" tabIndex={0} data-testid={`attr-help-${k}`}>
-                            {ATTRIBUTE_NAMES[k]}
-                            {/* Request #50: what the attribute does, for new players. */}
-                            <span className="attr-tip" role="tooltip">
-                              <strong>{ATTRIBUTE_NAMES[k]}</strong>
-                              <span className="muted">{ATTRIBUTE_SUMMARIES[k]}</span>
-                              <ul>
-                                {attributeEffects(k).map((line) => (
-                                  <li key={line}>
-                                    <Rich text={line} />
-                                  </li>
-                                ))}
-                              </ul>
-                              <span className="muted small">
-                                Base {s.baseAttributes[k]}
-                                {bonus !== 0 ? `, gear ${fmt(bonus)}` : ''}. Requirements and
-                                exploration tests use the base value only.
-                              </span>
-                            </span>
-                          </span>
-                        </th>
-                        <td data-testid={`sheet-attr-${k}`}>
-                          {s.attributes[k]}
-                          {bonus !== 0 && <span className="bonus"> ({fmt(bonus)})</span>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <div className="panel-title">
-                <span>Combat</span>
-              </div>
-              <table className="kv">
-                <tbody>
-                  {(
-                    [
-                      ['Armor', `${s.stats.armor} (−${s.stats.physicalReduction}%)`],
-                      ['Magic resist', `${s.stats.magicResist} (−${s.stats.magicReduction}%)`],
-                      ['Initiative', s.stats.initiative],
-                      ['Focus per round', s.stats.focusPerRound],
-                      ['Critical chance', `${s.stats.critChance}%`],
-                      ['Critical damage', `${s.stats.critDamage}%`],
-                      ['Healing done', `+${s.stats.healingPower}%`],
-                      ['Healing received', `+${s.stats.healingReceived}%`],
-                      ['Mana per turn', s.stats.manaRegen],
-                      ['Status potency', `+${s.stats.effectPotency}%`],
-                    ] as const
-                  ).map(([k, v]) => (
-                    <tr key={k}>
-                      <th>{k}</th>
-                      <td>{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {/* Request #94: what to do with the picked items. */}
+          <div className="sel-bar" data-active={picked.length > 0} data-testid="selection-bar">
+            {picked.length > 0 ? (
+              <>
+                <strong>{picked.length} selected</strong>
+                <button
+                  className="btn btn-sm btn-primary"
+                  disabled={!inCapital || inv.moveMany.isPending}
+                  title={inCapital ? undefined : 'The storage is in the capitals'}
+                  onClick={() =>
+                    inv.moveMany.mutate(
+                      { itemIds: picked.map((i) => i.id), to: 'storage' },
+                      { onSuccess: () => sel.clear() },
+                    )
+                  }
+                  data-testid="send-to-storage"
+                >
+                  Send to storage
+                </button>
+                {confirmDrop ? (
+                  <button className="btn btn-sm btn-danger" onClick={() => void dropPicked()}>
+                    Drop {picked.length} for good?
+                  </button>
+                ) : (
+                  <button className="btn btn-sm" onClick={() => setConfirmDrop(true)}>
+                    Drop
+                  </button>
+                )}
+                <button className="btn btn-sm btn-ghost" onClick={sel.clear}>
+                  Clear
+                </button>
+                {!inCapital && <span className="muted small">Storage: in a capital</span>}
+              </>
+            ) : (
+              <>
+                <span className="muted small">
+                  Click to select · Shift + click for a row · drag to move or equip · double-click
+                  to equip or use · right click for more
+                </span>
+                <button
+                  className="btn btn-sm btn-ghost"
+                  onClick={() =>
+                    sel.selectAll(s.inventory.filter((i) => itemMatches(i, filter, search)))
+                  }
+                  disabled={s.inventory.length === 0}
+                >
+                  Select all
+                </button>
+              </>
+            )}
           </div>
         </section>
       </div>

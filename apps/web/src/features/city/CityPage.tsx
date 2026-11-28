@@ -6,6 +6,7 @@ import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { useItemSelection } from '../characters/sheet/selection';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from '../characters/sheet/drag';
 import {
@@ -341,19 +342,84 @@ function Storage({ city, busy }: Props) {
   const hovered = tip.hover
     ? [...city.sheet.inventory, ...city.storage].find((i) => i.id === tip.hover!.value.id)
     : undefined;
-  const grid = (place: GridPlace, items: ItemDto[], size: number, cols: number) => (
-    <ItemGrid
-      place={place}
-      items={items}
-      size={size}
-      cols={cols}
-      over={dnd.drag?.over ?? null}
-      dimmed={dim}
-      bind={(item) => dnd.bind({ item, from: place }, !working)}
-      tip={(item) => tip.props(item)}
-      testId={place}
-    />
-  );
+  // Request #94: pick several items in either grid and move them all at once.
+  const inBag = useItemSelection(city.sheet.inventory);
+  const inStore = useItemSelection(city.storage);
+  const pickedBag = city.sheet.inventory.filter((i) => inBag.selected.has(i.id));
+  const pickedStore = city.storage.filter((i) => inStore.selected.has(i.id));
+  const grid = (place: GridPlace, items: ItemDto[], size: number, cols: number) => {
+    const sel = place === 'bag' ? inBag : inStore;
+    return (
+      <ItemGrid
+        place={place}
+        items={items}
+        size={size}
+        cols={cols}
+        over={dnd.drag?.over ?? null}
+        dimmed={dim}
+        bind={(item) => dnd.bind({ item, from: place }, !working)}
+        tip={(item) => tip.props(item)}
+        selected={sel.selected}
+        onClick={(item, e) => dnd.click(() => sel.toggle(item, e))()}
+        onDoubleClick={(item) =>
+          !working &&
+          inv.moveMany.mutate({ itemIds: [item.id], to: place === 'bag' ? 'storage' : 'bag' })
+        }
+        testId={place}
+      />
+    );
+  };
+  const moveBar = (place: GridPlace) => {
+    const sel = place === 'bag' ? inBag : inStore;
+    const picked = place === 'bag' ? pickedBag : pickedStore;
+    const list = place === 'bag' ? city.sheet.inventory : city.storage;
+    return (
+      <div className="sel-bar" data-active={picked.length > 0} data-testid={`${place}-selection`}>
+        {picked.length > 0 ? (
+          <>
+            <strong>{picked.length} selected</strong>
+            <button
+              className="btn btn-sm btn-primary"
+              disabled={working || inv.moveMany.isPending}
+              onClick={() =>
+                inv.moveMany.mutate(
+                  { itemIds: picked.map((i) => i.id), to: place === 'bag' ? 'storage' : 'bag' },
+                  { onSuccess: () => sel.clear() },
+                )
+              }
+              data-testid={`${place}-move-selected`}
+            >
+              {place === 'bag' ? 'Store them' : 'Take them'}
+            </button>
+            <button className="btn btn-sm btn-ghost" onClick={sel.clear}>
+              Clear
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="muted small">
+              Click to pick · Shift + click for a row · double-click moves one
+            </span>
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() => sel.selectAll(list.filter((i) => !dim(i)))}
+              disabled={list.length === 0}
+            >
+              Select all
+            </button>
+          </>
+        )}
+        <button
+          className="btn btn-sm"
+          disabled={working}
+          onClick={() => inv.sort.mutate(place)}
+          aria-label={place === 'bag' ? 'Sort the bag' : 'Sort the storage'}
+        >
+          Sort
+        </button>
+      </div>
+    );
+  };
   return (
     <div className="storage-tab">
       <div className="grid-tools">
@@ -382,7 +448,7 @@ function Storage({ city, busy }: Props) {
           Drag between the grids · same item stacks · Shift + drop splits
         </span>
       </div>
-      <FormError error={inv.move.error ?? inv.sort.error} />
+      <FormError error={inv.move.error ?? inv.sort.error ?? inv.moveMany.error} />
       <div className="storage-cols">
         <section className="panel storage-pane">
           <div className="panel-title">
@@ -391,14 +457,7 @@ function Storage({ city, busy }: Props) {
             </span>
           </div>
           <div className="pane-scroll">{grid('storage', city.storage, city.storageSlots, 12)}</div>
-          <button
-            className="btn btn-sm"
-            disabled={working}
-            onClick={() => inv.sort.mutate('storage')}
-            aria-label="Sort the storage"
-          >
-            Sort
-          </button>
+          {moveBar('storage')}
         </section>
         <section className="panel storage-pane bag-pane">
           <div className="panel-title">
@@ -407,14 +466,7 @@ function Storage({ city, busy }: Props) {
             </span>
           </div>
           <div className="pane-scroll">{grid('bag', city.sheet.inventory, city.bag.slots, 5)}</div>
-          <button
-            className="btn btn-sm"
-            disabled={working}
-            onClick={() => inv.sort.mutate('bag')}
-            aria-label="Sort the bag"
-          >
-            Sort
-          </button>
+          {moveBar('bag')}
         </section>
       </div>
       {hovered && tip.hover && !dnd.drag && (

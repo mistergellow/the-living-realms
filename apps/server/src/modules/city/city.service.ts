@@ -399,44 +399,81 @@ export class CityService {
 
   deposit(accountId: string, characterId: string, itemId: string) {
     return this.act(accountId, characterId, async (tx, c) => {
-      const item = await this.owned(tx, c, itemId);
-      if (item.equippedSlot) throw errors.validation('Unequip it first.');
-      if (item.inStorage) throw errors.validation('It is already in storage.');
-      const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
-      const slot = await firstFreeSlot(tx, c.id, 'storage');
-      // Stacks join a stack already in storage.
-      if (isStackable(getItemDef(item.itemDefId))) {
-        const stack = await this.joinStack(tx, c, item, 'storage');
-        if (stack) {
-          await tx.delete(items).where(eq(items.id, item.id));
-          return { message: `${name} stored.`, upgrade: null };
-        }
-      }
-      if (slot >= c.storageSlots) throw storageFull(c.storageSlots);
-      await tx.update(items).set({ inStorage: true, slot }).where(eq(items.id, item.id));
+      const name = await this.depositOne(tx, c, await this.owned(tx, c, itemId));
       return { message: `${name} stored.`, upgrade: null };
     });
   }
 
   withdraw(accountId: string, characterId: string, itemId: string) {
     return this.act(accountId, characterId, async (tx, c) => {
-      const item = await this.owned(tx, c, itemId);
-      if (!item.inStorage) throw errors.validation('That item is not in storage.');
-      const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
-      if (isStackable(getItemDef(item.itemDefId))) {
-        const stack = await this.joinStack(tx, c, item, 'bag');
-        if (stack) {
-          await tx.delete(items).where(eq(items.id, item.id));
-          return { message: `${name} taken out.`, upgrade: null };
-        }
-      }
-      await assertBagRoom(tx, c.id);
-      await tx
-        .update(items)
-        .set({ inStorage: false, slot: await firstFreeSlot(tx, c.id, 'bag') })
-        .where(eq(items.id, item.id));
+      const name = await this.withdrawOne(tx, c, await this.owned(tx, c, itemId));
       return { message: `${name} taken out.`, upgrade: null };
     });
+  }
+
+  /**
+   * Request #94: several items at once. Stores (or takes out) as many as fit;
+   * when the storage or the bag fills up, the rest stay where they are.
+   */
+  moveMany(accountId: string, characterId: string, itemIds: string[], to: 'storage' | 'bag') {
+    return this.act(accountId, characterId, async (tx, c) => {
+      let moved = 0;
+      let full: string | null = null;
+      for (const id of [...new Set(itemIds)]) {
+        const item = await this.owned(tx, c, id);
+        if (to === 'storage' ? item.inStorage || item.equippedSlot : !item.inStorage) continue;
+        try {
+          if (to === 'storage') await this.depositOne(tx, c, item);
+          else await this.withdrawOne(tx, c, item);
+          moved++;
+        } catch (e) {
+          if (e instanceof AppError) {
+            full = e.message;
+            break;
+          }
+          throw e;
+        }
+      }
+      const verb = to === 'storage' ? 'stored' : 'taken out';
+      const what = `${moved} item${moved === 1 ? '' : 's'} ${verb}.`;
+      return { message: full ? `${what} ${full}` : what, upgrade: null };
+    });
+  }
+
+  private async depositOne(tx: DbOrTx, c: Character, item: Item): Promise<string> {
+    if (item.equippedSlot) throw errors.validation('Unequip it first.');
+    if (item.inStorage) throw errors.validation('It is already in storage.');
+    const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
+    // Stacks join a stack already in storage.
+    if (isStackable(getItemDef(item.itemDefId))) {
+      const stack = await this.joinStack(tx, c, item, 'storage');
+      if (stack) {
+        await tx.delete(items).where(eq(items.id, item.id));
+        return name;
+      }
+    }
+    const slot = await firstFreeSlot(tx, c.id, 'storage');
+    if (slot >= c.storageSlots) throw storageFull(c.storageSlots);
+    await tx.update(items).set({ inStorage: true, slot }).where(eq(items.id, item.id));
+    return name;
+  }
+
+  private async withdrawOne(tx: DbOrTx, c: Character, item: Item): Promise<string> {
+    if (!item.inStorage) throw errors.validation('That item is not in storage.');
+    const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
+    if (isStackable(getItemDef(item.itemDefId))) {
+      const stack = await this.joinStack(tx, c, item, 'bag');
+      if (stack) {
+        await tx.delete(items).where(eq(items.id, item.id));
+        return name;
+      }
+    }
+    await assertBagRoom(tx, c.id);
+    await tx
+      .update(items)
+      .set({ inStorage: false, slot: await firstFreeSlot(tx, c.id, 'bag') })
+      .where(eq(items.id, item.id));
+    return name;
   }
 
   buy(accountId: string, characterId: string, defId: string, qty: number) {

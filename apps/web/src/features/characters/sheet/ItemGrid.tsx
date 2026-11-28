@@ -45,11 +45,12 @@ export function ItemGrid({
   bind: (item: ItemDto) => HTMLAttributes<HTMLElement>;
   tip?: (item: ItemDto) => HTMLAttributes<HTMLElement>;
   onDoubleClick?: (item: ItemDto) => void;
-  onClick?: (item: ItemDto) => void;
+  /** Request #94: the click event too (Shift / Ctrl select ranges and many). */
+  onClick?: (item: ItemDto, e: MouseEvent) => void;
   /** Request #68: right click on an item (opens its menu). */
   onContextMenu?: (item: ItemDto, at: { x: number; y: number }) => void;
-  /** Id of the selected item (shop). */
-  selected?: string | null;
+  /** Id of the selected item (shop), or the selected items (bag, storage). */
+  selected?: string | null | ReadonlySet<string>;
   /** Small label on the tile, e.g. a price. */
   badge?: (item: ItemDto) => ReactNode;
   testId?: string;
@@ -88,9 +89,13 @@ export function ItemGrid({
             data-slot={n}
             {...bind(item)}
             {...tip?.(item)}
-            data-selected={selected === item.id ? true : undefined}
+            data-selected={
+              (typeof selected === 'string' ? selected === item.id : !!selected?.has?.(item.id))
+                ? true
+                : undefined
+            }
             onDoubleClick={() => onDoubleClick?.(item)}
-            onClick={() => onClick?.(item)}
+            onClick={(e) => onClick?.(item, e)}
             onContextMenu={
               onContextMenu
                 ? (e: MouseEvent) => {

@@ -82,6 +82,24 @@ describe('city services (request #50)', () => {
     expect(city.bag).toEqual({ used: INVENTORY_RULES.bagSlots, slots: INVENTORY_RULES.bagSlots });
   });
 
+  it('several items go to storage and back at once (request #94)', async () => {
+    const h = await hero();
+    const ids = [
+      await give(h, 'woodcutter_axe'),
+      await give(h, 'leather_cap'),
+      await give(h, 'iron_ore', 5),
+    ];
+    let city = (await post(h, 'storage/deposit-many', { itemIds: ids })).json() as CityDto;
+    expect(city.message).toBe('3 items stored.');
+    expect(city.storage).toHaveLength(3);
+    expect(city.sheet.inventory.some((i) => ids.includes(i.id))).toBe(false);
+    city = (
+      await post(h, 'storage/withdraw-many', { itemIds: city.storage.map((i) => i.id) })
+    ).json() as CityDto;
+    expect(city.message).toBe('3 items taken out.');
+    expect(city.storage).toHaveLength(0);
+  });
+
   it('blacksmith: +1 costs gold; failure without a scroll destroys, with a scroll drops a level', async () => {
     const h = await hero(100_000);
     const sword = await give(h, 'iron_greatsword');

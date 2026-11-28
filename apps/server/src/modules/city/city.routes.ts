@@ -1,6 +1,7 @@
 import {
   buySchema,
   itemActionSchema,
+  itemsActionSchema,
   moveItemSchema,
   sortItemsSchema,
   upgradeSchema,
@@ -46,6 +47,19 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     const { id } = parse(params, request.params);
     const { itemId } = parse(itemActionSchema, request.body);
     return city.withdraw(account(request), id, itemId);
+  });
+
+  // Request #94: several items at once.
+  app.post('/:id/city/storage/deposit-many', async (request) => {
+    const { id } = parse(params, request.params);
+    const { itemIds } = parse(itemsActionSchema, request.body);
+    return city.moveMany(account(request), id, itemIds, 'storage');
+  });
+
+  app.post('/:id/city/storage/withdraw-many', async (request) => {
+    const { id } = parse(params, request.params);
+    const { itemIds } = parse(itemsActionSchema, request.body);
+    return city.moveMany(account(request), id, itemIds, 'bag');
   });
 
   app.post('/:id/city/shop/buy', async (request) => {

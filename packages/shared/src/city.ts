@@ -42,6 +42,8 @@ export interface CityDto {
 }
 
 export const itemActionSchema = z.object({ itemId: z.uuid() });
+/** Request #94: move several items between the bag and the storage at once. */
+export const itemsActionSchema = z.object({ itemIds: z.array(z.uuid()).min(1).max(120) });
 export const buySchema = z.object({
   defId: z.string().max(64),
   qty: z.number().int().min(1).max(99).default(1),
