@@ -1,4 +1,10 @@
-import { CHAMPION_AFFIXES, COMBAT_RULES, describeEffects, getAbility } from '@realms/game-core';
+import {
+  CHAMPION_AFFIXES,
+  COMBAT_RULES,
+  describeEffects,
+  getAbility,
+  statusPolarity,
+} from '@realms/game-core';
 import type { CombatantView, IntentView } from '@realms/shared';
 import { EffectIcon, StatusIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 
@@ -11,9 +17,12 @@ import { EffectIcon, StatusIcon, type EffectKind } from '../../shared/ui/EffectI
 export function IntentChips({
   unit,
   nameOf,
+  showTargets = true,
 }: {
   unit: CombatantView;
   nameOf: (id: string) => string;
+  /** Request #104: say who is aimed at (pointless when a hero fights alone). */
+  showTargets?: boolean;
 }) {
   if (unit.downed || unit.intents.length === 0) return null;
   // Group identical actions (same ability and targets), e.g. three claws → "×3".
@@ -34,10 +43,6 @@ export function IntentChips({
         // Request #95: a repeated attack hits harder (+20 % per earlier round).
         const repeats = it.repeats ?? 0;
         const boost = 1 + COMBAT_RULES.enemyEscalation.perRepeat * repeats;
-        const value =
-          dmg && dmg.kind === 'damage'
-            ? `${Math.round(dmg.min * unit.power * boost)}–${Math.round(dmg.max * unit.power * boost)}`
-            : (describeEffects(a)[0] ?? '');
         const stronger =
           repeats > 0
             ? ` · stronger each time it repeats: +${Math.round((boost - 1) * 100)}% damage`
@@ -65,33 +70,44 @@ export function IntentChips({
                 : a.targeting.side === 'enemy'
                   ? 'debuff'
                   : 'buff';
-        const extra = dmg && a.effects.some((e) => e.kind === 'status');
+        // Request #104 (C7): one readable card per action — big damage per hit,
+        // the number of hits, the action's colour, and who it is aimed at.
+        const statuses = a.effects.flatMap((e) => (e.kind === 'status' ? [e.status] : []));
+        const lo = dmg && dmg.kind === 'damage' ? Math.round(dmg.min * unit.power * boost) : 0;
+        const hi = dmg && dmg.kind === 'damage' ? Math.round(dmg.max * unit.power * boost) : 0;
+        const aim = a.targeting.area === 'all' ? 'everyone' : names;
         return (
           <span
             key={i}
-            className="intent"
+            className="intent-card"
             data-kind={kind}
             data-repeats={repeats || undefined}
             title={`${a.name}${it.count > 1 ? ` ×${it.count}` : ''}: ${describeEffects(a).join(', ')} → ${targets}${stronger}`}
           >
             <EffectIcon
               kind={kind}
-              value={
-                dmg
-                  ? `${value}${it.count > 1 ? `×${it.count}` : ''}`
-                  : it.count > 1
-                    ? `×${it.count}`
-                    : null
-              }
               title={`${a.name}: ${describeEffects(a).join(', ')}${stronger}`}
             />
+            {dmg ? (
+              <span
+                className="ic-dmg"
+                aria-label={`${lo} to ${hi} damage${it.count > 1 ? `, ${it.count} times` : ''}`}
+              >
+                <b>{lo === hi ? lo : `${lo}–${hi}`}</b>
+                {it.count > 1 && <i>×{it.count}</i>}
+              </span>
+            ) : (
+              <span className="ic-name">{a.name}</span>
+            )}
             {repeats > 0 && (
               <b className="intent-up" data-testid="intent-repeats" aria-label={stronger}>
                 ▲{repeats}
               </b>
             )}
-            {extra && <EffectIcon kind="debuff" size="sm" title="Also applies a status" />}
-            <em>→ {a.targeting.area === 'all' ? 'all' : (it.column ?? names)}</em>
+            {statuses.slice(0, 2).map((st) => (
+              <EffectIcon key={st} kind={st} size="sm" polarity={statusPolarity(st)} />
+            ))}
+            {showTargets && <em className="ic-target">→ {aim}</em>}
           </span>
         );
       })}

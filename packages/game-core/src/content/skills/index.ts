@@ -38,6 +38,15 @@ import thunder_strike from './thunder_strike/skill.js';
 import judgement from './judgement/skill.js';
 import sniper_focus from './sniper_focus/skill.js';
 import sanctuary from './sanctuary/skill.js';
+import hookshot from './hookshot/skill.js';
+import shatterpoint from './shatterpoint/skill.js';
+import wildfire from './wildfire/skill.js';
+import glacial_spike from './glacial_spike/skill.js';
+import riposte_stance from './riposte_stance/skill.js';
+import oathkeeper from './oathkeeper/skill.js';
+import plague_cloud from './plague_cloud/skill.js';
+import shadow_bolt from './shadow_bolt/skill.js';
+import shield_rush from './shield_rush/skill.js';
 
 export default {
   // free
@@ -83,4 +92,14 @@ export default {
   judgement,
   sniper_focus,
   sanctuary,
+  // request #104: unique powers with level bonuses
+  hookshot,
+  shatterpoint,
+  wildfire,
+  glacial_spike,
+  riposte_stance,
+  oathkeeper,
+  plague_cloud,
+  shadow_bolt,
+  shield_rush,
 };

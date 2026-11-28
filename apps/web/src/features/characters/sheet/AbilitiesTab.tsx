@@ -1,3 +1,4 @@
+import { skillPerks } from '@realms/game-core';
 import { MAX_PREPARED_SKILLS, type AbilityDto, type CharacterSheetDto } from '@realms/shared';
 import { Rich } from '../../../shared/ui/Rich';
 import { useMemo, useState } from 'react';
@@ -169,6 +170,22 @@ function Detail(props: {
             <dt>Scales with</dt>
             <dd>
               <Rich text={a.scaling} />
+            </dd>
+          </>
+        )}
+        {skillPerks(a.id).length > 0 && (
+          // Request #104: unique level bonuses (M1, P).
+          <>
+            <dt>Level bonuses</dt>
+            <dd data-testid="skill-perks">
+              <ul>
+                {skillPerks(a.id).map((p) => (
+                  <li key={p.at} data-unlocked={(a.level ?? 1) >= p.at}>
+                    <Rich text={p.text} />
+                    {(a.level ?? 1) >= p.at ? ' ✓' : ''}
+                  </li>
+                ))}
+              </ul>
             </dd>
           </>
         )}

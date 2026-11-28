@@ -158,6 +158,8 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D146 | Penalização das armas de Precision **baixada para −10 % / −5 %** (era −20 % / −10 %) | 2026-11-28 | `PRECISION_WEAPON_RULES` (`balance.ts`) |
 | D147 | **Visão do jogo (dono):** um mundo RPG vivo "tipo anime isekai onde dá para fazer tudo"; tem de entreter a longo prazo, com **muito grind** e muita coisa para fazer: **comprar terrenos, montar casa, conviver com a guild, missões**, **história**; os **hexes entre cidades são zona de guerra** com uma mecânica interessante. Detalhes por propor ao dono (regra 4) | 2026-11-28 | `ROADMAP.md` (fases 5–8), proposta a escrever |
 | D148 | **Deploy para o `main`** quando o dono pedir (pedido #102: "dá deploy para a main também"); **curar nas cidades pagando** | 2026-11-28 | `main`, `city.service.ts` (`heal`) |
+| D149 | **Armas de Precision com dano coerente** (pedido #104: "bufa o dano"): mantêm −10 %/−5 % por Focus no orçamento, mas o afinador pode subi-las até ganharem como as outras (sai o teto de poder 1 do D142) | 2026-11-28 | `scripts/balance/tune.ts`, `balance.ts` |
+| D150 | Pedido #104: fazer o **C7**, **poderes únicos novos com níveis** (à escolha), e **avançar com a visão do jogo** (proposta em `docs/WORLD_VISION.md` para aprovar) | 2026-11-28 | `docs/WORLD_VISION.md` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -326,6 +328,8 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A161 | Armaduras com resistência (pedido #100) | 3 armaduras de corpo por classe (leve, média, pesada) que resistem a corte / perfuração / impacto: **−25 %** do dano desse tipo e **1 de armadura a menos** que a da classe sem resistência (Cloth Robe, Padded Tunic, Plate Cuirass); caem como o resto das armaduras (peso 1 nas tabelas do boss); os ataques dos inimigos têm tipo de dano | `ARMOR_RESIST_RULES` (`content/elements.ts`), `ItemDef.resists` e as 9 armaduras (`content/items.ts`), `armorLoot` (`content/rifts.ts`) |
 | A162 | Armaduras por classe e slot (pedido #102) | Leve: corpo 3 arm./6 res. mágica, cabeça e pés 2/2; Média: corpo 6/2, cabeça e pés 4/1; Pesada: corpo 11/1 (Agilidade −1, Endurance 7), cabeça e pés 7/0 (Endurance 6); a versão que resiste a um tipo tem 1 de armadura a menos | `ARMOR_STATS`, `armorOf`, `HEAVY_BODY`/`HEAVY_PIECE` (`content/items.ts`) |
 | A163 | Curandeiro nas capitais (pedido #102) | cura toda a vida por **0,6 ouro por cada 1 % de vida em falta** (mínimo 2): mais caro por HP do que a Healing Draught do alquimista (40 % por 15 ouro), para as poções valerem a pena | `HEALER_RULES`, `healerPrice` (`game-core/src/health.ts`) |
+| A164 | Poderes únicos e bónus de nível (pedido #104) | 9 skills novas: Hookshot, Shatterpoint, Wildfire, Glacial Spike, Riposte Stance, Oathkeeper, Plague Cloud, Shadow Bolt, Shield Rush; cada uma com **2 bónus de nível** (M1 e P) que acrescentam um efeito (ex.: Hookshot M1 Bleed 2, P Mark); números pelo orçamento (`normalize-abilities.ts`); os bónus não entram no orçamento (são a recompensa de subir a skill) | `skills/<id>/skill.ts` (`perks`), `effectsAtLevel` (`skills.ts`) |
+| A165 | C7 — ecrã de combate (pedido #104) | intenções em cartões (dano por golpe grande, ×golpes, cor por tipo de ação, alvo só com 2+ heróis de pé; no telemóvel ícone por cima do número); "⚔ Incoming lo–hi · Dodge N" junto à vida (antes da armadura); no telemóvel o campo tem no máximo 100vw de altura e os bonecos são maiores (`width/540`) | `UnitChips.tsx`, `CombatPage.tsx` (`incoming`), `combat.css` (bloco C7), `combat-layout.ts` |
 
 ---
 
@@ -2435,3 +2439,29 @@ com amigos, divertido, profissões necessárias; curar nas cidades pagando.
   `POST /characters/:id/city/healer/heal`, `CityDto.healer`.
 - **O que falta:** `docs/GAME_GAPS.md` (equilíbrio, profissões necessárias,
   jogar com amigos, longo prazo, apresentação).
+
+### #104 — 2026-11-28 — C7, Precision com dano coerente, visão do jogo, poderes únicos com níveis
+
+**Pedido:** "Faz então o C7, bufa o dano das armas de precision para ficar
+coerente e avança com a visão de jogo. E podes acrescentar mais poderes
+únicos se quiseres. Não te esqueças dos níveis deles."
+
+**Resultado:**
+
+- **Precision (D149):** sai o teto; afinação de 12 rondas. Solo tier 1 ≈ 51 %:
+  besta 57 %, lança de cavalaria 57 %, arco 46 %, tomo 46 %, funda 41 %,
+  lança 31 %. **Ainda fora:** machado duplo 30 % (no poder máximo 1,6 — um só
+  golpe de 3 Focus por ronda desperdiça dano contra grupos; é desenho, não
+  números: **para o dono decidir** custo/área) e lança 31 %.
+- **C7 (A165):** intenções dos inimigos em cartões legíveis; "⚔ Incoming"
+  junto à vida (o dano que os inimigos apontam a ti nesta ronda, e o teu
+  Dodge); sem texto de preenchimento na barra; telemóvel com campo mais
+  baixo, bonecos maiores e intenções que cabem por cima de cada inimigo.
+- **Poderes únicos (A164):** 9 skills novas com **bónus de nível** no M1 e no
+  P (efeito extra; mostrados na página de skills e no tooltip da barra, com ✓
+  quando desbloqueados). Motor: `effectsAtLevel`. Os livros caem como os
+  outros.
+- **Visão do jogo:** proposta completa em `docs/WORLD_VISION.md` (ciclo de
+  jogo, terrenos e casas, guild, missões e história, guerra pelos hexes,
+  mundo vivo, ordem sugerida e perguntas).
+- Teste: `positions-statuses.test.ts` ("Skill level bonuses").

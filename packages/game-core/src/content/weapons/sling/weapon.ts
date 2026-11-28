@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'impact',
   attackStyle: 'Stones at any distance',
   identity: 'Cheap shots at anyone; a well-placed stone stuns',
-  baseDamage: { min: 4, max: 5 },
+  baseDamage: { min: 4, max: 6 },
   basicAttack: 'sling_stone',
   basicAttackCost: 1,
   art: {

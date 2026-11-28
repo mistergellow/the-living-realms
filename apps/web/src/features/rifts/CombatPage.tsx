@@ -2,6 +2,7 @@ import { StatusIcon, statusText } from '../../shared/ui/EffectIcon';
 import {
   abilityElement,
   CHAMPION_AFFIXES,
+  COMBAT_RULES,
   ELEMENT_NAMES,
   elementTraits,
   STATUS_NAMES,
@@ -101,6 +102,25 @@ export function CombatScreen({
     !me.stunned &&
     !isReady;
   const ability = selected ? getAbility(selected) : undefined;
+  // Request #104 (C7): damage the enemies' intents aim at you this round
+  // (before armor), and how much of it your Dodge will take (Slay the Spire).
+  const incoming = useMemo(() => {
+    if (!me) return null;
+    let lo = 0;
+    let hi = 0;
+    for (const e of combat.combatants) {
+      if (e.kind !== 'enemy' || e.downed) continue;
+      for (const it of e.intents) {
+        if (!it.targetIds.includes(me.id)) continue;
+        const d = getAbility(it.abilityId)?.effects.find((x) => x.kind === 'damage');
+        if (!d || d.kind !== 'damage') continue;
+        const boost = 1 + COMBAT_RULES.enemyEscalation.perRepeat * (it.repeats ?? 0);
+        lo += d.min * e.power * boost;
+        hi += d.max * e.power * boost;
+      }
+    }
+    return { lo: Math.round(lo), hi: Math.round(hi), dodge: me.block };
+  }, [combat, me]);
   // Request #97 (C2): which skills cannot be used (or are weak) from where you stand.
   const position = useMemo(() => {
     const out: Record<string, 'out' | 'weak'> = {};
@@ -362,6 +382,28 @@ export function CombatScreen({
                     Mana {me.mana} / {me.maxMana}
                   </em>
                 </div>
+                {incoming && run.status === 'active' && combat.phase === 'planning' && (
+                  <span
+                    className="incoming"
+                    data-testid="incoming"
+                    data-safe={incoming.hi === 0 || incoming.hi <= incoming.dodge}
+                    title="Damage the enemies plan to deal you this round, before your armor. Your Dodge takes the first hits."
+                  >
+                    {incoming.hi === 0 ? (
+                      'No attacks on you'
+                    ) : (
+                      <>
+                        ⚔ Incoming{' '}
+                        <b>
+                          {incoming.lo === incoming.hi
+                            ? incoming.hi
+                            : `${incoming.lo}–${incoming.hi}`}
+                        </b>
+                        {incoming.dodge > 0 && ` · Dodge ${incoming.dodge}`}
+                      </>
+                    )}
+                  </span>
+                )}
                 <div
                   className="focus-pips"
                   title={`+${me.focusPerRound} Focus every round (Precision)`}
@@ -452,7 +494,8 @@ export function CombatScreen({
 /** What the chosen (or hovered) skill does, in one line (Darkest Dungeon's HIT / DMG / CRIT). */
 function AbilityReadout({ abilityId }: { abilityId: string | null }) {
   const a = abilityId ? getAbility(abilityId) : undefined;
-  if (!a) return <p className="readout muted">Point at a skill to read it.</p>;
+  // Request #104 (C7): no filler text — the line stays empty until you point at a skill.
+  if (!a) return <p className="readout muted" aria-hidden />;
   return (
     <p className={`readout school-${abilitySchool(a.id)}`}>
       <strong>{a.name}</strong>

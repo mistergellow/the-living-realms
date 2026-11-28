@@ -132,6 +132,8 @@ export function CombatStage({
   }, [scene, combat, layout, boss, targetIds, swapSlots, hoverIds, size.width]);
 
   const party = combat.combatants.filter((c) => c.side === 'party');
+  // Request #104: with one hero standing, "→ hero" on every intent is noise.
+  const standing = party.filter((c) => !c.downed && !c.left).length;
   const emptySwapSlots = swapSlots
     ? [...swapSlots].filter((s) => !party.some((c) => c.slot === s))
     : [];
@@ -194,7 +196,7 @@ export function CombatStage({
                     className="unit-chips unit-chips-intents"
                     style={{ left: p.x, top: r.top - 4, zIndex: 8 + lineOfSlot(unit.slot) }}
                   >
-                    <IntentChips unit={unit} nameOf={nameOf} />
+                    <IntentChips unit={unit} nameOf={nameOf} showTargets={standing > 1} />
                   </div>
                 )}
                 <div className="unit-chips unit-chips-below" style={{ left: p.x, top: p.y + 6 }}>

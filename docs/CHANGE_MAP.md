@@ -382,6 +382,9 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Combate (motor)
 
+- **C7 — ecrã (pedido #104, A165):** cartões de intenção `IntentChips` (`UnitChips.tsx`, `.intent-card`/`.ic-*` em `combat.css`; `showTargets` vem de `CombatStage.tsx`), "Incoming" (`incoming` em `CombatPage.tsx`, `.incoming`), telemóvel: linhas da grelha `.combat` no bloco C7 de `combat.css` e `byWidth` em `combat-layout.ts`
+- **Bónus de nível das skills (pedido #104, A164):** `SkillDef.perks`/`SkillPerk`, `skillPerks`, `effectsAtLevel` (`content/skills.ts`) → `applyAbility` (`engine.ts`, usa `CombatantView.abilityLevels`); UI: `AbilitiesTab.tsx` ("Level bonuses") e `AbilityBar.tsx` (`.tip-perks`); teste `positions-statuses.test.ts`. **Skill nova:** pasta `skills/<id>/skill.ts` + `skills/index.ts` + tipo de dano em `ABILITY_ELEMENTS` (o teste falha se faltar) + `WRITE=1 pnpm tsx scripts/balance/normalize-abilities.ts`
+
 - **Ritmo e telemóvel (pedido #101):** `COMBAT_PACE` (`combat-scene.ts`: duração máxima de um replay e pausas de impacto proporcionais), intenções só em `planning` (`CombatStage.tsx`), `.combat-overlay` acima dos chips, intenções em várias linhas no telemóvel (`combat.css`), `VIEW_TRANSITIONS` (`lib/view-transitions.ts`, usado em `GameShell.tsx`, `HudTop.tsx`, `HomePage.tsx`); teste `e2e/mobile.spec.ts`
 
 - Regras e números: `packages/game-core/src/combat/state.ts` (`COMBAT_RULES`: Focus por turno/máximo, crítico, 60 s, reviver com 1 HP)

@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'pierce',
   attackStyle: 'Ranged physical attack',
   identity: 'Accuracy and exploiting weaknesses',
-  baseDamage: { min: 8, max: 10 },
+  baseDamage: { min: 10, max: 12 },
   basicAttack: 'aimed_shot',
   basicAttackCost: 2,
   art: {

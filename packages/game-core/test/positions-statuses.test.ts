@@ -8,6 +8,7 @@ import {
   ELEMENT_RULES,
   elementFactor,
   SKILLS,
+  effectsAtLevel,
   COMBAT_RULES,
   computeStats,
   createEncounter,
@@ -328,5 +329,31 @@ describe('Armor that resists a basic attack type (request #100)', () => {
     s = ok(setReady(s, 'p:a'));
     const hit = s.log.find((l) => l.t === 'damage' && l.targetId === 'p:a') as { hit?: string };
     expect(hit.hit).toBe('resist');
+  });
+});
+
+describe('Skill level bonuses (request #104)', () => {
+  it('a level bonus adds its effects only from its level', () => {
+    const hook = (level: number) => {
+      let s = fight(
+        [member('a', 0, ['hookshot'])],
+        [
+          { enemy: 'rift_husk', slot: 0 },
+          { enemy: 'rift_husk', slot: 1 },
+        ],
+      );
+      unit(s, 'p:a').abilityLevels = { hookshot: level };
+      const back = foes(s)[1]!;
+      s = plan(s, 'p:a', { abilityId: 'hookshot', targetColumn: 'second' });
+      return unit(s, back.id);
+    };
+    const low = hook(1);
+    expect(low.slot).toBe(0); // pulled forward
+    expect(low.statuses.some((x) => x.id === 'bleed')).toBe(false);
+    const m1 = hook(11);
+    expect(m1.statuses.some((x) => x.id === 'bleed')).toBe(true);
+    expect(m1.statuses.some((x) => x.id === 'mark')).toBe(false);
+    expect(hook(21).statuses.some((x) => x.id === 'mark')).toBe(true);
+    expect(effectsAtLevel(SKILLS.hookshot, 21).length).toBe(SKILLS.hookshot.effects.length + 2);
   });
 });

@@ -1,5 +1,5 @@
 import type { Attributes, ItemRarity } from '@realms/shared';
-import type { AbilityDef } from './abilities.js';
+import type { AbilityDef, AbilityEffect } from './abilities.js';
 import SKILL_DEFS from './skills/index.js';
 
 /*
@@ -15,7 +15,28 @@ export type SkillDef = AbilityDef & {
   source: 'skill';
   /** BASE attributes needed to learn it; absent = anyone can learn it. */
   requirements?: Partial<Attributes>;
+  /**
+   * Request #104: unique level bonuses — from level `at` (11 = M1, 21 = P)
+   * the skill also does `effects` (on the same targets). Shown on the skill.
+   */
+  perks?: SkillPerk[];
 };
+
+export interface SkillPerk {
+  at: number;
+  /** What it adds, in words ("also Stuns", "pulls 2 steps"). */
+  text: string;
+  effects: AbilityEffect[];
+}
+
+/** Request #104: the level bonuses of an ability (none for non-skills). */
+export const skillPerks = (abilityId: string): SkillPerk[] => getSkill(abilityId)?.perks ?? [];
+
+/** The ability's effects at a level: its own, plus the level bonuses unlocked. */
+export function effectsAtLevel(a: AbilityDef, level: number | undefined): AbilityEffect[] {
+  const perks = skillPerks(a.id).filter((p) => (level ?? 1) >= p.at);
+  return perks.length ? [...a.effects, ...perks.flatMap((p) => p.effects)] : a.effects;
+}
 
 /** Every skill lives in its own folder, `skills/<id>/` (request #79). */
 export const SKILLS = SKILL_DEFS satisfies Record<string, SkillDef>;

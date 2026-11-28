@@ -26,6 +26,7 @@ import {
 } from '../content/abilities.js';
 import type { RiftRoomDef } from '../content/rifts.js';
 import { abilityElement, elementFactor, elementTraits } from '../content/elements.js';
+import { effectsAtLevel } from '../content/skills.js';
 import { WEAPON_TYPES } from '../content/weapons.js';
 import { reductionFromRating, scalingMultiplier } from '../stats.js';
 import { Rng } from './rng.js';
@@ -1075,8 +1076,9 @@ function applyAbility(
     targetIds: targets.map((x) => x.id),
   });
   // Request #97 (C2): advancing / falling back happens first, once.
-  for (const e of ability.effects)
-    if (e.kind === 'move' && e.who === 'self') moveUnit(state, actor, e.by);
+  // Request #104: a skill's level bonuses (M1, P) add their effects.
+  const effects = effectsAtLevel(ability, actor.abilityLevels?.[ability.id]);
+  for (const e of effects) if (e.kind === 'move' && e.who === 'self') moveUnit(state, actor, e.by);
   // Request #97 (C4): Guard — hits aimed at a guarded unit hit its guard instead.
   if (ability.targeting.area !== 'all' && targets.some((t) => t.side !== actor.side)) {
     const redirected: Combatant[] = [];
@@ -1091,7 +1093,7 @@ function applyAbility(
   }
   for (const target of targets) {
     if (actor.downed) break; // e.g. killed by thorns
-    for (const effect of ability.effects) {
+    for (const effect of effects) {
       if (target.downed || actor.downed) break;
       if (!applyEffect(state, rng, actor, ability, effect, target)) break;
     }

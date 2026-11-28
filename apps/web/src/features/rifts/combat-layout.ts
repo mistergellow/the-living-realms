@@ -43,7 +43,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function combatLayout(width: number, height: number): CombatLayout {
   // Request #69 (Darkest Dungeon): big figures that fill the stage. Narrow
   // (phone) screens get relatively bigger units: they have height to spare.
-  const byWidth = width < 700 ? width / 640 : width / 760;
+  // Request #104 (C7): phones get bigger figures still (they may overlap a little).
+  const byWidth = width < 700 ? width / 540 : width / 760;
   const base = clamp(Math.min(byWidth, height / 260), 0.42, 2.4);
   const cx = width / 2;
   return {

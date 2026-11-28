@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'impact',
   attackStyle: 'Crushing blows',
   identity: 'Can stun the enemy it hits',
-  baseDamage: { min: 14, max: 17 },
+  baseDamage: { min: 14, max: 16 },
   basicAttack: 'hammer_blow',
   basicAttackCost: 3,
   art: {

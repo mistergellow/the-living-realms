@@ -128,8 +128,7 @@ function replaceEffects(src: string, anchor: RegExp, effects: AbilityEffect[]): 
  */
 function syncDescription(src: string, effects: AbilityEffect[]): string {
   const value = (status: string) =>
-    (effects.find((e) => e.kind === 'status' && e.status === status) as { value?: number })
-      ?.value;
+    (effects.find((e) => e.kind === 'status' && e.status === status) as { value?: number })?.value;
   const named: Record<string, string> = { riposte: 'counter' };
   return src
     .replace(/\+(\d+) (Strength|Thorns)/g, (m, _n, w: string) => {

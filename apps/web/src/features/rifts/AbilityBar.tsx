@@ -7,6 +7,7 @@ import {
   getAbility,
   POSITION_RULES,
   positionRule,
+  skillPerks,
 } from '@realms/game-core';
 import { Rich } from '../../shared/ui/Rich';
 import { AbilityEffects } from '../../shared/ui/EffectIcon';
@@ -178,6 +179,17 @@ function AbilitySlot(props: {
             </li>
           ))}
         </ul>
+        {skillPerks(a.id).length > 0 && (
+          // Request #104: level bonuses, ✓ when unlocked.
+          <ul className="tip-perks">
+            {skillPerks(a.id).map((p) => (
+              <li key={p.at} data-unlocked={(props.level ?? 1) >= p.at}>
+                {p.text}
+                {(props.level ?? 1) >= p.at ? ' ✓' : ''}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="tip-desc">
           <Rich text={a.description} />
         </p>

@@ -54,6 +54,13 @@ export const ABILITY_ELEMENTS: Readonly<Record<string, DamageElement>> = {
   thunder_strike: 'lightning',
   holy_light: 'holy',
   judgement: 'holy',
+  // request #104
+  hookshot: 'pierce',
+  shatterpoint: 'impact',
+  wildfire: 'fire',
+  glacial_spike: 'ice',
+  shadow_bolt: 'shadow',
+  shield_rush: 'impact',
   // no weapon carries these
   unarmed_strike: 'impact',
   arcane_bolt: 'ice',

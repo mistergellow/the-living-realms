@@ -1392,3 +1392,150 @@
     max-width: 5.5rem;
   }
 }
+
+/* Request #104: skill level bonuses (locked ones dimmed). */
+.tip-perks {
+  margin: 0.2rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.78rem;
+}
+.tip-perks li[data-unlocked='false'],
+[data-testid='skill-perks'] li[data-unlocked='false'] {
+  opacity: 0.55;
+}
+
+/* ======================================================================
+ * Request #104 — C7: enemy intents as readable cards; incoming damage.
+ * ==================================================================== */
+.intent-card {
+  --ic: #c9493f;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.45rem 0.15rem 0.2rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(26 16 12 / 0.92), rgb(8 6 5 / 0.92));
+  border: 2px solid var(--ic);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 10px color-mix(in srgb, var(--ic) 45%, transparent);
+  color: #f3ead6;
+  white-space: nowrap;
+  cursor: help;
+}
+.intent-card[data-kind='ranged'] {
+  --ic: #d8783a;
+}
+.intent-card[data-kind='magic'] {
+  --ic: #a46bff;
+}
+.intent-card[data-kind='dodge'],
+.intent-card[data-kind='heal'] {
+  --ic: #5d8fe0;
+}
+.intent-card[data-kind='buff'],
+.intent-card[data-kind='summon'] {
+  --ic: #d9b24a;
+}
+.intent-card[data-kind='debuff'] {
+  --ic: #c25ccf;
+}
+.intent-card[data-repeats] {
+  --ic: #ff8a2a;
+}
+.intent-card .fx-icon {
+  width: 26px;
+  height: 26px;
+}
+.ic-dmg {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.1rem;
+  font-family: var(--font-display);
+}
+.ic-dmg b {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.ic-dmg i {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #ffb199;
+}
+.ic-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.ic-target {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #d8cdb4;
+}
+.intent-card .intent-up {
+  position: static;
+}
+.intents {
+  gap: 4px;
+}
+
+/* Incoming damage this round, next to your HP (Slay the Spire). */
+.incoming {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffd2c4;
+  background: rgb(120 20 20 / 0.35);
+  border: 1px solid rgb(201 73 63 / 0.6);
+  cursor: help;
+}
+.incoming[data-safe='true'] {
+  color: #bfe3c4;
+  background: rgb(30 80 40 / 0.3);
+  border-color: rgb(110 190 120 / 0.5);
+}
+.incoming b {
+  font-size: 1rem;
+  color: #fff;
+}
+
+/* Phones (portrait): a shorter battlefield, so there is no empty half-screen. */
+@media (orientation: portrait) and (max-width: 47.9375em) {
+  /* The battlefield grows up to 118vw tall; the HUD takes the rest. */
+  .combat {
+    grid-template-rows: auto minmax(0, 100vw) minmax(auto, 1fr);
+  }
+  /* Narrow slots: icon over the number, one small card per enemy. */
+  .intent-card {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.15rem 0.2rem;
+    border-radius: 0.6rem;
+  }
+  .intent-card .ic-target,
+  .intent-card .ic-name {
+    display: none;
+  }
+  .ic-dmg {
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+  .ic-dmg i {
+    font-size: 0.7rem;
+  }
+  .intent-card .fx-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .ic-dmg b {
+    font-size: 0.95rem;
+  }
+}

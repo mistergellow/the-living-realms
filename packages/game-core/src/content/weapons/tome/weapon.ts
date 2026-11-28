@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'shadow',
   attackStyle: 'Magical attack',
   identity: 'Curses and sparks',
-  baseDamage: { min: 3, max: 6 },
+  baseDamage: { min: 5, max: 8 },
   basicAttack: 'spark',
   basicAttackCost: 1,
   art: {
