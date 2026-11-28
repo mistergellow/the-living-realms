@@ -2,6 +2,8 @@ import {
   describeEffects,
   describeScaling,
   describeTargeting,
+  abilityElement,
+  ELEMENT_NAMES,
   getAbility,
   POSITION_RULES,
   positionRule,
@@ -149,6 +151,11 @@ function AbilitySlot(props: {
           <span className="tip-focus">{a.focusCost} Focus</span>
           {a.manaCost > 0 && <span className="tip-mana">{a.manaCost} Mana</span>}
           <span className="tip-target">{describeTargeting(a.targeting)}</span>
+          {abilityElement(a.id) && (
+            <span className="tip-element" data-element={abilityElement(a.id)}>
+              {ELEMENT_NAMES[abilityElement(a.id)!]}
+            </span>
+          )}
         </div>
         {/* Request #97 (C2): where it can be used from. */}
         {rule.from.length < 4 && (

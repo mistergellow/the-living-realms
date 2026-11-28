@@ -297,6 +297,8 @@ export interface ItemDto {
   bonuses: Partial<Attributes>;
   armor: number;
   magicResist: number;
+  /** Request #100: the basic attack type this armor resists (−% damage of that type). */
+  resists?: DamageElement | null;
   /** Weapons only (request #31): type, base stats, upgrades, specials, rune slots. */
   weapon: WeaponInfoDto | null;
   /** Rarity = number of bonus effects (request #37): 0 common … 5 mythic. */
@@ -360,6 +362,19 @@ export const ENEMY_FAMILIES = [
 ] as const;
 export type EnemyFamily = (typeof ENEMY_FAMILIES)[number];
 
+/** Request #99 (C3): damage types — physical (slash, pierce, impact) and magic. */
+export const DAMAGE_ELEMENTS = [
+  'slash',
+  'pierce',
+  'impact',
+  'fire',
+  'ice',
+  'lightning',
+  'holy',
+  'shadow',
+] as const;
+export type DamageElement = (typeof DAMAGE_ELEMENTS)[number];
+
 /** Statuses gear can apply on hit / resist (request #67). */
 export type GearStatus = 'bleed' | 'burn' | 'stun' | 'weaken' | 'mark' | 'chill' | 'blind';
 
@@ -369,6 +384,8 @@ export type GearStatus = 'bleed' | 'burn' | 'stun' | 'weaken' | 'mark' | 'chill'
  * optional: runs saved before it do not have them (read them as 0).
  */
 export interface GearCombatEffects {
+  /** Request #100: −% damage taken of a damage type (armor that resists slash / pierce / impact). */
+  elementResistPct?: Partial<Record<DamageElement, number>>;
   /** +% to all damage dealt. */
   damagePct: number;
   /** +% damage against bosses. */

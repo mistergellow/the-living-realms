@@ -73,7 +73,7 @@ export const BUDGET_RULES = {
  * attribute (bow, crossbow, lance, sling) and as the second one (spear, tome).
  * PROVISIONAL numbers (A158). The tuner may not lift them back above power 1.
  */
-export const PRECISION_WEAPON_RULES = { primaryPct: 20, secondaryPct: 10 } as const;
+export const PRECISION_WEAPON_RULES = { primaryPct: 10, secondaryPct: 5 } as const;
 
 /** Request #98: 1, or less for a weapon ability that scales with Precision. */
 export function precisionDamageFactor(a: AbilityDef): number {

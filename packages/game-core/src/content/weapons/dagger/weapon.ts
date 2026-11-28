@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Fast physical attack',
   identity: 'Critical hits and precision',
-  baseDamage: { min: 5, max: 7 },
+  baseDamage: { min: 6, max: 8 },
   basicAttack: 'stab',
   basicAttackCost: 1,
   art: {

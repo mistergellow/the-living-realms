@@ -1,4 +1,6 @@
 import {
+  ARMOR_RESIST_RULES,
+  ELEMENT_NAMES,
   getAbility,
   getWeaponType,
   scalingMultiplier,
@@ -184,10 +186,17 @@ export function ItemTooltipBody({ item }: { item: ItemDto }) {
         </div>
       )}
 
-      {(item.armor > 0 || item.magicResist > 0 || bonuses.length > 0) && (
+      {(item.armor > 0 || item.magicResist > 0 || bonuses.length > 0 || !!item.resists) && (
         <ul className="tip-stats">
           {item.armor > 0 && <li>+{item.armor} Armor</li>}
           {item.magicResist > 0 && <li>+{item.magicResist} Magic resist</li>}
+          {item.resists && (
+            // Request #100: armor that resists a basic attack type.
+            <li className="tip-resists">
+              Resists {ELEMENT_NAMES[item.resists]}: −{ARMOR_RESIST_RULES.resistPct}% damage of that
+              type
+            </li>
+          )}
           {bonuses.map(([k, v]) => (
             <li key={k}>
               {fmt(v ?? 0)} {ATTRIBUTE_NAMES[k as AttributeKey]}

@@ -270,7 +270,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 7, max: 8 },
+      { kind: 'damage', damageType: 'physical', min: 12, max: 15 },
       { kind: 'status', status: 'weaken', turns: 2 },
     ],
     scaling: AXE,
@@ -309,8 +309,8 @@ export const ABILITIES = {
       {
         kind: 'damage',
         damageType: 'physical',
-        min: 7,
-        max: 8,
+        min: 8,
+        max: 10,
         bonusVs: { status: 'bleed', multiplier: 1.6 },
       },
     ],
@@ -369,7 +369,7 @@ export const ABILITIES = {
         kind: 'damage',
         damageType: 'physical',
         min: 11,
-        max: 13,
+        max: 14,
         bonusVs: { status: 'mark', multiplier: 2 },
       },
     ],
@@ -390,7 +390,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
+      { kind: 'damage', damageType: 'physical', min: 11, max: 14 },
       { kind: 'status', status: 'bleed', turns: 3, value: 3 },
     ],
     scaling: weaponScaling('greataxe'),
@@ -409,7 +409,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 11, max: 14 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 15, max: 17 }],
     scaling: weaponScaling('handaxe'),
   }),
   hammer_blow: basicAttack('hammer', {
@@ -427,7 +427,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 4, max: 5 },
+      { kind: 'damage', damageType: 'physical', min: 3, max: 3 },
       { kind: 'status', status: 'stun', turns: 1 },
     ],
     scaling: weaponScaling('hammer'),
@@ -447,7 +447,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'all' },
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 6, max: 8 },
+      { kind: 'damage', damageType: 'physical', min: 4, max: 6 },
       { kind: 'status', status: 'weaken', turns: 2 },
     ],
     scaling: weaponScaling('greathammer'),
@@ -460,7 +460,7 @@ export const ABILITIES = {
       targeting: ENEMY_FIRST_COLUMN,
     }),
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 14, max: 16 },
+      { kind: 'damage', damageType: 'physical', min: 12, max: 14 },
       { kind: 'status', status: 'bleed', turns: 2, value: 1 },
     ],
   }),
@@ -473,7 +473,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'all' },
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 9, max: 13 },
+      { kind: 'damage', damageType: 'physical', min: 8, max: 11 },
       { kind: 'status', status: 'bleed', turns: 2, value: 2 },
     ],
     scaling: weaponScaling('morningstar'),
@@ -515,7 +515,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 7, max: 8, bonusVsBlock: 2 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 8, max: 9, bonusVsBlock: 2 }],
     scaling: weaponScaling('crossbow'),
   }),
 
@@ -530,7 +530,7 @@ export const ABILITIES = {
     targeting: { side: 'enemy', reach: ['second', 'third', 'back'], area: 'column' },
     from: ['front', 'second', 'third'],
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 5, max: 6 },
+      { kind: 'damage', damageType: 'physical', min: 5, max: 8 },
       { kind: 'move', who: 'target', by: -1 },
     ],
     scaling: weaponScaling('spear'),
@@ -544,7 +544,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 4, max: 4 },
+      { kind: 'damage', damageType: 'physical', min: 2, max: 2 },
       { kind: 'status', status: 'weaken', turns: 2 },
       { kind: 'move', who: 'target', by: 1 },
     ],
@@ -558,7 +558,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 3,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'magic', min: 14, max: 17 }],
+    effects: [{ kind: 'damage', damageType: 'magic', min: 15, max: 18 }],
     scaling: weaponScaling('wand'),
   }),
   smite: basicAttack('scepter', {
@@ -575,7 +575,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 4,
     targeting: { side: 'ally', reach: 'any', area: 'all' },
-    effects: [{ kind: 'heal', min: 6, max: 8 }],
+    effects: [{ kind: 'heal', min: 4, max: 6 }],
     scaling: weaponScaling('scepter'),
   }),
   chakram_throw: basicAttack('chakram', {
@@ -592,7 +592,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 2,
     targeting: { side: 'enemy', reach: 'any', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'magic', min: 8, max: 9 }],
+    effects: [{ kind: 'damage', damageType: 'magic', min: 6, max: 7 }],
     scaling: weaponScaling('chakram'),
   }),
   reap: basicAttack('scythe', {
@@ -627,7 +627,7 @@ export const ABILITIES = {
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'ranged', min: 3, max: 3 },
+      { kind: 'damage', damageType: 'ranged', min: 4, max: 6 },
       { kind: 'status', status: 'stun', turns: 1 },
     ],
     scaling: weaponScaling('sling'),
@@ -672,7 +672,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'any', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 4, max: 5 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 4, max: 7 }],
     scaling: BOW,
   }),
   marking_shot: ability({
@@ -717,8 +717,8 @@ export const ABILITIES = {
     manaCost: 3,
     targeting: ENEMY_ANY_COLUMN,
     effects: [
-      { kind: 'damage', damageType: 'magic', min: 4, max: 5 },
-      { kind: 'status', status: 'burn', turns: 2, value: 4 },
+      { kind: 'damage', damageType: 'magic', min: 3, max: 4 },
+      { kind: 'status', status: 'burn', turns: 2, value: 5 },
     ],
     scaling: STAFF,
   }),
@@ -789,7 +789,7 @@ export const ABILITIES = {
     focusCost: 1,
     manaCost: 3,
     targeting: ALLY_ANY,
-    effects: [{ kind: 'heal', min: 6, max: 7 }],
+    effects: [{ kind: 'heal', min: 5, max: 7 }],
     scaling: TALISMAN,
   }),
   ward: ability({

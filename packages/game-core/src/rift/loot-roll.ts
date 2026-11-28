@@ -9,13 +9,23 @@ import { Rng } from '../combat/rng.js';
  * ALL NUMBERS PROVISIONAL (A151).
  */
 export const LOOT_ROLL_RULES = {
-  /** Seconds the group has to choose. */
+  /** Seconds the group has to choose (claim timer)… */
   seconds: 60,
+  /** …request #99: plus this much per item beyond the first 6, up to `maxSeconds`. */
+  perExtraItem: 5,
+  maxSeconds: 180,
   /** The die each Need/Greed rolls. */
   die: 100,
   /** Fewest players still in the party for a roll (fewer = drops go straight to each one). */
   minPlayers: 2,
 } as const;
+
+/** Request #99: the claim timer grows with the number of items to roll for. */
+export const lootRollSeconds = (items: number) =>
+  Math.min(
+    LOOT_ROLL_RULES.maxSeconds,
+    LOOT_ROLL_RULES.seconds + Math.max(0, items - 6) * LOOT_ROLL_RULES.perExtraItem,
+  );
 
 export type LootChoice = 'need' | 'greed' | 'pass';
 

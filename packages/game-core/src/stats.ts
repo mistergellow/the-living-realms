@@ -2,6 +2,7 @@ import type { Attributes, DerivedStatsDto, GearCombatEffects } from '@realms/sha
 import { namedEffects } from './content/named.js';
 import { addAttributes } from './attributes.js';
 import { DUAL_WIELD_RULES, gearTotals } from './content/affixes.js';
+import { ARMOR_RESIST_RULES } from './content/elements.js';
 import { activeEquipment, type OwnedItem } from './equipment.js';
 
 /*
@@ -116,6 +117,12 @@ export function computeStats(base: Attributes, items: OwnedItem[] = []): Charact
     focusPerRound: Math.min(FOCUS_RULES.maxPerRound, d.focusPerRound + g.stats.focusPerRound),
     manaRegen: d.manaRegen + g.stats.manaRegen,
   };
+  // Request #100: armor that resists a damage type (slash / pierce / impact).
+  for (const i of equipped)
+    if (i.def.resists) {
+      const r = (g.combat.elementResistPct ??= {});
+      r[i.def.resists] = (r[i.def.resists] ?? 0) + ARMOR_RESIST_RULES.resistPct;
+    }
   // Request #67 (D124): a one-handed weapon in each hand hits harder.
   const main = equipped.find((i) => i.equippedSlot === 'mainHand');
   const off = equipped.find((i) => i.equippedSlot === 'offHand');

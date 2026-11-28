@@ -223,7 +223,7 @@ describe('group combat', () => {
 });
 
 describe('Group loot: Need / Greed / Pass (request #95)', () => {
-  async function groupVictory() {
+  async function groupVictory(opts: { grantToA?: string } = {}) {
     const a = await player();
     const b = await player();
     const lobby = (await create(a)).json() as LobbyDto;
@@ -239,8 +239,19 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
     for (const p of [a, b]) await act(p, { type: 'vote', optionId: first.id });
     // Test-only: make the first fight the last room, with enemies at 1 HP.
     const [row] = await t.dbHandle.sql`select state from rift_runs where id = ${runId}`;
-    const state = row!.state as { combat: RunDto['combat'] & { isLastRoom: boolean } };
+    const state = row!.state as {
+      combat: RunDto['combat'] & { isLastRoom: boolean };
+      grants: unknown[];
+    };
     state.combat!.isLastRoom = true;
+    // Request #99: something found on the way by one player.
+    if (opts.grantToA)
+      state.grants.push({
+        characterId: a.id,
+        itemDefId: opts.grantToA,
+        source: 'monster',
+        affixes: [],
+      });
     for (const c of state.combat!.combatants)
       if (c.side === 'enemies')
         Object.assign(c, { hp: 1, stats: { ...c.stats, armor: 0 }, phase: 99, statuses: [] });
@@ -261,6 +272,17 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
     expect(end?.status).toBe('victory');
     return { a, b, runId, run: end! };
   }
+  it('request #99: everything found on the way is shared out too; gold is the same for all', async () => {
+    const { a, b, runId, run } = await groupVictory({ grantToA: 'bone_dust' });
+    // 2 boss drops each + the Bone Dust player A found (+ any monster drops).
+    expect(run.lootRoll!.items.length).toBeGreaterThanOrEqual(5);
+    expect(run.lootRoll!.items.some((i) => i.defId === 'bone_dust')).toBe(true);
+    const ra = (await call(a, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    const rb = (await call(b, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    expect(ra.rewards!.items.some((i) => i.defId === 'bone_dust')).toBe(false);
+    expect(ra.rewards!.gold).toBe(rb.rewards!.gold);
+  });
+
   const choose = (p: P, runId: string, index: number, choice: string) =>
     call(p, 'POST', `/api/rifts/runs/${runId}/loot`, { index, choice });
 
@@ -269,8 +291,9 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
     const roll = run.lootRoll!;
     expect(roll.resolved).toBe(false);
     expect(roll.members.map((m) => m.characterId).sort()).toEqual([a.id, b.id].sort());
-    // Both players' boss drops are in one pool, not in anyone's bag yet.
-    expect(roll.items.length).toBe(4);
+    // Both players' boss drops are in one pool, not in anyone's bag yet
+    // (request #99: plus whatever the monsters dropped on the way).
+    expect(roll.items.length).toBeGreaterThanOrEqual(4);
 
     for (const it of roll.items) await choose(a, runId, it.index, 'greed');
     const half = (await choose(b, runId, 0, 'need')).json() as RunDto;

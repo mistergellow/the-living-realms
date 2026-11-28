@@ -30,6 +30,7 @@ import {
   isGear,
   leaveRun,
   LOOT_ROLL_RULES,
+  lootRollSeconds,
   lootRollComplete,
   qualityAfterDefeat,
   rollForItem,
@@ -680,6 +681,16 @@ export class RiftsService {
       const state = run.state as RunState;
       const stayed = state.party.some((m) => m.characterId === p.characterId && !m.left);
       for (const g of stayed ? state.grants.filter((x) => x.characterId === p.characterId) : []) {
+        // Request #99: in a group EVERY drop (Loot/Secret rooms, events,
+        // monsters) is shared out with Need / Greed / Pass, not only the boss's.
+        if (pooled) {
+          pool.push({
+            itemDefId: g.itemDefId,
+            specials: g.affixes ?? rollDropAffixes(rng, g.itemDefId, rift.tier ?? 1),
+            choices: {},
+          });
+          continue;
+        }
         const given = await giveItem(tx, g.characterId, g.itemDefId, {
           source: g.source,
           // Rolled when found (request #50), by the Rift tier.
@@ -688,10 +699,13 @@ export class RiftsService {
         dropped.push(dropView(given.id, g.itemDefId, given.specials, given.inStorage));
       }
       // Gold (request #50): the Rift's reward + what was found on the way.
+      // Request #99: gold is not shared out — everyone gets the same amount
+      // (one roll per run, not per player).
+      const goldRng = new Rng(seedFrom(`${run.id}:gold`));
       const gold =
         Math.round(
           (RIFT_GOLD_RULES.victory.min +
-            rng.int(RIFT_GOLD_RULES.victory.max - RIFT_GOLD_RULES.victory.min + 1)) *
+            goldRng.int(RIFT_GOLD_RULES.victory.max - RIFT_GOLD_RULES.victory.min + 1)) *
             goldTierMultiplier(rift.tier ?? 1),
         ) + (stayed ? (state.gold?.[p.characterId] ?? 0) : 0);
       // Request #49: less reputation each time you beat the same Rift, then
@@ -728,7 +742,7 @@ export class RiftsService {
     if (status === 'victory') await awardGuildReputation(tx, earned);
     if (pooled && pool.length)
       runState.lootRoll = {
-        deadline: new Date(Date.now() + LOOT_ROLL_RULES.seconds * 1000).toISOString(),
+        deadline: new Date(Date.now() + lootRollSeconds(pool.length) * 1000).toISOString(),
         memberIds: stayers,
         items: pool,
         resolved: false,

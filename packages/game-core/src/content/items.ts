@@ -1,4 +1,4 @@
-import type { Attributes, EquipSlot, ItemKind, StarterKitId } from '@realms/shared';
+import type { Attributes, DamageElement, EquipSlot, ItemKind, StarterKitId } from '@realms/shared';
 import type { AbilityId } from './abilities.js';
 import type { WeaponType } from './weapons.js';
 import { customItemDef } from './custom.js';
@@ -32,6 +32,8 @@ export interface ItemDef {
   bonuses?: Partial<Attributes>;
   armor?: number;
   magicResist?: number;
+  /** Request #100: armor that resists a basic attack type (−% damage of that type). */
+  resists?: DamageElement;
   /** BASE attributes needed to equip it (request #37); weapons add their primary. */
   requirements?: Partial<Attributes>;
   /** Skill Books (request #47): reading it teaches this skill (and uses the book up). */
@@ -364,6 +366,115 @@ export const ITEMS = {
     armorClass: 'medium',
     armor: 6,
     magicResist: 2,
+  }),
+  // Request #100 (A161): body armor that resists one basic attack type, 3 per class;
+  // Cloth Robe, Padded Tunic and Plate Cuirass are the ones without a resistance.
+  silkweave_robe: item({
+    id: 'silkweave_robe',
+    name: 'Silkweave Robe',
+    description: 'Light armor of tightly woven silk: blades slide off it (resists Slash).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'light',
+    armor: 2,
+    magicResist: 6,
+    resists: 'slash',
+  }),
+  layered_linen_robe: item({
+    id: 'layered_linen_robe',
+    name: 'Layered Linen Robe',
+    description: 'Light armor of many linen layers: arrows and stabs catch in it (resists Pierce).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'light',
+    armor: 2,
+    magicResist: 6,
+    resists: 'pierce',
+  }),
+  quilted_robe: item({
+    id: 'quilted_robe',
+    name: 'Quilted Robe',
+    description: 'Light armor, thickly quilted: it softens blows (resists Impact).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'light',
+    armor: 2,
+    magicResist: 6,
+    resists: 'impact',
+  }),
+  studded_jerkin: item({
+    id: 'studded_jerkin',
+    name: 'Studded Jerkin',
+    description: 'Medium armor, leather set with studs: it turns cuts (resists Slash).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'medium',
+    armor: 5,
+    magicResist: 2,
+    resists: 'slash',
+  }),
+  brigandine: item({
+    id: 'brigandine',
+    name: 'Brigandine',
+    description: 'Medium armor, small plates under cloth: it stops points (resists Pierce).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'medium',
+    armor: 5,
+    magicResist: 2,
+    resists: 'pierce',
+  }),
+  gambeson: item({
+    id: 'gambeson',
+    name: 'Gambeson',
+    description: 'Medium armor, a heavy padded coat: it soaks up blows (resists Impact).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'medium',
+    armor: 5,
+    magicResist: 2,
+    resists: 'impact',
+  }),
+  chain_hauberk: item({
+    id: 'chain_hauberk',
+    name: 'Chain Hauberk',
+    description:
+      'Heavy armor, a long coat of mail: blades cannot bite (resists Slash; Agility −1).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'heavy',
+    armor: 10,
+    magicResist: 1,
+    resists: 'slash',
+    bonuses: { agility: -1 },
+    requirements: { endurance: 7 },
+  }),
+  lamellar_cuirass: item({
+    id: 'lamellar_cuirass',
+    name: 'Lamellar Cuirass',
+    description: 'Heavy armor of laced plates: points glance off (resists Pierce; Agility −1).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'heavy',
+    armor: 10,
+    magicResist: 1,
+    resists: 'pierce',
+    bonuses: { agility: -1 },
+    requirements: { endurance: 7 },
+  }),
+  reinforced_plate: item({
+    id: 'reinforced_plate',
+    name: 'Reinforced Plate',
+    description:
+      'Heavy plate over thick padding: it takes the hammer (resists Impact; Agility −1).',
+    kind: 'armor',
+    slots: ['body'],
+    armorClass: 'heavy',
+    armor: 10,
+    magicResist: 1,
+    resists: 'impact',
+    bonuses: { agility: -1 },
+    requirements: { endurance: 7 },
   }),
   leather_cap: item({
     id: 'leather_cap',

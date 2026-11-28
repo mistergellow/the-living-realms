@@ -1328,3 +1328,53 @@
   color: #ffb199;
   font-weight: 700;
 }
+
+/* Request #99 (C3): damage types and the enemy's weaknesses. */
+.unit-elements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+}
+.unit-elements .el-weak strong {
+  color: #ff9b3d;
+}
+.unit-elements .el-resist strong {
+  color: #9aa3b2;
+}
+.unit-elements .el-immune strong {
+  color: #bfe8ff;
+}
+.tip-element {
+  padding: 0 0.35rem;
+  border-radius: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #111;
+  background: #cfc6b0;
+}
+.tip-element[data-element='fire'] {
+  background: #ff9b3d;
+}
+.tip-element[data-element='ice'] {
+  background: #a6e3ff;
+}
+.tip-element[data-element='lightning'] {
+  background: #ffe066;
+}
+.tip-element[data-element='holy'] {
+  background: #fff1a8;
+}
+.tip-element[data-element='shadow'] {
+  background: #b08cff;
+}
+.tip-element[data-element='slash'] {
+  background: #e8e2d0;
+}
+.tip-element[data-element='pierce'] {
+  background: #b5e08a;
+}
+.tip-element[data-element='impact'] {
+  background: #e0a36b;
+}

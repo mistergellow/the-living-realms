@@ -144,6 +144,7 @@ export function toItemDto(i: Item, base?: Attributes): ItemDto {
     bonuses: def?.bonuses ?? {},
     armor: def?.armor ?? 0,
     magicResist: def?.magicResist ?? 0,
+    resists: def?.resists ?? null,
     weapon: weaponInfo(def?.weaponType, {
       upgradeLevel: i.upgradeLevel,
       specials: i.specials,

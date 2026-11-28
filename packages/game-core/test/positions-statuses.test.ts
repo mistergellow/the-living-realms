@@ -1,6 +1,13 @@
 import type { DerivedStatsDto, PlanActionInput } from '@realms/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  ABILITIES,
+  ARMOR_RESIST_RULES,
+  ITEMS,
+  abilityElement,
+  ELEMENT_RULES,
+  elementFactor,
+  SKILLS,
   COMBAT_RULES,
   computeStats,
   createEncounter,
@@ -248,5 +255,78 @@ describe('C4 — statuses with their own rules', () => {
     s = ok(setReady(s, 'p:a'));
     expect(unit(s, h2!.id).statuses.find((x) => x.id === 'burn')?.value).toBe(2);
     expect(s.log.some((l) => l.t === 'note' && /spreads/.test(l.text))).toBe(true);
+  });
+});
+
+describe('C3 — damage types and weaknesses (request #99)', () => {
+  it('every player damage ability has a damage type', () => {
+    const missing = [...Object.values(ABILITIES), ...Object.values(SKILLS)]
+      .filter((a) => a.source !== 'enemy' && a.effects.some((e) => e.kind === 'damage'))
+      .filter((a) => !abilityElement(a.id))
+      .map((a) => a.id);
+    expect(missing).toEqual([]);
+  });
+
+  it('a weakness hits ×1.5 and says so; a resistance ×0.5; golems do not bleed', () => {
+    const hit = (abilityId: string, family: 'hollow' | 'construct') => {
+      let s = fight([member('a', 0, [abilityId])], [{ enemy: 'rift_husk', slot: 0 }]);
+      const foe = foes(s)[0]!;
+      foe.family = family;
+      foe.stats = { ...foe.stats, armor: 0, magicResist: 0 };
+      s = plan(s, 'p:a', { abilityId, targetColumn: 'front' });
+      return {
+        s,
+        foe,
+        dmg: [...s.log].reverse().find((l) => l.t === 'damage' && l.targetId === foe.id) as {
+          amount: number;
+          hit?: string;
+        },
+      };
+    };
+    expect(elementFactor('hollow', 'impact')).toEqual({
+      factor: ELEMENT_RULES.weakMultiplier,
+      hit: 'weak',
+    });
+    expect(hit('crush', 'hollow').dmg.hit).toBe('weak');
+    expect(hit('thrust', 'hollow').dmg.hit).toBe('resist');
+    const golem = hit('venom_strike', 'construct');
+    expect(golem.dmg.hit).toBe('resist');
+    expect(unit(golem.s, golem.foe.id).statuses.some((x) => x.id === 'poison')).toBe(false);
+    expect(golem.s.log.some((l) => l.t === 'note' && /immune/.test(l.text))).toBe(true);
+  });
+});
+
+describe('Armor that resists a basic attack type (request #100)', () => {
+  it('every class has 3 body armors that resist slash / pierce / impact and 1 without', () => {
+    for (const cls of ['light', 'medium', 'heavy'] as const) {
+      const body = Object.values(ITEMS).filter(
+        (i) =>
+          'armorClass' in i &&
+          i.armorClass === cls &&
+          !('named' in i) &&
+          (i.slots as string[]).includes('body'),
+      ) as Array<{ resists?: string }>;
+      expect(body.map((i) => i.resists ?? null).sort()).toEqual(
+        [null, 'impact', 'pierce', 'slash'].sort(),
+      );
+    }
+  });
+
+  it('wearing it cuts that damage type; enemy attacks have a type', () => {
+    const { gear } = computeStats(attributes, [
+      { id: 'x', defId: 'silkweave_robe', quality: 100, equippedSlot: 'body' },
+    ]);
+    expect(gear.elementResistPct?.slash).toBe(ARMOR_RESIST_RULES.resistPct);
+    expect(abilityElement('husk_claw')).toBe('slash');
+    let s = fight(
+      [member('a', 0, ['slash'], { maxHp: 999, armor: 0 })],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    unit(s, 'p:a').gear = gear;
+    const husk = foes(s)[0]!;
+    husk.intents = [{ abilityId: 'husk_claw', targetIds: ['p:a'], column: 'front' }];
+    s = ok(setReady(s, 'p:a'));
+    const hit = s.log.find((l) => l.t === 'damage' && l.targetId === 'p:a') as { hit?: string };
+    expect(hit.hit).toBe('resist');
   });
 });

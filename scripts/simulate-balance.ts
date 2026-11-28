@@ -28,6 +28,8 @@ import {
   RIFT_THEMES,
   themedRift,
   type RiftDef,
+  abilityElement,
+  elementFactor,
   positionCheck,
   POSITION_RULES,
   reservedBy,
@@ -214,7 +216,9 @@ function score(
         const finisher = t.hp < avg(e) * 2 ? 1.5 : 1;
         // A long fight: go for the strongest foe (e.g. the boss that keeps summoning).
         const focusBig = dragging && t.maxHp >= biggest ? 2 : 1;
-        v += (avg(e) * mark * synergy * finisher * focusBig) / (t.block > 0 ? 2 : 1);
+        // Request #99 (C3): weaknesses and resistances.
+        const el = elementFactor(t.family, abilityElement(a.id)).factor;
+        v += (avg(e) * mark * synergy * finisher * focusBig * el) / (t.block > 0 ? 2 : 1);
       }
       if (e.kind === 'status' && !has(t, e.status) && t.hp >= t.maxHp * 0.35)
         // Request #97: statuses with no number (Vulnerable, Shock, Guard…) count as a small edge.

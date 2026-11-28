@@ -156,6 +156,16 @@ const armorLoot = (weight: number): LootEntry[] =>
     [
       'cloth_robe',
       'plate_cuirass',
+      // request #100: armor that resists a basic attack type
+      'silkweave_robe',
+      'layered_linen_robe',
+      'quilted_robe',
+      'studded_jerkin',
+      'brigandine',
+      'gambeson',
+      'chain_hauberk',
+      'lamellar_cuirass',
+      'reinforced_plate',
       'chain_coif',
       'iron_helm',
       'chain_boots',

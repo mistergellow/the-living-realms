@@ -173,7 +173,15 @@ export type CombatLogEntry =
   /** A planned action did not happen (actor down/stunned, not enough Focus, no target). */
   | { t: 'skipped'; actorId: string; abilityId: string; reason: string }
   | { t: 'ability'; actorId: string; abilityId: string; targetIds: string[] }
-  | { t: 'damage'; targetId: string; amount: number; crit: boolean; blocked: number }
+  | {
+      t: 'damage';
+      targetId: string;
+      amount: number;
+      crit: boolean;
+      blocked: number;
+      /** Request #99 (C3): the hit struck a weakness or a resistance. */
+      hit?: 'weak' | 'resist';
+    }
   | { t: 'block'; targetId: string; amount: number }
   | { t: 'status'; targetId: string; status: StatusId; turns: number }
   | { t: 'tick'; targetId: string; status: StatusId; amount: number }

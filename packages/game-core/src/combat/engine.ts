@@ -19,11 +19,13 @@ import {
   HARMFUL_STATUSES,
   POSITION_RULES,
   positionRule,
+  STATUS_NAMES,
   UNARMED_ABILITIES,
   type AbilityDef,
   type AbilityEffect,
 } from '../content/abilities.js';
 import type { RiftRoomDef } from '../content/rifts.js';
+import { abilityElement, elementFactor, elementTraits } from '../content/elements.js';
 import { WEAPON_TYPES } from '../content/weapons.js';
 import { reductionFromRating, scalingMultiplier } from '../stats.js';
 import { Rng } from './rng.js';
@@ -513,6 +515,11 @@ function addStatus(
   value: number,
   guardian?: Combatant,
 ): void {
+  // Request #99 (C3): some families shrug a status off (golems do not bleed).
+  if (elementTraits(target.family)?.immune.includes(status)) {
+    note(state, target.id, `${target.name} is immune to ${STATUS_NAMES[status]}.`);
+    return;
+  }
   // Request #97 (C4): a unit that just shook off a Stun cannot be stunned again yet.
   if (status === 'stun' && hasStatus(target, 'stun_immune')) {
     note(state, target.id, `${target.name} is Steadfast: no Stun.`);
@@ -769,6 +776,13 @@ function applyEffect(
         note(state, target.id, `The ice around ${target.name} shatters!`);
       }
       if (effect.bonusVsBlock && target.block > 0) dmg *= effect.bonusVsBlock;
+      // Request #99 (C3): weaknesses ×1.5, resistances ×0.5.
+      const el = abilityElement(ability.id);
+      let element = foe ? elementFactor(target.family, el) : null;
+      // Request #100: a hero's armor may resist the attack's type.
+      const armorResist = foe && el ? (target.gear?.elementResistPct?.[el] ?? 0) : 0;
+      if (armorResist > 0) element = { factor: Math.max(0, 1 - armorResist / 100), hit: 'resist' };
+      if (element) dmg *= element.factor;
       // Strength (request #44): flat extra damage per hit.
       dmg += statusValue(actor, 'strength');
       // Gear effects (requests #37, #67): +% damage, vs bosses, vs families…
@@ -831,7 +845,14 @@ function applyEffect(
       if (cull > 0 && target.hp - amount > 0 && target.hp - amount <= (target.maxHp * cull) / 100)
         amount = target.hp;
       target.hp -= amount;
-      pushLog(state, { t: 'damage', targetId: target.id, amount, crit, blocked });
+      pushLog(state, {
+        t: 'damage',
+        targetId: target.id,
+        amount,
+        crit,
+        blocked,
+        ...(element?.hit ? { hit: element.hit } : {}),
+      });
       // 4–5. Status update and defeat check.
       const killed = target.hp <= 0;
       if (killed) knockDown(state, target);

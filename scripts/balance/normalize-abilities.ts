@@ -122,6 +122,26 @@ function replaceEffects(src: string, anchor: RegExp, effects: AbilityEffect[]): 
   return src.slice(0, start) + effectsSource(effects) + src.slice(end + 1);
 }
 
+/**
+ * Request #100: descriptions quote numbers ("+3 Strength", "Burn 4", "Riposte 3");
+ * rewrite them with the new values so they never drift (balance.test.ts checks).
+ */
+function syncDescription(src: string, effects: AbilityEffect[]): string {
+  const value = (status: string) =>
+    (effects.find((e) => e.kind === 'status' && e.status === status) as { value?: number })
+      ?.value;
+  const named: Record<string, string> = { riposte: 'counter' };
+  return src
+    .replace(/\+(\d+) (Strength|Thorns)/g, (m, _n, w: string) => {
+      const v = value(w.toLowerCase()) ?? (w === 'Strength' ? value('ritual') : undefined);
+      return v !== undefined ? `+${v} ${w}` : m;
+    })
+    .replace(/(Bleed|Burn|Poison|Riposte) (\d+)/g, (m, w: string) => {
+      const v = value(named[w.toLowerCase()] ?? w.toLowerCase());
+      return v !== undefined ? `${w} ${v}` : m;
+    });
+}
+
 const basicOf = new Map(
   Object.entries(WEAPON_TYPES as Record<string, { basicAttack: string }>).map(([t, w]) => [
     w.basicAttack,
@@ -165,7 +185,10 @@ for (const a of players) {
     if (own.test(abilitiesSrc)) abilitiesSrc = replaceEffects(abilitiesSrc, own, next);
   } else if ((SKILLS as Record<string, unknown>)[a.id]) {
     const f = join(core, 'skills', a.id, 'skill.ts');
-    writeFileSync(f, replaceEffects(readFileSync(f, 'utf8'), /defineSkill\(/, next));
+    writeFileSync(
+      f,
+      syncDescription(replaceEffects(readFileSync(f, 'utf8'), /defineSkill\(/, next), next),
+    );
   } else {
     abilitiesSrc = replaceEffects(abilitiesSrc, new RegExp(`\\n  ${a.id}: ability\\(\\{`), next);
   }

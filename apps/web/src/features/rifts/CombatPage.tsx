@@ -1,6 +1,10 @@
 import { StatusIcon, statusText } from '../../shared/ui/EffectIcon';
 import {
+  abilityElement,
   CHAMPION_AFFIXES,
+  ELEMENT_NAMES,
+  elementTraits,
+  STATUS_NAMES,
   describeEffects,
   describeTargeting,
   getAbility,
@@ -15,6 +19,7 @@ import {
   columnOfSlot,
   type CombatAction,
   type CombatantView,
+  type DamageElement,
   type CombatView,
   type RunDto,
 } from '@realms/shared';
@@ -455,6 +460,11 @@ function AbilityReadout({ abilityId }: { abilityId: string | null }) {
         {a.focusCost} Focus{a.manaCost ? ` · ${a.manaCost} Mana` : ''}
       </span>
       <span className="readout-target">{describeTargeting(a.targeting)}</span>
+      {abilityElement(a.id) && (
+        <span className="tip-element" data-element={abilityElement(a.id)}>
+          {ELEMENT_NAMES[abilityElement(a.id)!]}
+        </span>
+      )}
       <span className="readout-fx">
         <Rich text={describeEffects(a).join(' · ')} />
       </span>
@@ -474,6 +484,7 @@ function UnitCard({ unit }: { unit: CombatantView }) {
           {unit.hp}/{unit.maxHp} HP{unit.block ? ` · ${unit.block} Dodge` : ''}
         </em>
       </div>
+      <ElementLine unit={unit} />
       {mechanic && (
         <span className="enemy-mechanic small" data-testid="enemy-mechanic">
           {mechanic}
@@ -518,6 +529,47 @@ function UnitCard({ unit }: { unit: CombatantView }) {
         </span>
       )}
     </div>
+  );
+}
+
+/** Request #99 (C3): what the enemy is weak to, resists and ignores. */
+function ElementLine({ unit }: { unit: CombatantView }) {
+  // Request #100: a hero shows what their armor resists.
+  if (unit.kind === 'player') {
+    const r = Object.entries(unit.gear?.elementResistPct ?? {}).filter(([, v]) => (v ?? 0) > 0);
+    if (!r.length) return null;
+    return (
+      <span className="unit-elements small">
+        <span className="el-resist">
+          Armor resists:{' '}
+          <strong>
+            {r.map(([k, v]) => `${ELEMENT_NAMES[k as DamageElement]} −${v}%`).join(', ')}
+          </strong>
+        </span>
+      </span>
+    );
+  }
+  const t = elementTraits(unit.family);
+  if (!t || unit.kind !== 'enemy') return null;
+  const names = (xs: readonly DamageElement[]) => xs.map((x) => ELEMENT_NAMES[x]).join(', ');
+  return (
+    <span className="unit-elements small" data-testid="unit-elements">
+      {t.weak.length > 0 && (
+        <span className="el-weak">
+          Weak: <strong>{names(t.weak)}</strong>
+        </span>
+      )}
+      {t.resist.length > 0 && (
+        <span className="el-resist">
+          Resists: <strong>{names(t.resist)}</strong>
+        </span>
+      )}
+      {t.immune.length > 0 && (
+        <span className="el-immune">
+          Immune: <strong>{t.immune.map((s) => STATUS_NAMES[s]).join(', ')}</strong>
+        </span>
+      )}
+    </span>
   );
 }
 

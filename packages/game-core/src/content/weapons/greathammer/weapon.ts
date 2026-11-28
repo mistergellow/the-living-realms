@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Earth-shaking blows',
   identity: 'Shakes and weakens the two nearest enemies',
-  baseDamage: { min: 16, max: 21 },
+  baseDamage: { min: 15, max: 18 },
   basicAttack: 'great_smash',
   basicAttackCost: 3,
   art: {

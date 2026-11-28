@@ -249,10 +249,11 @@ describe('gear effects in combat (request #37)', () => {
 
   it('on-hit statuses can stick to the target', () => {
     const s = stab(
-      start(member({ ...noGearEffects(), onHit: [{ status: 'bleed', chance: 100 }] })),
+      // Request #99: the Rift Warden is a construct (immune to Bleed): use Burn.
+      start(member({ ...noGearEffects(), onHit: [{ status: 'burn', chance: 100 }] })),
     );
     const enemy = s.combatants.find((c) => c.side === 'enemies')!;
-    expect(enemy.statuses.some((x) => x.id === 'bleed')).toBe(true);
+    expect(enemy.statuses.some((x) => x.id === 'burn')).toBe(true);
   });
 
   // ---- request #67 ----

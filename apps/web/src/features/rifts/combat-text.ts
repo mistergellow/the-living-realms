@@ -23,7 +23,7 @@ export function describeLog(e: CombatLogEntry, combat: CombatView): string | nul
         : `${name(e.actorId)} uses ${a}.`;
     }
     case 'damage':
-      return `${name(e.targetId)} takes ${e.amount} damage${e.crit ? ' (critical!)' : ''}${e.blocked ? ` (${e.blocked} dodged)` : ''}.`;
+      return `${name(e.targetId)} takes ${e.amount} damage${e.crit ? ' (critical!)' : ''}${e.hit === 'weak' ? ' (weak spot!)' : e.hit === 'resist' ? ' (resisted)' : ''}${e.blocked ? ` (${e.blocked} dodged)` : ''}.`;
     case 'block':
       return `${name(e.targetId)} gains ${e.amount} Dodge.`;
     case 'status':

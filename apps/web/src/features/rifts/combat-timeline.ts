@@ -12,7 +12,14 @@ import type { CombatLogEntry, StatusId } from '@realms/shared';
 export type FxKind = 'melee' | 'ranged' | 'magic' | 'heal' | 'guard' | 'swap' | 'none';
 
 export type FxEvent =
-  | { t: 'damage'; targetId: string; amount: number; crit: boolean; blocked: number }
+  | {
+      t: 'damage';
+      targetId: string;
+      amount: number;
+      crit: boolean;
+      blocked: number;
+      hit?: 'weak' | 'resist';
+    }
   | { t: 'block'; targetId: string; amount: number }
   | { t: 'status'; targetId: string; status: StatusId; turns: number }
   | { t: 'tick'; targetId: string; status: StatusId; amount: number }
@@ -103,6 +110,7 @@ export function buildTimeline(entries: ReadonlyArray<CombatLogEntry & { seq?: nu
           amount: e.amount,
           crit: e.crit,
           blocked: e.blocked ?? 0,
+          ...(e.hit ? { hit: e.hit } : {}),
         });
         break;
       case 'block':

@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Brutal two-handed chops',
   identity: 'The biggest single hits; makes wounds bleed',
-  baseDamage: { min: 17, max: 22 },
+  baseDamage: { min: 26, max: 34 },
   basicAttack: 'great_chop',
   basicAttackCost: 3,
   art: {

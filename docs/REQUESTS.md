@@ -152,6 +152,10 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D140 | **Cada Rift tem uma temática e os monstros dropam itens dessa temática**, que servem para melhorar armas e para outras profissões (crafting). Ir a uma Rift de um tema passa a ser uma escolha pelo que se precisa. Detalhes (que material por tema, chances) por aprovar — proposta em `docs/MONSTERS_AND_WEAPONS.md` §3                                                                                                         | 2026-11-28 | `content/themes.ts`, `content/rifts.ts` (loot), `content/items/materials/*`, `economy.ts` (`WEAPON_FAMILIES`, `UPGRADE_STEPS`), `professions.ts` |
 | D141 | **A150 (escalada dos monstros) e A151 (loot de grupo Need/Greed/Pass) aprovados** pelo dono ("pode ser"). Avançar com C2 (posições e movimento), drops temáticos (D140) e C4 (estados com regras próprias) com valores provisórios                                                                                                                                                                                                | 2026-11-28 | `COMBAT_RULES.enemyEscalation`, `LOOT_ROLL_RULES`                                                                                                |
 | D142 | **Armas de Precision dão menos dano geral**: como a Precision dá Focus (mais ataques por ronda), as armas que escalam com Precision fazem menos dano por ataque (resposta à nota do C1, pedido #98). O afinador não as pode voltar a subir acima do orçamento                                                                                                                                                                     | 2026-11-28 | `PRECISION_WEAPON_RULES`, `precisionDamageFactor` (`balance.ts`), `normalize-abilities.ts`, `tune.ts`                                            |
+| D143 | **Proposta de monstros e armas aprovada** (`docs/MONSTERS_AND_WEAPONS.md`, perguntas 1–5: "parece tudo bem"): 2 ataques bem diferentes por arma ("pão" + "jogada") com a tabela das 21 armas, regra visível por tema, escalada com sabores por tema, identidades dos 36 monstros | 2026-11-28 | `docs/MONSTERS_AND_WEAPONS.md` (por implementar) |
+| D144 | **Em grupo, todos os drops são divididos** (Need/Greed/Pass, com tempo para dar claim) — boss, salas de Loot/Secret, eventos e monstros; **o ouro não se divide: é o mesmo para todos** | 2026-11-28 | `finish()` (`rifts.service.ts`), `lootRollSeconds` (`rift/loot-roll.ts`) |
+| D145 | Cenário do combate/Rift **fica para já**. O dono **não gosta do display das intenções dos inimigos nem da UI geral do combate** → prioridade do C7 | 2026-11-28 | `UnitChips.tsx` (`IntentChips`), `CombatPage.tsx`, `combat.css` |
+| D146 | Penalização das armas de Precision **baixada para −10 % / −5 %** (era −20 % / −10 %) | 2026-11-28 | `PRECISION_WEAPON_RULES` (`balance.ts`) |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -314,7 +318,10 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A155 | Receitas dos materiais novos (pedido #97)                        | Joalharia: Rift Crystal + Iron Ingot → Ring of Vigor (rank 1); Abyssal Pearl + Leather → Charm of Focus (rank 2). Alquimia: Herb + Bone Dust → 2 Healing Draughts (rank 1). Escrita: Parchment + Blood Ink → 3 Blank Scrolls (rank 2). Void Essence: melhorias +8…+10 (A153)                                                                                                                                                                                                                                                                                                                                                                                                                                   | `content/professions.ts`                                                                                                                          |
 | A156 | Estados com regras próprias (pedido #97, C4)                     | Bleed acumula e dobra quando a unidade muda de posição; Burn tira o Dodge e passa metade a um vizinho (se ≥ 2); Poison acumula e corta as curas a metade; Chill acumula, a 3 congela (perde a ronda), golpe físico parte o gelo (×2); Shock: o próximo golpe salta para um vizinho (metade); Mark: próximo golpe é crítico garantido e gasta-se; Vulnerable +50 % (ou o valor); Stun → 1 ronda Steadfast (sem novo Stun); Guard: um aliado leva os golpes por outro; Riposte devolve dano a cada golpe corpo a corpo. Conteúdo: Venom Strike → Poison, Frost Nova → Chill, Lightning Bolt → Shock, Hex → Vulnerable, Guardian → Guard num aliado, Brace → Riposte, Cursed → Vulnerable 25 %, Poisoned → Poison | `COMBAT_RULES` (`freezeAtChill`, `shatterMultiplier`, `poisonHealFactor`, `vulnerablePct`, `shockJumpFactor`), `engine.ts`, `STATUS_DESCRIPTIONS` |
 | A157 | Poderes com movimento (pedido #97, C2)                           | Skewer (lança): atinge da 2.ª à última posição e puxa 1 para a frente; Charge (lança de cavalaria): o herói avança 1 e empurra o alvo 1 para trás; Stagger (maça): empurra 1; Shadowstep (adagas): recua 1; Rushing Charge (skill): avança 1; Evasive Roll (skill): recua 1; inimigos: Shield Bash (Rift Bulwark) empurra 1, Undertow (Tide Lurker) puxa 1                                                                                                                                                                                                                                                                                                                                                     | `content/abilities.ts`, `skills/*/skill.ts`                                                                                                       |
-| A158 | Quanto menos dano fazem as armas de Precision (pedido #98, D142) | Precision como atributo principal (arco, besta, lança de cavalaria, funda): **−20 %** de valor por Focus; como segundo atributo (lança, tomo): **−10 %**; só poderes das armas (não skills); o fator de afinação destas fica ≤ 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `PRECISION_WEAPON_RULES` (`balance.ts`)                                                                                                           |
+| A158 | Quanto menos dano fazem as armas de Precision (pedido #98, D142) | Precision como atributo principal (arco, besta, lança de cavalaria, funda): **−10 %** de valor por Focus; como segundo atributo (lança, tomo): **−5 %** (D146; antes −20 % / −10 %); só poderes das armas (não skills); o fator de afinação destas fica ≤ 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `PRECISION_WEAPON_RULES` (`balance.ts`)                                                                                                           |
+| A159 | Tipos de dano e fraquezas (pedido #99, C3) | físico = corte / perfuração / impacto; magia = fogo / gelo / raio / sagrado / sombra; fraqueza ×1,5, resistência ×0,5 (só contra inimigos). Armas: espadas, machados, foices, chakrams = corte; adagas, lanças, arcos, bestas = perfuração; maças, martelos, maças-estrela, fundas = impacto; cajado = fogo; varinha = raio; cetro = sagrado; tomo = sombra. Famílias: Hollow fraco a impacto/sagrado, resiste perfuração/sombra; Beast fraco a perfuração/fogo, resiste gelo; Construct fraco a impacto/raio, resiste corte/fogo, imune a Bleed/Poison (cada tipo de dano só é mau num dos temas do tier 1); Brood fraco a fogo/corte, resiste impacto; Humanoid fraco a corte, resiste fogo; Void fraco a sagrado/raio, resiste gelo, imune a Blind | `content/elements.ts` (`ELEMENT_RULES`, `ABILITY_ELEMENTS`, `FAMILY_ELEMENTS`) |
+| A160 | Tempo para dar claim no loot de grupo (pedido #99, D144) | 60 s + 5 s por item acima de 6, no máximo 180 s | `LOOT_ROLL_RULES.perExtraItem/maxSeconds`, `lootRollSeconds` |
+| A161 | Armaduras com resistência (pedido #100) | 3 armaduras de corpo por classe (leve, média, pesada) que resistem a corte / perfuração / impacto: **−25 %** do dano desse tipo e **1 de armadura a menos** que a da classe sem resistência (Cloth Robe, Padded Tunic, Plate Cuirass); caem como o resto das armaduras (peso 1 nas tabelas do boss); os ataques dos inimigos têm tipo de dano | `ARMOR_RESIST_RULES` (`content/elements.ts`), `ItemDef.resists` e as 9 armaduras (`content/items.ts`), `armorLoot` (`content/rifts.ts`) |
 
 ---
 
@@ -2293,3 +2300,52 @@ Visto que é previsto darem mais ataques, dão menos dano." Commit e push.
 `content/abilities.ts`, `content/weapons/*/weapon.ts`, `content/skills/*`,
 `scripts/balance/{normalize-abilities,tune}.ts`, `game-core/test/balance.test.ts`,
 `docs/{REQUESTS,CHANGE_MAP}.md`.
+
+### #99 — 2026-11-28 — Precision −10 %/−5 %, monstros aprovados, loot partilhado, C3
+
+**Pedido:** 1. baixar a penalização da Precision; 2. proposta dos monstros e
+armas "parece tudo bem" (D143); 3. cenário fica para já, mas o dono não gosta
+do display das intenções dos inimigos nem da UI geral do combate (D145);
+4. em grupo todos os drops são divididos exceto o ouro, que é igual para
+todos, com um temporizador para dar claim (D144); fazer o C3.
+
+**Resultado:**
+
+- Precision: −10 % (principal) / −5 % (segundo) (D146).
+- Loot (D144, A160): no fim de uma vitória em grupo, os itens achados pelo
+  caminho (salas, eventos, monstros) vão para o mesmo sorteio Need/Greed/Pass
+  que os do boss; o ouro da vitória é um só sorteio para todos; o tempo para
+  dar claim cresce com o número de itens (60 s + 5 s por item acima de 6, até
+  180 s; contador já visível no ecrã de vitória).
+- **C3 (A159):** 8 tipos de dano; cada poder de herói e cada ataque de
+  inimigo tem um; famílias com fraquezas (×1,5), resistências (×0,5) e
+  imunidades a estados. No cartão do inimigo: "Weak / Resists / Immune"; no
+  poder: o tipo (etiqueta colorida); em cada golpe "WEAK!" ou "Resisted" e no
+  log "(weak spot!)"/"(resisted)". Ajustado para que cada tipo só seja mau
+  num dos dois temas do tier 1 (golems resistem a corte/fogo; void a gelo).
+- Normalizador passa a acertar os números das descrições ("+5 Strength",
+  "Burn 5"…) sozinho.
+- **Simulação a solo tier 1 (150 Rifts por arma):** média 48 %. Abaixo da
+  meta: tomo 24 %, lança 31 %, machado duplo 32 %, arco 35 %, besta 37 %,
+  lança de cavalaria 38 %, funda 41 %. As armas de Precision estão presas ao
+  teto (o afinador não as pode subir acima do orçamento, D142) e ainda levam
+  com as resistências; **para o dono decidir** se o afinador as pode
+  compensar.
+
+### #100 — 2026-11-28 — Armaduras que resistem aos tipos de ataque básicos
+
+**Pedido:** os jogadores precisam de várias armaduras que resistam aos tipos
+básicos de ataque: 3 por classe (leve, média, pesada) resistentes e uma de
+cada tipo sem resistência.
+
+**Resultado (A161):** 9 armaduras de corpo novas — Leve: Silkweave Robe
+(corte), Layered Linen Robe (perfuração), Quilted Robe (impacto); Média:
+Studded Jerkin, Brigandine, Gambeson; Pesada: Chain Hauberk, Lamellar
+Cuirass, Reinforced Plate. As sem resistência são as que já existiam (Cloth
+Robe, Padded Tunic, Plate Cuirass). −25 % do dano desse tipo; o cartão do
+item diz "Resists Slash: −25%…" e o cartão do herói em combate "Armor
+resists". Os ataques dos inimigos passam a ter tipo (garras = corte,
+flechas = perfuração, pancadas = impacto…).
+
+**Verificação (#99/#100):** lint, typecheck, `pnpm test` (game-core 220,
+server 121, web 23) e `pnpm test:e2e` (14) passam.

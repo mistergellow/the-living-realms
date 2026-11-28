@@ -11,6 +11,7 @@ export * from './attributes.js';
 export * from './equipment.js';
 export * from './stats.js';
 export * from './content/abilities.js';
+export * from './content/elements.js';
 export * from './content/items.js';
 export * from './content/weapons.js';
 export * from './content/affixes.js';

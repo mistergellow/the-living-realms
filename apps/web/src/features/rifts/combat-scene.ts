@@ -1071,6 +1071,10 @@ export class CombatScene implements PixiScene {
             e.crit ? COLORS.crit : COLORS.damage,
             e.crit ? 30 : 22,
           );
+          // Request #99 (C3): a weakness or a resistance, said on the hit.
+          if (e.hit === 'weak') this.float(u.x + 30 * u.dir, fy - 14, 'WEAK!', '#ff9b3d', 15);
+          else if (e.hit === 'resist')
+            this.float(u.x + 30 * u.dir, fy - 14, 'Resisted', '#9aa3b2', 13);
           if (e.crit) {
             this.float(u.x, fy - 26, 'CRITICAL', COLORS.crit, 13);
             this.shake = Math.max(this.shake, 9);
