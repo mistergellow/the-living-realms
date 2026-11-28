@@ -499,7 +499,12 @@
 .end-card {
   max-width: 28rem;
   width: 100%;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   text-align: center;
+}
+.end-card:has(.loot-roll) {
+  max-width: 34rem;
 }
 .end-card h2 {
   font-size: 2rem;
@@ -958,6 +963,127 @@
 }
 .loot-card small {
   color: var(--text-muted);
+}
+
+/* Request #95: group loot roll (Need / Greed / Pass). */
+.loot-roll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+.loot-roll-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.loot-roll-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--gold-1, #f3dc9a);
+}
+.loot-roll-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+.loot-roll-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--rarity) 60%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rarity) 16%, #14100d), #0a0806 80%);
+}
+.loot-roll-name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.loot-roll-name svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--rarity);
+  flex: none;
+}
+.loot-roll-name span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.loot-roll-name small {
+  color: var(--text-muted);
+}
+.loot-roll-choices {
+  display: flex;
+  gap: 0.3rem;
+}
+.loot-choice {
+  min-width: 3.6rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.45);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.loot-choice:hover:not(:disabled) {
+  border-color: var(--frame-hi);
+}
+.loot-choice[data-choice='need'][aria-pressed='true'] {
+  border-color: #e6b84a;
+  background: rgb(230 184 74 / 0.25);
+}
+.loot-choice[data-choice='greed'][aria-pressed='true'] {
+  border-color: #5fb35a;
+  background: rgb(95 179 90 / 0.22);
+}
+.loot-choice[data-choice='pass'][aria-pressed='true'] {
+  border-color: var(--text-faint);
+  background: rgb(255 255 255 / 0.08);
+}
+.loot-roll-votes {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.loot-roll-votes span {
+  color: var(--text-faint);
+}
+.loot-roll-votes [data-choice='need'] span {
+  color: #e6b84a;
+}
+.loot-roll-votes [data-choice='greed'] span {
+  color: #7fcf79;
+}
+.loot-roll-votes [data-winner] {
+  color: var(--text);
+  font-weight: 700;
+}
+.loot-roll-result {
+  margin: 0;
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--gold-1, #f3dc9a);
 }
 
 /* Request #64: every room opens as a centred card in front of the map. */

@@ -222,6 +222,97 @@ describe('group combat', () => {
   });
 });
 
+describe('Group loot: Need / Greed / Pass (request #95)', () => {
+  async function groupVictory() {
+    const a = await player();
+    const b = await player();
+    const lobby = (await create(a)).json() as LobbyDto;
+    await call(b, 'POST', `/api/rifts/lobbies/${lobby.id}/join`);
+    await call(b, 'POST', `/api/rifts/lobbies/${lobby.id}/ready`, { ready: true });
+    const runId = (
+      (await call(a, 'POST', `/api/rifts/lobbies/${lobby.id}/start`)).json() as LobbyDto
+    ).runId!;
+    const act = (p: P, action: Record<string, unknown>) =>
+      call(p, 'POST', `/api/rifts/runs/${runId}/actions`, { action });
+    const run = (await call(a, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    const first = run.map.nodes.find((n) => n.available)!;
+    for (const p of [a, b]) await act(p, { type: 'vote', optionId: first.id });
+    // Test-only: make the first fight the last room, with enemies at 1 HP.
+    const [row] = await t.dbHandle.sql`select state from rift_runs where id = ${runId}`;
+    const state = row!.state as { combat: RunDto['combat'] & { isLastRoom: boolean } };
+    state.combat!.isLastRoom = true;
+    for (const c of state.combat!.combatants)
+      if (c.side === 'enemies')
+        Object.assign(c, { hp: 1, stats: { ...c.stats, armor: 0 }, phase: 99, statuses: [] });
+    await t.dbHandle
+      .sql`update rift_runs set state = ${JSON.stringify(state)}::jsonb where id = ${runId}`;
+    let end: RunDto | undefined;
+    for (let i = 0; i < 20 && end?.status !== 'victory'; i++) {
+      for (const p of [a, b]) {
+        const r = await act(p, { type: 'plan', abilityId: 'cleave' });
+        if (r.statusCode === 200 && (r.json() as RunDto).status === 'victory') end = r.json();
+      }
+      if (end?.status !== 'victory')
+        for (const p of [a, b]) {
+          const r = await act(p, { type: 'ready' });
+          if (r.statusCode === 200 && (r.json() as RunDto).status === 'victory') end = r.json();
+        }
+    }
+    expect(end?.status).toBe('victory');
+    return { a, b, runId, run: end! };
+  }
+  const choose = (p: P, runId: string, index: number, choice: string) =>
+    call(p, 'POST', `/api/rifts/runs/${runId}/loot`, { index, choice });
+
+  it('boss drops are rolled for; Need beats Greed; the winner gets the item', async () => {
+    const { a, b, runId, run } = await groupVictory();
+    const roll = run.lootRoll!;
+    expect(roll.resolved).toBe(false);
+    expect(roll.members.map((m) => m.characterId).sort()).toEqual([a.id, b.id].sort());
+    // Both players' boss drops are in one pool, not in anyone's bag yet.
+    expect(roll.items.length).toBe(4);
+
+    for (const it of roll.items) await choose(a, runId, it.index, 'greed');
+    const half = (await choose(b, runId, 0, 'need')).json() as RunDto;
+    expect(half.lootRoll!.resolved).toBe(false);
+    expect(half.lootRoll!.items[0]!.choices).toEqual({ [a.id]: 'greed', [b.id]: 'need' });
+    for (const it of roll.items.slice(1)) await choose(b, runId, it.index, 'pass');
+
+    const done = (await call(a, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    expect(done.lootRoll!.resolved).toBe(true);
+    const [first, ...rest] = done.lootRoll!.items;
+    expect(first!.winnerId).toBe(b.id); // Need beats Greed, whatever the rolls
+    for (const it of rest) {
+      expect(it.winnerId).toBe(a.id); // b passed
+      expect(it.rolls![a.id]).toBeGreaterThanOrEqual(1);
+      expect(it.rolls![b.id]).toBeUndefined();
+    }
+    // The won items are in each winner's rewards and bag.
+    const forB = (await call(b, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    const bSheet = (
+      await t.app.inject({ url: `/api/characters/${b.id}`, headers: { cookie: b.cookie } })
+    ).json();
+    const won = forB.rewards!.items.filter((i) => i.defId === first!.defId);
+    expect(won.length).toBeGreaterThanOrEqual(1);
+    expect(bSheet.inventory.map((i: { id: string }) => i.id)).toEqual(
+      expect.arrayContaining(won.map((i) => i.id)),
+    );
+    expect((await choose(a, runId, 0, 'need')).statusCode).toBe(409);
+  });
+
+  it('no answer in time counts as Pass; an item everybody passes on is lost', async () => {
+    const { a, runId } = await groupVictory();
+    await choose(a, runId, 0, 'need');
+    await t.dbHandle.sql`
+      update rift_runs set state = jsonb_set(state, '{lootRoll,deadline}', '"2000-01-01T00:00:00.000Z"')
+      where id = ${runId}`;
+    const late = (await call(a, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
+    expect(late.lootRoll!.resolved).toBe(true);
+    expect(late.lootRoll!.items[0]!.winnerId).toBe(a.id);
+    for (const it of late.lootRoll!.items.slice(1)) expect(it.winnerId).toBeNull();
+  });
+});
+
 describe('PvP arena (test mode)', () => {
   it('a PvP lobby splits players in two teams; the match is one fight with hidden plans', async () => {
     const a = await player();

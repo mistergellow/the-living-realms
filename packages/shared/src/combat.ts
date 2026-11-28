@@ -388,6 +388,35 @@ export interface RunRewardsDto {
   gearBonusPct?: number;
 }
 
+/** Request #95: Need beats Greed; the highest roll wins; no answer = Pass. */
+export type LootChoiceDto = 'need' | 'greed' | 'pass';
+
+export interface LootRollDto {
+  /** ISO time the choices close. */
+  deadline: string;
+  resolved: boolean;
+  members: Array<{ characterId: string; name: string }>;
+  items: Array<{
+    index: number;
+    defId: string;
+    name: string;
+    rarity: ItemRarity;
+    /** Choices made so far, per character id. */
+    choices: Record<string, LootChoiceDto>;
+    /** After resolution: the roll (1–100) of everyone who chose Need or Greed. */
+    rolls: Record<string, number> | null;
+    /** After resolution: who won it (null = everybody passed, the item is lost). */
+    winnerId: string | null;
+  }>;
+}
+
+export const lootChoiceRequestSchema = z.object({
+  characterId: z.uuid(),
+  index: z.number().int().min(0).max(63),
+  choice: z.enum(['need', 'greed', 'pass']),
+});
+export type LootChoiceRequest = z.infer<typeof lootChoiceRequestSchema>;
+
 export interface RunPenaltyDto {
   /** Equipped items that lost quality. */
   damaged: Array<{ id: string; name: string; quality: number; broken: boolean }>;
@@ -427,6 +456,8 @@ export interface RunDto {
   deadline: string | null;
   /** Filled when the run ended (for the character that asked). */
   rewards: RunRewardsDto | null;
+  /** Request #95: a group victory's Need/Greed/Pass roll for the boss drops. */
+  lootRoll: LootRollDto | null;
   penalty: RunPenaltyDto | null;
 }
 

@@ -26,6 +26,7 @@ export * from './content/events.js';
 export * from './rift/map.js';
 export * from './rift/tests.js';
 export * from './rift/run.js';
+export * from './rift/loot-roll.js';
 export * from './content/professions.js';
 export * from './content/guilds.js';
 export * from './content/named.js';

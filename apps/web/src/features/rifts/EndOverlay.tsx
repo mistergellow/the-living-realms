@@ -1,6 +1,7 @@
 import type { RunDto } from '@realms/shared';
 import { Link } from 'react-router';
 import { LootList } from './LootList';
+import { LootRoll } from './LootRoll';
 
 /** Result of a run: rewards on victory, equipment damage on defeat or when leaving. */
 export function EndOverlay({ run }: { run: RunDto }) {
@@ -50,6 +51,7 @@ export function EndOverlay({ run }: { run: RunDto }) {
             )}
           </div>
         )}
+        {run.lootRoll && <LootRoll run={run} />}
         {run.penalty && (
           <div>
             <p className="muted" style={{ margin: 0 }}>

@@ -1,4 +1,8 @@
-import { runActionRequestSchema, startRunRequestSchema } from '@realms/shared';
+import {
+  lootChoiceRequestSchema,
+  runActionRequestSchema,
+  startRunRequestSchema,
+} from '@realms/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { parse } from '../../lib/errors.js';
@@ -37,5 +41,12 @@ export async function riftsRoutes(app: FastifyInstance, { service }: { service: 
     const { runId } = parse(runParams, request.params);
     const { characterId, action } = parse(runActionRequestSchema, request.body);
     return service.act(request.auth!.account.id, runId, characterId, action);
+  });
+
+  // Request #95: Need / Greed / Pass on one item of a group's loot roll.
+  app.post('/runs/:runId/loot', async (request) => {
+    const { runId } = parse(runParams, request.params);
+    const { characterId, index, choice } = parse(lootChoiceRequestSchema, request.body);
+    return service.lootChoice(request.auth!.account.id, runId, characterId, index, choice);
   });
 }

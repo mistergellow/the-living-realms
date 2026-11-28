@@ -1,4 +1,4 @@
-import type { CombatAction, RiftDto, RunDto } from '@realms/shared';
+import type { CombatAction, LootChoiceDto, RiftDto, RunDto } from '@realms/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 
@@ -41,6 +41,8 @@ export function useRun(runId: string, characterId: string | null) {
     // and expired timers show up here.
     refetchInterval: (q) => {
       const run = q.state.data;
+      // Request #95: keep watching the group's loot roll until it is settled.
+      if (run?.lootRoll && !run.lootRoll.resolved) return 1_500;
       if (!run || run.status !== 'active') return false;
       const me = `p:${characterId}`;
       const planning =
@@ -64,6 +66,19 @@ export function useRunAction(runId: string, characterId: string | null) {
         void qc.invalidateQueries({ queryKey: ['characters'] });
         void qc.invalidateQueries({ queryKey: ['rift-active'] });
       }
+    },
+  });
+}
+
+/** Request #95: Need / Greed / Pass on one item of the group's loot roll. */
+export function useLootChoice(runId: string, characterId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { index: number; choice: LootChoiceDto }) =>
+      api<RunDto>('POST', `/rifts/runs/${runId}/loot`, { characterId, ...v }),
+    onSuccess: (run) => {
+      qc.setQueryData(runKey(runId), run);
+      if (run.lootRoll?.resolved) void qc.invalidateQueries({ queryKey: ['characters'] });
     },
   });
 }

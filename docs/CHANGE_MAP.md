@@ -434,6 +434,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Eventos do mundo: `rift.entered`, `rift.completed`, `rift.failed`, `rift.left`; PvP: `pvp.entered`, `pvp.finished`
 - Web: `apps/web/src/features/rifts/` (`RiftsPage.tsx`, `RunPage.tsx`, `CombatPage.tsx`, `RiftMap.tsx`, `api.ts`); `HomePage.tsx` (cartão "Inside…"), `LobbyPage.tsx` (`depth`); rotas em `router.tsx`
 - Testes: `apps/server/test/rifts.test.ts` (TRUNCATE em `helpers.ts` e `worker.test.ts` — **tabela nova = acrescentar lá**), `e2e`
+- **Loot de grupo Need/Greed/Pass (pedido #95, A151):** regras `LOOT_ROLL_RULES`/`rollForItem`/`lootRollComplete` (`game-core/src/rift/loot-roll.ts`), `RunState.lootRoll` (`rift/run.ts`); servidor `finish()` (junta os drops do boss quando há 2+ jogadores), `lootChoice`, `settleLootRoll`, `saveLootRoll`, `lootRollDto`, resolução por tempo em `get()` (`rifts.service.ts`), rota `POST /runs/:runId/loot` (`rifts.routes.ts`); contrato `LootRollDto`, `LootChoiceDto`, `lootChoiceRequestSchema`, `RunDto.lootRoll` (`shared/combat.ts`); web `LootRoll.tsx` (no `EndOverlay.tsx`), `useLootChoice` + polling em `useRun` (`rifts/api.ts`), `.loot-roll*` e `.end-card` (`combat.css`); testes `lobbies.test.ts` ("Group loot")
 - Futuro: lobby (M3), entrada pelo mapa (Fase 4)
 
 ## Amigos (por personagem)

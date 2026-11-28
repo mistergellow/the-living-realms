@@ -1,3 +1,4 @@
+import type { LootRollState } from './loot-roll.js';
 import type {
   Attributes,
   CharacterAppearance,
@@ -152,6 +153,8 @@ export interface RunState {
    * and so does anyone who left early.
    */
   grants: ItemGrant[];
+  /** Request #95: the group's Need/Greed/Pass roll for the boss drops (group victories). */
+  lootRoll?: LootRollState;
   /** Gold found on the way per character (request #50), kept only on victory. */
   gold?: Record<string, number>;
 }

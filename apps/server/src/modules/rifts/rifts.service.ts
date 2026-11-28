@@ -29,7 +29,10 @@ import {
   hasDeadline,
   isGear,
   leaveRun,
+  LOOT_ROLL_RULES,
+  lootRollComplete,
   qualityAfterDefeat,
+  rollForItem,
   riftDepth,
   rollAffixCount,
   rollItemAffixes,
@@ -64,6 +67,8 @@ import {
   ErrorCode,
   SLOTS_PER_SIDE,
   type CombatAction,
+  type LootChoiceDto,
+  type LootRollDto,
   type RiftDto,
   type RunDto,
   type RunPenaltyDto,
@@ -194,6 +199,27 @@ const dropView = (id: string, defId: string, specials: unknown, inStorage = fals
   rarity: rarityOf(normalizeAffixes(specials).length),
   ...(inStorage ? { inStorage } : {}),
 });
+
+/** Request #95: the group's loot roll as players see it. */
+function lootRollDto(state: RunState): LootRollDto | null {
+  const roll = state.lootRoll;
+  if (!roll) return null;
+  const names = new Map(toRunMembers(state).map((m) => [m.characterId, m.name]));
+  return {
+    deadline: roll.deadline,
+    resolved: roll.resolved,
+    members: roll.memberIds.map((id) => ({ characterId: id, name: names.get(id) ?? '?' })),
+    items: roll.items.map((it, index) => ({
+      index,
+      defId: it.itemDefId,
+      name: getItemDef(it.itemDefId)?.name ?? it.itemDefId,
+      rarity: rarityOf(normalizeAffixes(it.specials).length),
+      choices: it.choices,
+      rolls: roll.resolved ? (it.rolls ?? {}) : null,
+      winnerId: roll.resolved ? (it.winnerId ?? null) : null,
+    })),
+  };
+}
 
 export class RiftsService {
   private readonly db: Database;
@@ -443,7 +469,14 @@ export class RiftsService {
     // Reading may apply expired turn timers, which writes: use a transaction.
     return this.db.transaction(async (tx) => {
       const run = await this.loadForParticipant(tx, accountId, runId, characterId, true);
-      const updated = await this.catchUpTimers(tx, run);
+      let updated = await this.catchUpTimers(tx, run);
+      // Request #95: time is up for the loot roll — no answer counts as Pass.
+      const roll = (updated.state as RunState).lootRoll;
+      if (roll && !roll.resolved && Date.parse(roll.deadline) <= Date.now()) {
+        const state = runStateOf(updated);
+        await this.settleLootRoll(tx, updated, state);
+        updated = await this.saveLootRoll(tx, updated, state);
+      }
       return this.toRunDto(tx, updated, characterId);
     });
   }
@@ -610,6 +643,16 @@ export class RiftsService {
       if (!p.leftAt) await this.saveHealth(tx, run.state as RunState, p.characterId);
     // Request #57: guilds earn what their members earn together.
     const earned: Array<{ characterId: string; reputation: number }> = [];
+    // Request #95: in a group the boss drops go into one pool, rolled for with
+    // Need / Greed / Pass; solo they go straight to the bag as before.
+    const runState = run.state as RunState;
+    const stayers = (await repo.participants(tx, run.id))
+      .filter(
+        (p) => !p.leftAt && runState.party.some((m) => m.characterId === p.characterId && !m.left),
+      )
+      .map((p) => p.characterId);
+    const pooled = status === 'victory' && stayers.length >= LOOT_ROLL_RULES.minPlayers;
+    const pool: NonNullable<RunState['lootRoll']>['items'] = [];
     for (const p of await repo.participants(tx, run.id)) {
       if (p.leftAt) continue; // already penalised when they left
       if (status !== 'victory') {
@@ -623,11 +666,13 @@ export class RiftsService {
         let roll = rng.next() * totalWeight;
         const entry =
           rift.rewards.loot.find((l) => (roll -= l.weight) < 0) ?? rift.rewards.loot[0]!;
+        const specials = rollDropAffixes(rng, entry.item, rift.tier ?? 1);
+        if (pooled) {
+          pool.push({ itemDefId: entry.item, specials, choices: {} });
+          continue;
+        }
         // Request #50: a full bag sends the drop to the city storage.
-        const given = await giveItem(tx, p.characterId, entry.item, {
-          source: 'drop',
-          specials: rollDropAffixes(rng, entry.item, rift.tier ?? 1),
-        });
+        const given = await giveItem(tx, p.characterId, entry.item, { source: 'drop', specials });
         dropped.push(dropView(given.id, entry.item, given.specials, given.inStorage));
       }
       // Items found on the way (Loot/Secret rooms, events) are only kept on
@@ -681,6 +726,94 @@ export class RiftsService {
       );
     }
     if (status === 'victory') await awardGuildReputation(tx, earned);
+    if (pooled && pool.length)
+      runState.lootRoll = {
+        deadline: new Date(Date.now() + LOOT_ROLL_RULES.seconds * 1000).toISOString(),
+        memberIds: stayers,
+        items: pool,
+        resolved: false,
+      };
+  }
+
+  /**
+   * Request #95: a player's Need / Greed / Pass on one item of the group's
+   * loot roll. Settles the roll once everybody chose (or the time is up).
+   */
+  async lootChoice(
+    accountId: string,
+    runId: string,
+    characterId: string,
+    index: number,
+    choice: LootChoiceDto,
+  ): Promise<RunDto> {
+    return this.db.transaction(async (tx) => {
+      const run = await this.loadForParticipant(tx, accountId, runId, characterId, true);
+      const state = runStateOf(run);
+      const roll = state.lootRoll;
+      if (!roll || roll.resolved)
+        throw new AppError(409, ErrorCode.INVALID_ACTION, 'There is nothing to roll for.');
+      if (!roll.memberIds.includes(characterId))
+        throw new AppError(409, ErrorCode.INVALID_ACTION, 'You are not in this loot roll.');
+      const item = roll.items[index];
+      if (!item) throw errors.notFound('Item');
+      if (Date.parse(roll.deadline) > Date.now()) item.choices[characterId] = choice;
+      if (lootRollComplete(roll) || Date.parse(roll.deadline) <= Date.now())
+        await this.settleLootRoll(tx, run, state);
+      const updated = await this.saveLootRoll(tx, run, state);
+      return this.toRunDto(tx, updated, characterId);
+    });
+  }
+
+  /** Request #95: hand every rolled item to its winner (lost if all passed). */
+  private async settleLootRoll(tx: DbOrTx, run: RiftRun, state: RunState): Promise<void> {
+    const roll = state.lootRoll;
+    if (!roll || roll.resolved) return;
+    const won = new Map<string, RunRewardsDto['items']>();
+    for (const [i, item] of roll.items.entries()) {
+      const { rolls, winnerId } = rollForItem(
+        item,
+        roll.memberIds,
+        seedFrom(`${run.id}:loot:${i}`),
+      );
+      item.rolls = rolls;
+      item.winnerId = winnerId;
+      if (!winnerId) continue;
+      const given = await giveItem(tx, winnerId, item.itemDefId, {
+        source: 'drop',
+        specials: item.specials,
+      });
+      item.itemId = given.id;
+      won.set(winnerId, [
+        ...(won.get(winnerId) ?? []),
+        dropView(given.id, item.itemDefId, given.specials, given.inStorage),
+      ]);
+    }
+    roll.resolved = true;
+    // What each winner got also shows in their own rewards.
+    for (const [characterId, list] of won) {
+      const p = await repo.participant(tx, run.id, characterId);
+      const result = (p?.result ?? {}) as ParticipantResult;
+      if (!result.rewards) continue;
+      result.rewards = { ...result.rewards, items: [...result.rewards.items, ...list] };
+      await tx
+        .update(riftRunParticipants)
+        .set({ result })
+        .where(
+          and(
+            eq(riftRunParticipants.runId, run.id),
+            eq(riftRunParticipants.characterId, characterId),
+          ),
+        );
+    }
+  }
+
+  private async saveLootRoll(tx: DbOrTx, run: RiftRun, state: RunState): Promise<RiftRun> {
+    const [updated] = await tx
+      .update(riftRuns)
+      .set({ state, version: sql`${riftRuns.version} + 1` })
+      .where(eq(riftRuns.id, run.id))
+      .returning();
+    return updated!;
   }
 
   /**
@@ -839,6 +972,7 @@ export class RiftsService {
       votes: state.votes,
       deadline: run.turnDeadline?.toISOString() ?? null,
       rewards: status === 'active' ? null : (result?.rewards ?? null),
+      lootRoll: lootRollDto(state),
       penalty: status === 'active' ? null : (result?.penalty ?? null),
     };
   }
