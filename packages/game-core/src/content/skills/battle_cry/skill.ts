@@ -7,7 +7,7 @@ import { defineSkill, ALL_ALLIES } from '../define.js';
 export default defineSkill({
   id: 'battle_cry',
   name: 'Battle Cry',
-  description: 'A roar that fires up the whole party: +2 Strength for 2 rounds.',
+  description: 'A roar that fires up the whole party: +3 Strength for 2 rounds.',
   focusCost: 2,
   manaCost: 0,
   targeting: ALL_ALLIES,

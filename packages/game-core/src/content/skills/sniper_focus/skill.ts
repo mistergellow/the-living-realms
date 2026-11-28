@@ -7,7 +7,7 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'sniper_focus',
   name: 'Sniper’s Focus',
-  description: 'Steady your aim: +3 Strength and Dodge for 2 rounds.',
+  description: 'Steady your aim: +2 Strength and Dodge for 2 rounds.',
   focusCost: 1,
   manaCost: 0,
   targeting: SELF,

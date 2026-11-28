@@ -62,4 +62,25 @@ describe('ability budget (request #94, combat C1)', () => {
       powerMultiplier: RIFT_TIER_RULES.basePower,
     });
   });
+  it('descriptions quote the numbers the effects really have', () => {
+    // "+3 Strength", "Bleed 3", "Burn 4", "Thorns 3": rebalancing changes the
+    // effects, so a number written in the description must follow (request #94).
+    const all = [...Object.values(ABILITIES), ...Object.values(SKILLS)] as AbilityDef[];
+    const wrong: string[] = [];
+    for (const a of all) {
+      for (const m of a.description.matchAll(/\+?(\d+) (Strength|Thorns)|(Bleed|Burn) (\d+)/g)) {
+        const status = (m[2] ?? m[3])!.toLowerCase();
+        const value = Number(m[1] ?? m[4]);
+        const ok = a.effects.some(
+          (e) =>
+            e.kind === 'status' &&
+            // Ritual = Strength gained every round.
+            (e.status === status || (status === 'strength' && e.status === 'ritual')) &&
+            e.value === value,
+        );
+        if (!ok) wrong.push(`${a.id}: ${m[0]}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
 });

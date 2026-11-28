@@ -971,7 +971,7 @@
     max-height: none;
   }
   :root .equip-grid,
-  :root .abilities-cols {
+  :root .sk-main {
     flex: none;
     grid-template-rows: none;
   }

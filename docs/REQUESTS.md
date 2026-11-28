@@ -2065,3 +2065,39 @@ sozinho só faz o tier 2, e muito suado (D139).
   distância com Precision); foice abaixo. Com as posições o alcance passa a
   ter custo. **Para o dono decidir:** a Precision dá Focus e isso pesa mais do
   que o dano (regra do projeto — não mexi).
+
+**Resultado — página da personagem (Equipment):**
+
+- Layout novo (`eq-layout`): boneco à esquerda, atributos/combate em
+  separadores, mochila de 8 colunas; os espaços que aceitam o item que se
+  arrasta brilham e os outros apagam-se.
+- **Vários itens de uma vez:** clicar seleciona (Shift = intervalo); barra
+  "N selected · Send to storage · Drop · Clear · Select all"
+  (`sheet/selection.ts`, `useItemSelection`). "Send to storage" só numa
+  capital. Servidor: `moveMany` (`city.service.ts`), rotas
+  `POST /characters/:id/city/storage/deposit-many|withdraw-many`
+  (`itemsActionSchema`, até 120 itens; pára no primeiro erro — armazém ou
+  mochila cheia).
+- Armazém da cidade (`CityPage.tsx`): seleção nas duas grelhas, "Store them" /
+  "Take them"; duplo clique move um item.
+
+**Resultado — página de skills (Abilities):**
+
+- Três partes: em cima o **kit de combate** numa linha (Weapon · Prepared
+  skills N/8 · Basic) — tudo o que se leva para a luta; em baixo à esquerda a
+  **biblioteca agrupada por escola** (Physical, Ranged, Magic, Healing,
+  Defense, Status, Utility) com pesquisa, filtros com contagem e um botão +
+  (preparar) ou o número do espaço (remover) em cada skill; à direita o
+  **painel de detalhe** do que se clicou (custos, alvos, efeitos, escala,
+  próximo nível, descrição, Prepare/Remove).
+- Continua a dar para arrastar para os espaços e de volta para a biblioteca.
+- Encontrado de caminho: 3 descrições com números antigos depois do C1
+  (Battle Cry, Venom Strike, Sniper Focus) — corrigidas, e um teste novo em
+  `balance.test.ts` falha se o número escrito na descrição ("+3 Strength",
+  "Bleed 3"…) não for o do efeito.
+
+**Ficheiros:** `apps/web/src/features/characters/sheet/{AbilitiesTab,EquipmentTab,ItemGrid}.tsx`,
+`sheet/selection.ts`, `sheet/sheet.css`, `styles/theme.css`, `city/CityPage.tsx`,
+`city/api.ts`, `apps/server/src/modules/city/{city.service,city.routes}.ts`,
+`packages/shared/src/city.ts`, `apps/server/test/city.test.ts`,
+`packages/game-core/test/balance.test.ts`, `skills/{battle_cry,venom_strike,sniper_focus}/skill.ts`.

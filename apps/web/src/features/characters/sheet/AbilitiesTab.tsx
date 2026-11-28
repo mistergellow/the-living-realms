@@ -8,13 +8,16 @@ import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
 import { AbilityEffects } from '../../../shared/ui/EffectIcon';
 
 /*
- * Abilities tab (request #39). Weapon abilities, Block and Swap are always
- * there; skills come from books and up to MAX_PREPARED_SKILLS are prepared
- * for combat. Prepare by dragging a skill onto a slot or by clicking it.
+ * Abilities tab (requests #39, #94). Three parts, top to bottom:
+ *  1. the COMBAT KIT — everything you take into a fight, in one row: weapon
+ *     abilities, the MAX_PREPARED_SKILLS prepared skills, basic actions;
+ *  2. the skill LIBRARY, grouped by school, with search and filters;
+ *  3. a DETAIL panel for the ability you clicked, with Prepare / Remove.
+ * Prepare by dragging a skill onto a slot, with its + button or from the
+ * detail panel; drag a prepared skill back to the library to remove it.
  */
 
-const SCHOOLS: Array<{ id: AbilitySchool | 'all'; label: string }> = [
-  { id: 'all', label: 'All' },
+const SCHOOLS: Array<{ id: AbilitySchool; label: string }> = [
   { id: 'physical', label: 'Physical' },
   { id: 'ranged', label: 'Ranged' },
   { id: 'magic', label: 'Magic' },
@@ -23,6 +26,7 @@ const SCHOOLS: Array<{ id: AbilitySchool | 'all'; label: string }> = [
   { id: 'status', label: 'Status' },
   { id: 'utility', label: 'Utility' },
 ];
+const schoolLabel = (id: string) => SCHOOLS.find((s) => s.id === abilitySchool(id))?.label ?? '';
 
 /** Drag payload: a skill, from the library or from a loadout slot. */
 type Drag = { id: string; from: number | 'library' };
@@ -33,6 +37,15 @@ function Costs({ a }: { a: AbilityDto }) {
       <span className="cost">{a.focusCost} Focus</span>
       {a.manaCost > 0 && <span className="cost mana">{a.manaCost} Mana</span>}
     </>
+  );
+}
+
+function Level({ a }: { a: AbilityDto }) {
+  if (!a.level) return null;
+  return (
+    <span className="skill-level" data-testid="skill-level" data-level={a.level}>
+      Lv {a.levelLabel ?? a.level}
+    </span>
   );
 }
 
@@ -70,44 +83,129 @@ export function AbilityTooltipBody({ a }: { a: AbilityDto }) {
   );
 }
 
-function AbilityCard(props: { a: AbilityDto; note?: string; prepared?: boolean; testId?: string }) {
+/** A square ability tile with its name under it (combat kit). */
+function KitTile(props: {
+  a: AbilityDto;
+  active: boolean;
+  onSelect: () => void;
+  hover: ReturnType<typeof useHover<AbilityDto>>;
+}) {
   const { a } = props;
   return (
-    <div className="ability-card" data-prepared={props.prepared} data-testid={props.testId}>
-      <span className="ability-card-icon">
+    <button
+      className="kit-tile"
+      data-active={props.active || undefined}
+      aria-label={a.name}
+      aria-pressed={props.active}
+      {...props.hover.props(a)}
+      onClick={props.onSelect}
+    >
+      <span className="kit-icon">
         <AbilityIcon abilityId={a.id} level={a.level} />
       </span>
-      <div className="ability-card-body">
-        <div className="row" style={{ gap: '0.4rem' }}>
-          <strong>
-            {a.name}
-            {a.level ? (
-              <span className="skill-level" data-testid="skill-level" data-level={a.level}>
-                {' '}
-                Lv {a.levelLabel ?? a.level}
-              </span>
-            ) : null}
-          </strong>
-          <Costs a={a} />
-          <span className="spacer" />
-          {props.note && <span className="field-hint">{props.note}</span>}
+      <span className="kit-name">{a.name}</span>
+    </button>
+  );
+}
+
+/** The ability detail panel. */
+function Detail(props: {
+  a: AbilityDto | undefined;
+  kind: 'weapon' | 'basic' | 'skill';
+  slot: number;
+  canPrepare: boolean;
+  busy: boolean;
+  onPrepare: () => void;
+  onRemove: () => void;
+}) {
+  const { a } = props;
+  if (!a)
+    return (
+      <aside className="panel sk-detail sk-detail-empty">
+        <p className="muted">Pick an ability to see what it does.</p>
+      </aside>
+    );
+  return (
+    <aside className="panel sk-detail" data-testid="skill-detail">
+      <header className="sk-detail-head">
+        <span className="sk-detail-icon">
+          <AbilityIcon abilityId={a.id} level={a.level} />
+        </span>
+        <div className="sk-detail-title">
+          <strong>{a.name}</strong>
+          <span className="sk-detail-sub">
+            {props.kind === 'weapon'
+              ? `Weapon · ${a.grantedBy ?? 'Unarmed'}`
+              : props.kind === 'basic'
+                ? 'Basic action · always there'
+                : `${schoolLabel(a.id)} skill`}
+            <Level a={a} />
+          </span>
         </div>
-        <div className="row" style={{ gap: '0.5rem' }}>
-          <AbilityEffects abilityId={a.id} />
-          <span className="field-hint">{a.targeting}</span>
-        </div>
-        <div className="field-hint">{a.effects.join(' · ')}</div>
+      </header>
+      <div className="sk-detail-costs">
+        <Costs a={a} />
+        <AbilityEffects abilityId={a.id} />
+      </div>
+      <dl className="sk-facts">
+        <dt>Targets</dt>
+        <dd>{a.targeting}</dd>
+        {a.effects.length > 0 && (
+          <>
+            <dt>Does</dt>
+            <dd>
+              <ul>
+                {a.effects.map((e) => (
+                  <li key={e}>
+                    <Rich text={e} />
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
+        {a.scaling && (
+          <>
+            <dt>Scales with</dt>
+            <dd>
+              <Rich text={a.scaling} />
+            </dd>
+          </>
+        )}
         {a.nextLevel && (
           // Request #66: what the next level takes.
-          <div className="field-hint" data-testid="next-level">
-            Next:{' '}
-            <Rich
-              text={`Lv ${a.nextLevel.label} · ${a.nextLevel.books} books · ${a.nextLevel.chance}% chance`}
-            />
-          </div>
+          <>
+            <dt>Next level</dt>
+            <dd data-testid="next-level">
+              <Rich
+                text={`Lv ${a.nextLevel.label} · ${a.nextLevel.books} books · ${a.nextLevel.chance}% chance`}
+              />
+            </dd>
+          </>
         )}
-      </div>
-    </div>
+      </dl>
+      <p className="sk-desc">
+        <Rich text={a.description} />
+      </p>
+      {props.kind === 'skill' && (
+        <div className="sk-detail-actions">
+          {props.slot >= 0 ? (
+            <button className="btn" disabled={props.busy} onClick={props.onRemove}>
+              Remove from slot {props.slot + 1}
+            </button>
+          ) : (
+            <button
+              className="btn btn-primary"
+              disabled={props.busy || !props.canPrepare}
+              onClick={props.onPrepare}
+              title={props.canPrepare ? undefined : 'Every slot is full: remove a skill first.'}
+            >
+              Prepare
+            </button>
+          )}
+        </div>
+      )}
+    </aside>
   );
 }
 
@@ -121,6 +219,7 @@ export function AbilitiesTab({
   const loadout = useLoadout(characterId);
   const [query, setQuery] = useState('');
   const [school, setSchool] = useState<AbilitySchool | 'all'>('all');
+  const [picked, setPicked] = useState<string | null>(null);
   const tip = useHover<AbilityDto>();
   const byId = useMemo(() => new Map(s.learnedSkills.map((a) => [a.id, a])), [s.learnedSkills]);
   const slots = s.loadout;
@@ -158,58 +257,114 @@ export function AbilitiesTab({
   );
   const universal = s.abilities.filter((a) => a.source === 'universal');
   const q = query.trim().toLowerCase();
-  const library = s.learnedSkills.filter(
-    (a) =>
-      (school === 'all' || abilitySchool(a.id) === school) &&
-      (!q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)),
-  );
+  const library = s.learnedSkills
+    .filter(
+      (a) =>
+        (school === 'all' || abilitySchool(a.id) === school) &&
+        (!q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const groups = SCHOOLS.map((g) => ({
+    ...g,
+    skills: library.filter((a) => abilitySchool(a.id) === g.id),
+  })).filter((g) => g.skills.length > 0);
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const a of s.learnedSkills)
+      c.set(abilitySchool(a.id), (c.get(abilitySchool(a.id)) ?? 0) + 1);
+    return c;
+  }, [s.learnedSkills]);
+
+  // What the detail panel shows: the clicked ability, else the first one there is.
+  const all = [...s.learnedSkills, ...weapon, ...universal];
+  const fallback = slots.find((x) => x !== null) ?? s.learnedSkills[0]?.id ?? weapon[0]?.id ?? null;
+  const shown = all.find((a) => a.id === (picked ?? fallback));
+  const kind: 'weapon' | 'basic' | 'skill' = !shown
+    ? 'skill'
+    : byId.has(shown.id)
+      ? 'skill'
+      : shown.source === 'universal'
+        ? 'basic'
+        : 'weapon';
 
   return (
-    <div className="abilities-tab">
+    <div className="abilities-tab sk">
       <FormError error={loadout.error} />
 
-      <section className="panel">
-        <div className="panel-title">
-          <span>
-            Prepared skills ({preparedCount}/{MAX_PREPARED_SKILLS})
-          </span>
-        </div>
-        <div className="loadout" data-testid="loadout">
-          {slots.map((id, n) => {
-            const a = id ? byId.get(id) : undefined;
-            return (
-              <div
-                key={n}
-                className="loadout-slot"
-                data-drop={`loadout-${n}`}
-                data-accept={dnd.drag ? true : undefined}
-                data-over={dnd.drag?.over === `loadout-${n}` ? true : undefined}
-              >
-                {a ? (
-                  <button
-                    className="loadout-skill"
-                    aria-label={`Prepared: ${a.name}. Click to remove.`}
-                    {...dnd.bind({ id: a.id, from: n }, !busy)}
-                    {...tip.props(a)}
-                    onClick={dnd.click(() => unprepare(a.id))}
+      <section className="panel sk-kit" aria-label="Combat kit">
+        <div className="sk-kit-row">
+          <div className="kit-group">
+            <h3 className="kit-label">Weapon</h3>
+            <div className="kit-tiles" data-testid="abilities">
+              {weapon.map((a) => (
+                <KitTile
+                  key={a.id}
+                  a={a}
+                  hover={tip}
+                  active={shown?.id === a.id}
+                  onSelect={() => setPicked(a.id)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="kit-group kit-prepared">
+            <h3 className="kit-label">
+              Prepared skills{' '}
+              <span className="kit-count">
+                {preparedCount}/{MAX_PREPARED_SKILLS}
+              </span>
+            </h3>
+            <div className="loadout" data-testid="loadout">
+              {slots.map((id, n) => {
+                const a = id ? byId.get(id) : undefined;
+                return (
+                  <div
+                    key={n}
+                    className="loadout-slot"
+                    data-drop={`loadout-${n}`}
+                    data-accept={dnd.drag ? true : undefined}
+                    data-over={dnd.drag?.over === `loadout-${n}` ? true : undefined}
+                    data-active={a && shown?.id === a.id ? true : undefined}
                   >
-                    <AbilityIcon abilityId={a.id} level={a.level} />
-                  </button>
-                ) : (
-                  <span className="loadout-empty">{n + 1}</span>
-                )}
-                <span className="loadout-name">{a?.name ?? 'Empty'}</span>
-              </div>
-            );
-          })}
+                    {a ? (
+                      <button
+                        className="loadout-skill"
+                        aria-label={`Prepared: ${a.name}. Drag back to the library to remove.`}
+                        {...dnd.bind({ id: a.id, from: n }, !busy)}
+                        {...tip.props(a)}
+                        onClick={dnd.click(() => setPicked(a.id))}
+                      >
+                        <AbilityIcon abilityId={a.id} level={a.level} />
+                      </button>
+                    ) : (
+                      <span className="loadout-empty">{n + 1}</span>
+                    )}
+                    <span className="loadout-name">{a?.name ?? 'Empty'}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="kit-group">
+            <h3 className="kit-label">Basic</h3>
+            <div className="kit-tiles" data-testid="basic-actions">
+              {universal.map((a) => (
+                <KitTile
+                  key={a.id}
+                  a={a}
+                  hover={tip}
+                  active={shown?.id === a.id}
+                  onSelect={() => setPicked(a.id)}
+                />
+              ))}
+            </div>
+          </div>
         </div>
-        <p className="doll-hint">
-          Drag a skill from your library onto a slot, or click it to prepare it. In combat you also
-          have your weapon abilities, Dodge and Swap Position.
-        </p>
       </section>
 
-      <div className="abilities-cols">
+      <div className="sk-main">
         <section
           className="panel library"
           data-drop="library"
@@ -220,6 +375,7 @@ export function AbilitiesTab({
         >
           <div className="panel-title">
             <span>Skill library ({s.learnedSkills.length})</span>
+            <span className="field-hint">Learned from books · drag onto a slot</span>
           </div>
           <div className="library-tools">
             <input
@@ -231,7 +387,15 @@ export function AbilitiesTab({
               onChange={(e) => setQuery(e.target.value)}
             />
             <div className="bag-filters" role="tablist" aria-label="Skill type">
-              {SCHOOLS.map((f) => (
+              <button
+                role="tab"
+                aria-selected={school === 'all'}
+                className="chip-btn"
+                onClick={() => setSchool('all')}
+              >
+                All
+              </button>
+              {SCHOOLS.filter((f) => counts.has(f.id)).map((f) => (
                 <button
                   key={f.id}
                   role="tab"
@@ -239,7 +403,7 @@ export function AbilitiesTab({
                   className="chip-btn"
                   onClick={() => setSchool(f.id)}
                 >
-                  {f.label}
+                  {f.label} <span className="chip-count">{counts.get(f.id)}</span>
                 </button>
               ))}
             </div>
@@ -248,54 +412,79 @@ export function AbilitiesTab({
             <p className="muted library-empty" data-testid="library-empty">
               No skills learned yet. Skills are learned from books found in the world.
             </p>
-          ) : library.length === 0 ? (
+          ) : groups.length === 0 ? (
             <p className="muted library-empty">No skill matches.</p>
           ) : (
-            <ul className="library-list" data-testid="library">
-              {library.map((a) => {
-                const prepared = slots.includes(a.id);
-                return (
-                  <li key={a.id}>
-                    <button
-                      className="library-item"
-                      aria-label={`${prepared ? 'Unprepare' : 'Prepare'} ${a.name}`}
-                      {...dnd.bind({ id: a.id, from: 'library' }, !busy)}
-                      onClick={dnd.click(() => (prepared ? unprepare(a.id) : prepare(a.id)))}
-                    >
-                      <AbilityCard
-                        a={a}
-                        prepared={prepared}
-                        note={prepared ? `Slot ${slots.indexOf(a.id) + 1}` : undefined}
-                      />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="library-groups" data-testid="library">
+              {groups.map((g) => (
+                <div key={g.id} className="library-group">
+                  <h4 className="library-group-title">
+                    {g.label} <span>{g.skills.length}</span>
+                  </h4>
+                  <ul className="library-list">
+                    {g.skills.map((a) => {
+                      const slot = slots.indexOf(a.id);
+                      const full = slot < 0 && preparedCount >= MAX_PREPARED_SKILLS;
+                      return (
+                        <li
+                          key={a.id}
+                          className="library-row"
+                          data-prepared={slot >= 0 || undefined}
+                          data-active={shown?.id === a.id || undefined}
+                        >
+                          <button
+                            className="library-item"
+                            aria-label={`${a.name} details`}
+                            {...dnd.bind({ id: a.id, from: 'library' }, !busy)}
+                            onClick={dnd.click(() => setPicked(a.id))}
+                          >
+                            <span className="library-icon">
+                              <AbilityIcon abilityId={a.id} level={a.level} />
+                            </span>
+                            <span className="library-text">
+                              <span className="library-name">
+                                {a.name} <Level a={a} />
+                              </span>
+                              <span className="library-sub">
+                                <Costs a={a} />
+                                <span className="library-target">{a.targeting}</span>
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            className="library-quick"
+                            disabled={busy || full}
+                            aria-label={`${slot >= 0 ? 'Unprepare' : 'Prepare'} ${a.name}`}
+                            title={
+                              slot >= 0
+                                ? `In slot ${slot + 1} — click to remove`
+                                : full
+                                  ? 'Every slot is full'
+                                  : 'Prepare'
+                            }
+                            onClick={() => (slot >= 0 ? unprepare(a.id) : prepare(a.id))}
+                          >
+                            {slot >= 0 ? slot + 1 : '+'}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </section>
 
-        <section className="panel always">
-          <div className="panel-title">
-            <span>Always available</span>
-          </div>
-          <h3 className="sub-title">From your weapons</h3>
-          <ul className="always-list" data-testid="abilities">
-            {weapon.map((a) => (
-              <li key={a.id}>
-                <AbilityCard a={a} note={a.grantedBy ?? 'Unarmed'} />
-              </li>
-            ))}
-          </ul>
-          <h3 className="sub-title">Basic actions</h3>
-          <ul className="always-list" data-testid="basic-actions">
-            {universal.map((a) => (
-              <li key={a.id}>
-                <AbilityCard a={a} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Detail
+          a={shown}
+          kind={kind}
+          slot={shown ? slots.indexOf(shown.id) : -1}
+          canPrepare={preparedCount < MAX_PREPARED_SKILLS}
+          busy={busy}
+          onPrepare={() => shown && prepare(shown.id)}
+          onRemove={() => shown && unprepare(shown.id)}
+        />
       </div>
 
       {tip.hover && !dnd.drag && (

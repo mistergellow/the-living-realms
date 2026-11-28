@@ -7,7 +7,7 @@ import { defineSkill, NEAREST } from '../define.js';
 export default defineSkill({
   id: 'venom_strike',
   name: 'Venom Strike',
-  description: 'A poisoned cut at the nearest enemy: Bleed 4 for 3 rounds.',
+  description: 'A poisoned cut at the nearest enemy: Bleed 3 for 3 rounds.',
   focusCost: 2,
   manaCost: 0,
   targeting: NEAREST,
