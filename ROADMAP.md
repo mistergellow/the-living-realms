@@ -59,6 +59,9 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 - ❓ Final character art and HUD (the owner's own art)
 - [x] **Admin tools (request #41, ADR-044):** `/admin` for accounts in `ADMIN_EMAILS` — create/edit custom weapons, items and abilities; give items, teach abilities and change attributes/reputation of any character
 - ❓ Full Dungeon Threat design (ADR-035); Runemaster and runes content; bonus-effect balance (A67–A69); PvP rewards/ranking
+- [x] **Combat redesign C1 (requests #89/#94, `docs/COMBAT_REDESIGN.md`):** ability budget + automatic test, sim-tuned power per ability, difficulty by tier only (no party scaling, D139): solo tier 1 ≈ 53 % (all weapons 42–63 %), tier 2 ≈ 11 %, tier 3+ ≈ 0
+- [x] **Request #95:** enemies escalate when they repeat an attack (+20 % per repeat, shown on the intent); group loot rolls Need / Greed / Pass
+- 🔜 Combat redesign C2 positions & movement, C3 damage types & weaknesses, C4 statuses with own rules, C7 combat screen; monster identities, distinct weapon pairs and themed drops (D140) — awaiting the owner on `docs/MONSTERS_AND_WEAPONS.md`
 - Enemy AI; combat log and replay from `game-core`
 - First playable test Rift to tune numbers
 

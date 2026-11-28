@@ -134,7 +134,27 @@ tema, para não ser sempre "mais dano":
 | Brood Mother | **Ninhada:** invoca mites                           |
 | Rift Bulwark | **Escudo:** protege a coluna inteira com Dodge      |
 
-## 3. Decisões para o dono
+## 3. Drops temáticos (pedido #96, D140)
+
+Hoje o tema só muda **quem** se combate; o loot vem do modelo da Rift e os
+6 materiais do ferreiro (para +4…+10) caem em qualquer Rift. Proposta: **cada
+tema tem os seus materiais**, e **cada monstro** pode deixar cair o material
+do seu tema ao morrer (normal ~10 %, elite ~35 %, mini-boss/boss garantido).
+Assim, quem quer subir um machado vai às Rifts Hollow; quem faz pergaminhos
+vai ao Cult.
+
+| Tema    | Material de arma (ferreiro, já existe)      | Material novo do tema (profissões)                                   |
+| ------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| Hollow  | `axe_iron` (Axes) + `sinew_string` (Ranged) | **Bone Dust** — alquimia/poções, tinta escura para pergaminhos       |
+| Crystal | `heavy_core` (Blunt)                        | **Rift Crystal** — engastes/runas (joalharia), substitui gemas raras |
+| Cult    | `blade_shard` (Blades)                      | **Blood Ink** — pergaminhos e livros de skill (scribe)               |
+| Drowned | `polearm_haft` (Polearms)                   | **Abyssal Pearl** — acessórios, isco raro para pesca                 |
+| Heart   | `arcane_focus` (Arcane)                     | **Void Essence** — melhorias +8…+10 de qualquer família              |
+
+Os drops do boss continuam (equipamento, livros), agora com peso maior no
+que combina com o tema (ex.: Crystal → maças/martelos, escudos).
+
+## 4. Decisões para o dono
 
 1. **Armas:** aprovas a regra (diferem em 2 de 4 coisas; "pão" + "jogada") e
    a tabela da secção 1? Alguma arma que queiras diferente?
@@ -145,3 +165,6 @@ tema, para não ser sempre "mais dano":
 4. **Monstros:** aprovas as identidades da secção 2? (as que precisam de
    posições entram no C2; as de estados novos no C4).
 5. **Ordem:** fazer isto antes do C2 (posições) ou junto com o C2?
+6. **Drops temáticos (§3):** aprovas o mapa tema → materiais, os 5
+   materiais novos e as chances (10 % / 35 % / garantido)? Os materiais de
+   família deixam de cair nas Rifts de outros temas?
