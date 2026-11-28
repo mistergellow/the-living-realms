@@ -13,12 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  ABILITY_POWER,
-  getAbility,
-  POWER_LIMITS,
-  precisionDamageFactor,
-} from '../../packages/game-core/src/index.js';
+import { ABILITY_POWER, POWER_LIMITS } from '../../packages/game-core/src/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TARGET = Number(process.env.TARGET ?? 52);
@@ -49,7 +44,8 @@ const OWN: Record<string, string[]> = {
   'dual dagger': ['stab', 'backstab'],
   spear: ['thrust', 'skewer'],
   'mace+shield': ['crush', 'stagger'],
-  bow: ['aimed_shot', 'volley'],
+  // Request #102: the bow's second ability is Marking Shot (Volley is on no item).
+  bow: ['aimed_shot', 'marking_shot'],
   staff: ['staff_strike', 'firebolt'],
   wand: ['wand_bolt', 'focused_bolt'],
   'tome+talisman': ['spark'],
@@ -104,11 +100,10 @@ for (let round = 1; round <= ROUNDS; round++) {
     const step =
       1 + Math.max(-0.1, Math.min(0.1, (TARGET - win) / Number(process.env.DAMP ?? 250)));
     for (const id of own) {
-      // Request #98 (D142): Precision weapons stay below the budget — the
-      // tuner may not lift them above power 1 (their extra Focus is the edge).
-      const a = getAbility(id);
-      const max = a && precisionDamageFactor(a) < 1 ? 1 : POWER_LIMITS.max;
-      tune[id] = Math.max(POWER_LIMITS.min, Math.min(max, (tune[id] ?? 1) * step));
+      // Request #98 set a cap of power 1 on Precision weapons; request #104
+      // (D149) lifts it: they keep −10 % / −5 % per Focus in the budget, but the
+      // tuner may raise them until they win as often as the others.
+      tune[id] = Math.max(POWER_LIMITS.min, Math.min(POWER_LIMITS.max, (tune[id] ?? 1) * step));
     }
   }
   save();

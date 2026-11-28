@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'endurance',
   secondary: null,
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'impact',
   attackStyle: 'Blunt physical attack',
   identity: 'Heavy impact',
-  baseDamage: { min: 15, max: 18 },
+  baseDamage: { min: 17, max: 21 },
   basicAttack: 'crush',
   basicAttackCost: 3,
   art: {

@@ -71,7 +71,8 @@ export const BUDGET_RULES = {
  * more often — they must hit softer. A weapon ability that scales with
  * Precision gets this much less value per point of cost: as the main
  * attribute (bow, crossbow, lance, sling) and as the second one (spear, tome).
- * PROVISIONAL numbers (A158). The tuner may not lift them back above power 1.
+ * PROVISIONAL numbers (A158). Since request #104 (D149) the tuner may lift
+ * their power so they win as often as the other weapons.
  */
 export const PRECISION_WEAPON_RULES = { primaryPct: 10, secondaryPct: 5 } as const;
 

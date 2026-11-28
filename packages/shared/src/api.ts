@@ -491,6 +491,8 @@ export interface WeaponInfoDto {
   primaryAttribute: AttributeKey;
   secondaryAttribute: AttributeKey | null;
   attackType: 'physical' | 'ranged' | 'magic';
+  /** Request #102: damage type of the weapon's abilities. */
+  element: DamageElement | null;
   attackStyle: string;
   identity: string;
   /** Basic attack damage at this upgrade level (before attribute scaling). */

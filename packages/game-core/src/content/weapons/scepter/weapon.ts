@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'will',
   secondary: null,
   attackType: 'magic',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'holy',
   attackStyle: 'Holy light',
   identity: 'Smites one enemy; its light heals the whole party',
   baseDamage: { min: 10, max: 13 },

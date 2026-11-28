@@ -112,6 +112,7 @@ export function weaponInfo(
     primaryAttribute: def.primary,
     secondaryAttribute: def.secondary,
     attackType: def.attackType,
+    element: (def as { element?: WeaponInfoDto['element'] }).element ?? null,
     attackStyle: def.attackStyle,
     identity: def.identity,
     baseDamage: weaponDamage(def.type as CatalogueWeaponType, n.upgradeLevel),

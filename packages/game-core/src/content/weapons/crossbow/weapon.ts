@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'precision',
   secondary: null,
   attackType: 'ranged',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'pierce',
   attackStyle: 'Slow, heavy bolts',
   identity: 'Few shots, each one hits hard; pierces Dodge',
   baseDamage: { min: 12, max: 15 },

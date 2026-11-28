@@ -62,6 +62,12 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     return city.moveMany(account(request), id, itemIds, 'bag');
   });
 
+  // Request #102: heal all HP at the capital's healer, for gold.
+  app.post('/:id/city/healer/heal', async (request) => {
+    const { id } = parse(params, request.params);
+    return city.heal(account(request), id);
+  });
+
   app.post('/:id/city/shop/buy', async (request) => {
     const { id } = parse(params, request.params);
     const { defId, qty } = parse(buySchema, request.body);

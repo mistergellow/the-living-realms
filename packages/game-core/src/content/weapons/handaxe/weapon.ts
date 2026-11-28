@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'agility',
   secondary: 'endurance',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Quick hacks, or thrown',
   identity: 'Light enough for the off hand; can be thrown at any enemy',
-  baseDamage: { min: 17, max: 20 },
+  baseDamage: { min: 13, max: 16 },
   basicAttack: 'hack',
   basicAttackCost: 2,
   art: {

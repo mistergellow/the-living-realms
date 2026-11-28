@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'intellect',
   secondary: null,
   attackType: 'magic',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'lightning',
   attackStyle: 'Magical attack',
   identity: 'Magical precision and control',
-  baseDamage: { min: 5, max: 7 },
+  baseDamage: { min: 6, max: 7 },
   basicAttack: 'wand_bolt',
   basicAttackCost: 1,
   art: {

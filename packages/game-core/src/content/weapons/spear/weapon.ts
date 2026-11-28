@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'might',
   secondary: 'precision',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'pierce',
   attackStyle: 'Physical thrust',
   identity: 'Reach and positional control',
   baseDamage: { min: 7, max: 10 },

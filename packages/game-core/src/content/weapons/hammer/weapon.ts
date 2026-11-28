@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'endurance',
   secondary: 'will',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'impact',
   attackStyle: 'Crushing blows',
   identity: 'Can stun the enemy it hits',
-  baseDamage: { min: 13, max: 16 },
+  baseDamage: { min: 14, max: 17 },
   basicAttack: 'hammer_blow',
   basicAttackCost: 3,
   art: {

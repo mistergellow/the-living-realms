@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'intellect',
   secondary: 'precision',
   attackType: 'magic',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'shadow',
   attackStyle: 'Magical attack',
   identity: 'Curses and sparks',
   baseDamage: { min: 3, max: 6 },

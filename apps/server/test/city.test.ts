@@ -1,4 +1,10 @@
-import { INVENTORY_RULES, REGIONS, SHOP_STOCK, STARTER_TOOLS } from '@realms/game-core';
+import {
+  healerPrice,
+  INVENTORY_RULES,
+  REGIONS,
+  SHOP_STOCK,
+  STARTER_TOOLS,
+} from '@realms/game-core';
 import type { CityDto } from '@realms/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -80,6 +86,21 @@ describe('city services (request #50)', () => {
     expect((await post(h, 'storage/withdraw', { itemId: axe })).json().error.code).toBe('BAG_FULL');
     city = (await get(h)).json() as CityDto;
     expect(city.bag).toEqual({ used: INVENTORY_RULES.bagSlots, slots: INVENTORY_RULES.bagSlots });
+  });
+
+  it('the healer restores all HP for gold (request #102)', async () => {
+    const h = await hero(500);
+    const full = (await get(h)).json() as CityDto;
+    expect(full.healer).toEqual({ lost: 0, price: 0 });
+    expect((await post(h, 'healer/heal', {})).statusCode).toBe(400);
+    const max = full.sheet.health.max;
+    await t.dbHandle
+      .sql`update characters set hp_lost = ${max / 2}, hp_lost_at = now() where id = ${h.id}`;
+    const hurt = (await get(h)).json() as CityDto;
+    expect(hurt.healer.price).toBe(healerPrice(hurt.healer.lost, max));
+    const healed = (await post(h, 'healer/heal', {})).json() as CityDto;
+    expect(healed.sheet.health.hp).toBe(max);
+    expect(healed.sheet.gold).toBe(500 - hurt.healer.price);
   });
 
   it('several items go to storage and back at once (request #94)', async () => {

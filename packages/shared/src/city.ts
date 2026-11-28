@@ -5,6 +5,8 @@ import type { CharacterSheetDto, ItemDto } from './api.js';
 export interface CityDto {
   /** Name of the capital you are in, or null when you are not in one. */
   capital: string | null;
+  /** Request #102: the healer — gold to heal all HP lost (0 = at full health). */
+  healer: { price: number; lost: number };
   sheet: CharacterSheetDto;
   storage: ItemDto[];
   bag: { used: number; slots: number };

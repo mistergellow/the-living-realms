@@ -1,4 +1,4 @@
-import type { AttributeKey } from '@realms/shared';
+import type { AttributeKey, DamageElement } from '@realms/shared';
 
 /*
  * The shape of a weapon type (request #77): each weapon folder fills one in
@@ -72,6 +72,12 @@ export interface WeaponTypeDef {
   primary: AttributeKey;
   secondary: AttributeKey | null;
   attackType: AttackType;
+  /**
+   * Request #102: damage type of the weapon's abilities (slash / pierce /
+   * impact for physical and ranged weapons; fire / ice / lightning / holy /
+   * shadow for magic ones). The single source: abilities inherit it.
+   */
+  element: DamageElement;
   /** Short description of how it attacks. */
   attackStyle: string;
   /** What the weapon is good at. */

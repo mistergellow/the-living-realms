@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'precision',
   secondary: 'will',
   attackType: 'ranged',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'impact',
   attackStyle: 'Stones at any distance',
   identity: 'Cheap shots at anyone; a well-placed stone stuns',
   baseDamage: { min: 4, max: 5 },

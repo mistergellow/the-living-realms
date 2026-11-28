@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'might',
   secondary: 'intellect',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Wide two-handed swings',
   identity: 'Hits the two nearest enemies at once',
-  baseDamage: { min: 11, max: 14 },
+  baseDamage: { min: 12, max: 15 },
   basicAttack: 'great_swing',
   basicAttackCost: 3,
   art: {

@@ -157,6 +157,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D145 | Cenário do combate/Rift **fica para já**. O dono **não gosta do display das intenções dos inimigos nem da UI geral do combate** → prioridade do C7 | 2026-11-28 | `UnitChips.tsx` (`IntentChips`), `CombatPage.tsx`, `combat.css` |
 | D146 | Penalização das armas de Precision **baixada para −10 % / −5 %** (era −20 % / −10 %) | 2026-11-28 | `PRECISION_WEAPON_RULES` (`balance.ts`) |
 | D147 | **Visão do jogo (dono):** um mundo RPG vivo "tipo anime isekai onde dá para fazer tudo"; tem de entreter a longo prazo, com **muito grind** e muita coisa para fazer: **comprar terrenos, montar casa, conviver com a guild, missões**, **história**; os **hexes entre cidades são zona de guerra** com uma mecânica interessante. Detalhes por propor ao dono (regra 4) | 2026-11-28 | `ROADMAP.md` (fases 5–8), proposta a escrever |
+| D148 | **Deploy para o `main`** quando o dono pedir (pedido #102: "dá deploy para a main também"); **curar nas cidades pagando** | 2026-11-28 | `main`, `city.service.ts` (`heal`) |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -318,11 +319,13 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A154 | Drops temáticos (pedido #97, D140)                               | cada tema: materiais de família (Hollow: Axe Iron + Sinew String; Crystal: Heavy Core; Cult: Blade Shard; Drowned: Polearm Haft; Heart: Arcane Focus) + 1 material novo (Bone Dust, Rift Crystal, Blood Ink, Abyssal Pearl, Void Essence). Monstro que morre: 10 % normal, 35 % elite, garantido mini-boss/boss, para cada jogador; material do tema peso 2, de família peso 1; nada de invocados. Salas de Loot/boss: família do tema ×2, as outras ×0,25 (continuam possíveis a solo), material do tema peso 2. Ficam só com vitória                                                                                                                                                                         | `THEME_DROP_RULES`, `monsterDropTable` (`content/rifts.ts`), `RiftTheme.materials` (`themes.ts`), `rollMonsterDrops` (`rift/run.ts`)              |
 | A155 | Receitas dos materiais novos (pedido #97)                        | Joalharia: Rift Crystal + Iron Ingot → Ring of Vigor (rank 1); Abyssal Pearl + Leather → Charm of Focus (rank 2). Alquimia: Herb + Bone Dust → 2 Healing Draughts (rank 1). Escrita: Parchment + Blood Ink → 3 Blank Scrolls (rank 2). Void Essence: melhorias +8…+10 (A153)                                                                                                                                                                                                                                                                                                                                                                                                                                   | `content/professions.ts`                                                                                                                          |
 | A156 | Estados com regras próprias (pedido #97, C4)                     | Bleed acumula e dobra quando a unidade muda de posição; Burn tira o Dodge e passa metade a um vizinho (se ≥ 2); Poison acumula e corta as curas a metade; Chill acumula, a 3 congela (perde a ronda), golpe físico parte o gelo (×2); Shock: o próximo golpe salta para um vizinho (metade); Mark: próximo golpe é crítico garantido e gasta-se; Vulnerable +50 % (ou o valor); Stun → 1 ronda Steadfast (sem novo Stun); Guard: um aliado leva os golpes por outro; Riposte devolve dano a cada golpe corpo a corpo. Conteúdo: Venom Strike → Poison, Frost Nova → Chill, Lightning Bolt → Shock, Hex → Vulnerable, Guardian → Guard num aliado, Brace → Riposte, Cursed → Vulnerable 25 %, Poisoned → Poison | `COMBAT_RULES` (`freezeAtChill`, `shatterMultiplier`, `poisonHealFactor`, `vulnerablePct`, `shockJumpFactor`), `engine.ts`, `STATUS_DESCRIPTIONS` |
-| A157 | Poderes com movimento (pedido #97, C2)                           | Skewer (lança): atinge da 2.ª à última posição e puxa 1 para a frente; Charge (lança de cavalaria): o herói avança 1 e empurra o alvo 1 para trás; Stagger (maça): empurra 1; Shadowstep (adagas): recua 1; Rushing Charge (skill): avança 1; Evasive Roll (skill): recua 1; inimigos: Shield Bash (Rift Bulwark) empurra 1, Undertow (Tide Lurker) puxa 1                                                                                                                                                                                                                                                                                                                                                     | `content/abilities.ts`, `skills/*/skill.ts`                                                                                                       |
+| A157 | Poderes com movimento (pedido #97, C2)                           | Skewer (lança): atinge da 2.ª à última posição e puxa 1 para a frente; Charge (lança de cavalaria): o herói avança 1 e empurra o alvo 1 para trás; Stagger (maça): empurra 1; Rushing Charge (skill): avança 1; Evasive Roll (skill): recua 1; inimigos: Shield Bash (Rift Bulwark) empurra 1, Undertow (Tide Lurker) puxa 1                                                                                                                                                                                                                                                                                                                                                     | `content/abilities.ts`, `skills/*/skill.ts`                                                                                                       |
 | A158 | Quanto menos dano fazem as armas de Precision (pedido #98, D142) | Precision como atributo principal (arco, besta, lança de cavalaria, funda): **−10 %** de valor por Focus; como segundo atributo (lança, tomo): **−5 %** (D146; antes −20 % / −10 %); só poderes das armas (não skills); o fator de afinação destas fica ≤ 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `PRECISION_WEAPON_RULES` (`balance.ts`)                                                                                                           |
-| A159 | Tipos de dano e fraquezas (pedido #99, C3) | físico = corte / perfuração / impacto; magia = fogo / gelo / raio / sagrado / sombra; fraqueza ×1,5, resistência ×0,5 (só contra inimigos). Armas: espadas, machados, foices, chakrams = corte; adagas, lanças, arcos, bestas = perfuração; maças, martelos, maças-estrela, fundas = impacto; cajado = fogo; varinha = raio; cetro = sagrado; tomo = sombra. Famílias: Hollow fraco a impacto/sagrado, resiste perfuração/sombra; Beast fraco a perfuração/fogo, resiste gelo; Construct fraco a impacto/raio, resiste corte/fogo, imune a Bleed/Poison (cada tipo de dano só é mau num dos temas do tier 1); Brood fraco a fogo/corte, resiste impacto; Humanoid fraco a corte, resiste fogo; Void fraco a sagrado/raio, resiste gelo, imune a Blind | `content/elements.ts` (`ELEMENT_RULES`, `ABILITY_ELEMENTS`, `FAMILY_ELEMENTS`) |
+| A159 | Tipos de dano e fraquezas (pedido #99, C3) | físico = corte / perfuração / impacto; magia = fogo / gelo / raio / sagrado / sombra; fraqueza ×1,5, resistência ×0,5 (só contra inimigos). Armas: espadas, machados, foices = corte; adagas, lanças, arcos, bestas = perfuração; maças, martelos, maças-estrela, fundas = impacto; cajado = fogo; varinha = raio; cetro = sagrado; tomo = sombra; chakram = gelo (pedido #102; o tipo está em `weapons/<tipo>/weapon.ts`, os poderes herdam). Famílias: Hollow fraco a impacto/sagrado, resiste perfuração/sombra; Beast fraco a perfuração/fogo, resiste gelo; Construct fraco a impacto/raio, resiste corte/fogo, imune a Bleed/Poison (cada tipo de dano só é mau num dos temas do tier 1); Brood fraco a fogo/gelo, resiste impacto; Humanoid fraco a corte, resiste fogo; Void fraco a sagrado/raio, resiste impacto, imune a Blind | `content/elements.ts` (`ELEMENT_RULES`, `ABILITY_ELEMENTS`, `FAMILY_ELEMENTS`) |
 | A160 | Tempo para dar claim no loot de grupo (pedido #99, D144) | 60 s + 5 s por item acima de 6, no máximo 180 s | `LOOT_ROLL_RULES.perExtraItem/maxSeconds`, `lootRollSeconds` |
 | A161 | Armaduras com resistência (pedido #100) | 3 armaduras de corpo por classe (leve, média, pesada) que resistem a corte / perfuração / impacto: **−25 %** do dano desse tipo e **1 de armadura a menos** que a da classe sem resistência (Cloth Robe, Padded Tunic, Plate Cuirass); caem como o resto das armaduras (peso 1 nas tabelas do boss); os ataques dos inimigos têm tipo de dano | `ARMOR_RESIST_RULES` (`content/elements.ts`), `ItemDef.resists` e as 9 armaduras (`content/items.ts`), `armorLoot` (`content/rifts.ts`) |
+| A162 | Armaduras por classe e slot (pedido #102) | Leve: corpo 3 arm./6 res. mágica, cabeça e pés 2/2; Média: corpo 6/2, cabeça e pés 4/1; Pesada: corpo 11/1 (Agilidade −1, Endurance 7), cabeça e pés 7/0 (Endurance 6); a versão que resiste a um tipo tem 1 de armadura a menos | `ARMOR_STATS`, `armorOf`, `HEAVY_BODY`/`HEAVY_PIECE` (`content/items.ts`) |
+| A163 | Curandeiro nas capitais (pedido #102) | cura toda a vida por **0,6 ouro por cada 1 % de vida em falta** (mínimo 2): mais caro por HP do que a Healing Draught do alquimista (40 % por 15 ouro), para as poções valerem a pena | `HEALER_RULES`, `healerPrice` (`game-core/src/health.ts`) |
 
 ---
 
@@ -2232,7 +2235,7 @@ inimigo**; explicar a nota da Precision/Focus; depois avançar com **C2**,
   fora de posição (desativado), − = fraco daqui; o cartão do poder diz de
   onde se usa.
 - Movimento: Skewer puxa, Stagger e Charge empurram, Charge/Rushing Charge
-  avançam, Shadowstep/Evasive Roll recuam; inimigos: Shield Bash empurra,
+  avançam, Evasive Roll recua (o Shadowstep não está em nenhuma arma — corrigido no pedido #102); inimigos: Shield Bash empurra,
   Undertow puxa. Bosses não se mexem.
 
 **Resultado — C4 estados com regras próprias (A156):** Bleed acumula e dobra
@@ -2393,3 +2396,42 @@ aprovar antes de implementar.
 
 **Verificação (#101):** lint, typecheck, `pnpm test` e `pnpm test:e2e`
 (15, com o do telemóvel) passam.
+
+### #102/#103 — 2026-11-28 — Tipos de dano coerentes, limpeza dos itens, deploy, curandeiro, o que falta
+
+**Pedido:** o tipo de dano das armas tem de ser coerente; rever todos os
+itens dos jogadores e limpar/melhorar tendo em conta ajustes futuros; deploy
+para o `main`; o que falta para o jogo ficar equilibrado e "AAA", para jogar
+com amigos, divertido, profissões necessárias; curar nas cidades pagando.
+
+**Resultado:**
+
+- **Deploy:** o estado verificado do pedido #101 foi para o `main`
+  (fast-forward, sem migrações); o resto deste pedido vai a seguir.
+- **Tipo de dano numa só fonte:** cada arma tem `element` em
+  `weapons/<tipo>/weapon.ts`; os seus poderes herdam-no (`abilityElement`);
+  a tabela `ABILITY_ELEMENTS` fica só para skills e inimigos. Corrigido o
+  chakram (dano mágico marcado como corte → **gelo**, "anéis de runas de
+  gelo"); cada elemento mágico tem uma arma. A ficha da arma mostra
+  "Physical · Slash". Famílias ajustadas para o gelo ter uma fraqueza:
+  Brood fraco a fogo/gelo; Void resiste impacto.
+- **Itens revistos:**
+  - Armaduras por **tabela de classe × slot** (A162): corrigidas
+    incoerências (botas leves com mais armadura do que o capuz; peças leves
+    de cabeça/pés sem resistência mágica).
+  - **Descrições só com sabor**: tiravam-se números/regras que já estavam
+    errados (ex.: a lança "atinge as duas colunas", a maça "enfraquece");
+    a ficha mostra a parte mecânica a partir dos dados.
+  - O afinador ajustava o **Volley** do arco, que não está em nenhum item —
+    passa a ajustar o **Marking Shot** (o que o arco dá). O Shadowstep também
+    não está em nenhuma arma (corrigido o registo do pedido #97).
+  - Poderes antigos sem item (Rend, Puncture, Shadowstep, Volley, Arcane Bolt,
+    Mend) ficam para não partir personagens/corridas guardadas.
+  - Teste novo `item-coherence.test.ts`: tipo de dano = o da arma, físico ↔
+    corte/perfuração/impacto e magia ↔ os outros, armaduras pela tabela,
+    descrições sem números/regras.
+- **Curandeiro (A163):** em cada capital, barra "Healer" na página da cidade:
+  cura toda a vida por ouro (mais caro do que poções). Rota
+  `POST /characters/:id/city/healer/heal`, `CityDto.healer`.
+- **O que falta:** `docs/GAME_GAPS.md` (equilíbrio, profissões necessárias,
+  jogar com amigos, longo prazo, apresentação).

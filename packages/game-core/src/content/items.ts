@@ -65,6 +65,47 @@ export const ARMOR_CLASS_NAMES: Record<ArmorClass, string> = {
 };
 
 const item = (i: ItemDef) => i;
+
+/**
+ * Request #102: armor numbers by weight class and slot, in one place, so a
+ * class can be tuned without touching every item. Light = little armor, good
+ * magic resist; Heavy = lots of armor, needs Endurance, costs Agility on the
+ * body. A piece that resists a damage type (request #100) gives up
+ * `resistTradeOff` armor for it. PROVISIONAL (A161/A162).
+ */
+export const ARMOR_STATS: Record<
+  ArmorClass,
+  Record<'body' | 'head' | 'feet', { armor: number; magicResist: number }>
+> & { resistTradeOff: number } = {
+  light: {
+    body: { armor: 3, magicResist: 6 },
+    head: { armor: 2, magicResist: 2 },
+    feet: { armor: 2, magicResist: 2 },
+  },
+  medium: {
+    body: { armor: 6, magicResist: 2 },
+    head: { armor: 4, magicResist: 1 },
+    feet: { armor: 4, magicResist: 1 },
+  },
+  heavy: {
+    body: { armor: 11, magicResist: 1 },
+    head: { armor: 7, magicResist: 0 },
+    feet: { armor: 7, magicResist: 0 },
+  },
+  resistTradeOff: 1,
+};
+/** Heavy armor's cost: Endurance to wear it (and Agility on the body). */
+const HEAVY_BODY = { bonuses: { agility: -1 }, requirements: { endurance: 7 } };
+const HEAVY_PIECE = { requirements: { endurance: 6 } };
+
+/** Armor and magic resist of a piece (minus the trade-off if it resists a damage type). */
+function armorOf(cls: ArmorClass, slot: 'body' | 'head' | 'feet', resists?: DamageElement) {
+  const b = ARMOR_STATS[cls][slot];
+  return {
+    armor: b.armor - (resists ? ARMOR_STATS.resistTradeOff : 0),
+    ...(b.magicResist ? { magicResist: b.magicResist } : {}),
+  };
+}
 const RING: EquipSlot[] = ['ring1', 'ring2'];
 const PENDANT: EquipSlot[] = ['pendant'];
 
@@ -73,7 +114,7 @@ export const ITEMS = {
   training_sword: item({
     id: 'training_sword',
     name: 'Training Sword',
-    description: 'Balanced blade. Scales with Might and Agility.',
+    description: 'A plain, honest blade for learning the trade.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'sword',
@@ -82,7 +123,7 @@ export const ITEMS = {
   woodcutter_axe: item({
     id: 'woodcutter_axe',
     name: 'Woodcutter Axe',
-    description: 'Heavy hits. Scales with Might and Endurance. One hand.',
+    description: 'Made for logs, good enough for husks.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'axe',
@@ -91,7 +132,7 @@ export const ITEMS = {
   rusty_dagger: item({
     id: 'rusty_dagger',
     name: 'Rusty Dagger',
-    description: 'Fast and nasty. Scales with Agility. Can be held in either hand.',
+    description: 'Rusty, short and quick. Fits either hand.',
     kind: 'weapon',
     slots: ['mainHand', 'offHand'],
     weaponType: 'dagger',
@@ -100,7 +141,7 @@ export const ITEMS = {
   hunting_bow: item({
     id: 'hunting_bow',
     name: 'Hunting Bow',
-    description: 'Strikes any position. Scales with Precision and Agility. Needs both hands.',
+    description: "A hunter's bow of yew and gut.",
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -110,7 +151,7 @@ export const ITEMS = {
   apprentice_staff: item({
     id: 'apprentice_staff',
     name: 'Apprentice Staff',
-    description: 'Fire magic. Scales with Intellect and Will. Needs both hands.',
+    description: "An apprentice's staff that still smells of smoke.",
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -120,8 +161,7 @@ export const ITEMS = {
   ash_spear: item({
     id: 'ash_spear',
     name: 'Ash Spear',
-    description:
-      'Long reach: strikes the two nearest columns. Scales with Might and Precision. Needs both hands.',
+    description: 'A long ash shaft with an iron head and a hook.',
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -131,7 +171,7 @@ export const ITEMS = {
   iron_mace: item({
     id: 'iron_mace',
     name: 'Iron Mace',
-    description: 'Blunt and steady; weakens. Scales with Endurance. One hand.',
+    description: 'A flanged iron head on a stout handle.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'mace',
@@ -140,7 +180,7 @@ export const ITEMS = {
   birch_wand: item({
     id: 'birch_wand',
     name: 'Birch Wand',
-    description: 'Precise bolts at any enemy. Scales with Intellect. One hand.',
+    description: 'A pale birch wand that crackles in the hand.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'wand',
@@ -149,7 +189,7 @@ export const ITEMS = {
   worn_tome: item({
     id: 'worn_tome',
     name: 'Worn Tome',
-    description: 'Curses and sparks. Scales with Intellect and Precision. One hand.',
+    description: 'A tome of curses with half its pages burned.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'tome',
@@ -161,7 +201,7 @@ export const ITEMS = {
   iron_greatsword: item({
     id: 'iron_greatsword',
     name: 'Iron Greatsword',
-    description: 'Rune-etched blade: wide swings. Might and Intellect. Two hands.',
+    description: 'A rune-etched blade as long as a man.',
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -171,7 +211,7 @@ export const ITEMS = {
   bearded_greataxe: item({
     id: 'bearded_greataxe',
     name: 'Bearded Greataxe',
-    description: 'Enormous blows and bleeding wounds. Might. Two hands.',
+    description: 'A bearded axe-head on a two-hand haft.',
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -181,7 +221,7 @@ export const ITEMS = {
   hand_axe: item({
     id: 'hand_axe',
     name: 'Hand Axe',
-    description: 'Quick hacks; can be thrown. Agility and Endurance. One hand, either hand.',
+    description: 'A light axe for hacking or throwing. Fits either hand.',
     kind: 'weapon',
     slots: ['mainHand', 'offHand'],
     weaponType: 'handaxe',
@@ -190,7 +230,7 @@ export const ITEMS = {
   war_hammer: item({
     id: 'war_hammer',
     name: 'War Hammer',
-    description: 'Crushing blows that can stun. Endurance and Will. One hand.',
+    description: 'A square iron head that rings on every blow.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'hammer',
@@ -199,7 +239,7 @@ export const ITEMS = {
   great_maul: item({
     id: 'great_maul',
     name: 'Great Maul',
-    description: 'Shakes and weakens the front line. Endurance and Intellect. Two hands.',
+    description: 'A block of iron on a pole. Slow, and it shakes the ground.',
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -209,7 +249,7 @@ export const ITEMS = {
   morning_star: item({
     id: 'morning_star',
     name: 'Morning Star',
-    description: 'Spiked blows that make enemies bleed. Might and Will. One hand.',
+    description: 'A spiked ball on a short handle.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'morningstar',
@@ -218,7 +258,7 @@ export const ITEMS = {
   knight_lance: item({
     id: 'knight_lance',
     name: "Knight's Lance",
-    description: 'Long reach and marking charges. Precision and Endurance. Two hands.',
+    description: "A long knight's lance, made for the charge.",
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -228,7 +268,7 @@ export const ITEMS = {
   light_crossbow: item({
     id: 'light_crossbow',
     name: 'Light Crossbow',
-    description: 'Slow, heavy bolts that pierce Dodge. Precision. Two hands.',
+    description: 'A light crossbow that throws heavy bolts.',
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -239,7 +279,7 @@ export const ITEMS = {
   oak_scepter: item({
     id: 'oak_scepter',
     name: 'Oak Scepter',
-    description: 'Holy light that smites and heals. Will. One hand.',
+    description: 'An oak scepter warm with holy light.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'scepter',
@@ -248,7 +288,7 @@ export const ITEMS = {
   rune_chakram: item({
     id: 'rune_chakram',
     name: 'Rune Chakram',
-    description: 'A spinning ring that ricochets. Agility and Intellect. One hand.',
+    description: 'A steel ring etched with frost runes.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'chakram',
@@ -257,7 +297,7 @@ export const ITEMS = {
   reaper_scythe: item({
     id: 'reaper_scythe',
     name: 'Reaper Scythe',
-    description: 'Sweeps two enemies and drinks their life. Agility and Will. Two hands.',
+    description: "A reaper's scythe, hungry for life.",
     kind: 'weapon',
     slots: ['mainHand'],
     twoHanded: true,
@@ -267,7 +307,7 @@ export const ITEMS = {
   leather_sling: item({
     id: 'leather_sling',
     name: 'Leather Sling',
-    description: 'Cheap stones at anyone; can stun. Precision and Will. One hand.',
+    description: 'A leather sling and a pouch of stones.',
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'sling',
@@ -276,7 +316,7 @@ export const ITEMS = {
   wooden_shield: item({
     id: 'wooden_shield',
     name: 'Wooden Shield',
-    description: 'Dodge for yourself or a whole column. Scales with Might and Endurance.',
+    description: 'A round wooden shield bound with iron.',
     kind: 'offhand',
     slots: ['offHand'],
     weaponType: 'shield',
@@ -286,7 +326,7 @@ export const ITEMS = {
   bone_talisman: item({
     id: 'bone_talisman',
     name: 'Bone Talisman',
-    description: 'Small heals and wards. Scales with Will.',
+    description: 'A bone charm for small heals and wards.',
     kind: 'offhand',
     slots: ['offHand'],
     weaponType: 'talisman',
@@ -299,191 +339,172 @@ export const ITEMS = {
   cloth_robe: item({
     id: 'cloth_robe',
     name: 'Cloth Robe',
-    description: 'Light armor: little protection against blows, good against magic.',
+    description: 'A plain cloth robe: light, and kind to spellcasters.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'light',
-    armor: 3,
-    magicResist: 6,
+    ...armorOf('light', 'body'),
   }),
   plate_cuirass: item({
     id: 'plate_cuirass',
     name: 'Plate Cuirass',
-    description: 'Heavy armor: great protection, but it slows you down (Agility −1).',
+    description: 'Steel plates over the chest. Heavy.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'heavy',
-    armor: 11,
-    magicResist: 1,
-    bonuses: { agility: -1 },
-    requirements: { endurance: 7 },
+    ...armorOf('heavy', 'body'),
+    ...HEAVY_BODY,
   }),
   chain_coif: item({
     id: 'chain_coif',
     name: 'Chain Coif',
-    description: 'Medium armor for the head.',
+    description: 'A hood of riveted mail.',
     kind: 'armor',
     slots: ['head'],
     armorClass: 'medium',
-    armor: 5,
-    magicResist: 1,
+    ...armorOf('medium', 'head'),
   }),
   iron_helm: item({
     id: 'iron_helm',
     name: 'Iron Helm',
-    description: 'Heavy armor for the head.',
+    description: 'A full iron helm.',
     kind: 'armor',
     slots: ['head'],
     armorClass: 'heavy',
-    armor: 7,
-    requirements: { endurance: 6 },
+    ...armorOf('heavy', 'head'),
+    ...HEAVY_PIECE,
   }),
   chain_boots: item({
     id: 'chain_boots',
     name: 'Chain Boots',
-    description: 'Medium armor for the feet.',
+    description: 'Boots with mail over the shins.',
     kind: 'armor',
     slots: ['feet'],
     armorClass: 'medium',
-    armor: 5,
+    ...armorOf('medium', 'feet'),
   }),
   iron_greaves: item({
     id: 'iron_greaves',
     name: 'Iron Greaves',
-    description: 'Heavy armor for the feet.',
+    description: 'Iron greaves and sabatons.',
     kind: 'armor',
     slots: ['feet'],
     armorClass: 'heavy',
-    armor: 7,
-    requirements: { endurance: 6 },
+    ...armorOf('heavy', 'feet'),
+    ...HEAVY_PIECE,
   }),
   padded_tunic: item({
     id: 'padded_tunic',
     name: 'Padded Tunic',
-    description: 'Medium armor: quilted cloth, a fair all-rounder.',
+    description: 'Quilted cloth, a fair all-rounder.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'medium',
-    armor: 6,
-    magicResist: 2,
+    ...armorOf('medium', 'body'),
   }),
   // Request #100 (A161): body armor that resists one basic attack type, 3 per class;
   // Cloth Robe, Padded Tunic and Plate Cuirass are the ones without a resistance.
   silkweave_robe: item({
     id: 'silkweave_robe',
     name: 'Silkweave Robe',
-    description: 'Light armor of tightly woven silk: blades slide off it (resists Slash).',
+    description: 'Tightly woven silk: blades slide off it.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'light',
-    armor: 2,
-    magicResist: 6,
+    ...armorOf('light', 'body', 'slash'),
     resists: 'slash',
   }),
   layered_linen_robe: item({
     id: 'layered_linen_robe',
     name: 'Layered Linen Robe',
-    description: 'Light armor of many linen layers: arrows and stabs catch in it (resists Pierce).',
+    description: 'Many linen layers: points catch in them.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'light',
-    armor: 2,
-    magicResist: 6,
+    ...armorOf('light', 'body', 'pierce'),
     resists: 'pierce',
   }),
   quilted_robe: item({
     id: 'quilted_robe',
     name: 'Quilted Robe',
-    description: 'Light armor, thickly quilted: it softens blows (resists Impact).',
+    description: 'Thickly quilted: it softens blows.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'light',
-    armor: 2,
-    magicResist: 6,
+    ...armorOf('light', 'body', 'impact'),
     resists: 'impact',
   }),
   studded_jerkin: item({
     id: 'studded_jerkin',
     name: 'Studded Jerkin',
-    description: 'Medium armor, leather set with studs: it turns cuts (resists Slash).',
+    description: 'Leather set with studs: it turns cuts.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'medium',
-    armor: 5,
-    magicResist: 2,
+    ...armorOf('medium', 'body', 'slash'),
     resists: 'slash',
   }),
   brigandine: item({
     id: 'brigandine',
     name: 'Brigandine',
-    description: 'Medium armor, small plates under cloth: it stops points (resists Pierce).',
+    description: 'Small plates riveted under cloth: it stops points.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'medium',
-    armor: 5,
-    magicResist: 2,
+    ...armorOf('medium', 'body', 'pierce'),
     resists: 'pierce',
   }),
   gambeson: item({
     id: 'gambeson',
     name: 'Gambeson',
-    description: 'Medium armor, a heavy padded coat: it soaks up blows (resists Impact).',
+    description: 'A heavy padded coat: it soaks up blows.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'medium',
-    armor: 5,
-    magicResist: 2,
+    ...armorOf('medium', 'body', 'impact'),
     resists: 'impact',
   }),
   chain_hauberk: item({
     id: 'chain_hauberk',
     name: 'Chain Hauberk',
-    description:
-      'Heavy armor, a long coat of mail: blades cannot bite (resists Slash; Agility −1).',
+    description: 'A long coat of mail: blades cannot bite.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'heavy',
-    armor: 10,
-    magicResist: 1,
+    ...armorOf('heavy', 'body', 'slash'),
+    ...HEAVY_BODY,
     resists: 'slash',
-    bonuses: { agility: -1 },
-    requirements: { endurance: 7 },
   }),
   lamellar_cuirass: item({
     id: 'lamellar_cuirass',
     name: 'Lamellar Cuirass',
-    description: 'Heavy armor of laced plates: points glance off (resists Pierce; Agility −1).',
+    description: 'Laced plates: points glance off.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'heavy',
-    armor: 10,
-    magicResist: 1,
+    ...armorOf('heavy', 'body', 'pierce'),
+    ...HEAVY_BODY,
     resists: 'pierce',
-    bonuses: { agility: -1 },
-    requirements: { endurance: 7 },
   }),
   reinforced_plate: item({
     id: 'reinforced_plate',
     name: 'Reinforced Plate',
-    description:
-      'Heavy plate over thick padding: it takes the hammer (resists Impact; Agility −1).',
+    description: 'Plate over thick padding: it takes the hammer.',
     kind: 'armor',
     slots: ['body'],
     armorClass: 'heavy',
-    armor: 10,
-    magicResist: 1,
+    ...armorOf('heavy', 'body', 'impact'),
+    ...HEAVY_BODY,
     resists: 'impact',
-    bonuses: { agility: -1 },
-    requirements: { endurance: 7 },
   }),
   leather_cap: item({
     id: 'leather_cap',
     name: 'Leather Cap',
-    description: 'Light head protection.',
+    description: 'A boiled-leather cap.',
     kind: 'armor',
     slots: ['head'],
     armorClass: 'light',
-    armor: 3,
+    ...armorOf('light', 'head'),
   }),
   leather_boots: item({
     id: 'leather_boots',
@@ -492,7 +513,7 @@ export const ITEMS = {
     kind: 'armor',
     slots: ['feet'],
     armorClass: 'light',
-    armor: 4,
+    ...armorOf('light', 'feet'),
   }),
 
   // ---- request #50: belt and face slots ----

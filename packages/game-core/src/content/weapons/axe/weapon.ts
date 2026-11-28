@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'might',
   secondary: 'endurance',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Heavy physical attack',
   identity: 'High impact',
   baseDamage: { min: 23, max: 32 },

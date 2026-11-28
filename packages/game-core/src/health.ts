@@ -38,5 +38,18 @@ export function healthFullAt(lost: number, maxHp: number, now: Date = new Date()
   return new Date(now.getTime() + (lost / perHour) * HOUR_MS);
 }
 
+/**
+ * Request #102: the healer in every capital restores all HP for gold. Dearer
+ * per HP than an Alchemist's Healing Draught (40 % for 15 gold ≈ 0.38 gold
+ * per 1 %), so potions stay worth crafting. PROVISIONAL (A163).
+ */
+export const HEALER_RULES = { goldPerPct: 0.6, minGold: 2 } as const;
+
+/** Gold to heal `lost` HP of `maxHp` at a healer (0 when already full). */
+export function healerPrice(lost: number, maxHp: number): number {
+  if (lost < 1 || maxHp <= 0) return 0;
+  return Math.max(HEALER_RULES.minGold, Math.ceil((lost / maxHp) * 100 * HEALER_RULES.goldPerPct));
+}
+
 /** HP a potion or food restores (`heal` = percent of the maximum). */
 export const healAmount = (healPct: number, maxHp: number) => Math.round((healPct / 100) * maxHp);

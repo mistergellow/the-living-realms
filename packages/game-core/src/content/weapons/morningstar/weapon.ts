@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'might',
   secondary: 'will',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'impact',
   attackStyle: 'Spiked blows',
   identity: 'Every hit tears: Bleed',
-  baseDamage: { min: 12, max: 14 },
+  baseDamage: { min: 11, max: 13 },
   basicAttack: 'spiked_blow',
   basicAttackCost: 2,
   art: {

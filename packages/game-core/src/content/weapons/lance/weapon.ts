@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'precision',
   secondary: 'endurance',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'pierce',
   attackStyle: 'Long charging thrusts',
   identity: 'Reaches the two nearest enemies; charges and marks',
-  baseDamage: { min: 6, max: 8 },
+  baseDamage: { min: 7, max: 9 },
   basicAttack: 'lance_thrust',
   basicAttackCost: 2,
   art: {

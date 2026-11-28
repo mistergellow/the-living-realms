@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'agility',
   secondary: 'intellect',
   attackType: 'magic',
-  attackStyle: 'Spinning, rune-charged rings',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'ice',
+  attackStyle: 'Spinning, frost-rune rings',
   identity: 'Thrown at any enemy; ricochets through all of them',
-  baseDamage: { min: 5, max: 6 },
+  baseDamage: { min: 7, max: 8 },
   basicAttack: 'chakram_throw',
   basicAttackCost: 1,
   art: {

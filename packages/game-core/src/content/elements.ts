@@ -1,4 +1,6 @@
 import type { DamageElement, EnemyFamily, StatusId } from '@realms/shared';
+import { ITEMS } from './items.js';
+import { WEAPON_TYPES } from './weapons.js';
 
 /*
  * Request #99 — combat redesign C3 (pillar 2 of docs/COMBAT_REDESIGN.md):
@@ -28,78 +30,36 @@ export const ELEMENT_NAMES: Record<DamageElement, string> = {
   shadow: 'Shadow',
 };
 
-/** The damage type of every player ability that deals damage. */
+/**
+ * Damage types of skills (books) and of the odd ability no weapon carries.
+ * Weapon abilities are NOT listed: they take their weapon's `element`
+ * (weapons/<type>/weapon.ts), so a weapon's type is set in one place (request #102).
+ */
 export const ABILITY_ELEMENTS: Readonly<Record<string, DamageElement>> = {
-  // slash: swords, axes, scythes, chakrams
-  slash: 'slash',
-  cleave: 'slash',
-  rend: 'slash',
-  chop: 'slash',
-  sunder: 'slash',
-  great_swing: 'slash',
-  executioner: 'slash',
-  great_chop: 'slash',
-  rampage: 'slash',
-  hack: 'slash',
-  throw_axe: 'slash',
-  reap: 'slash',
-  soul_harvest: 'slash',
-  chakram_throw: 'slash',
-  ricochet: 'slash',
+  // skills
   whirlwind: 'slash',
   flurry: 'slash',
   venom_strike: 'slash',
-  // pierce: daggers, spears, lances, bows, crossbows
-  stab: 'pierce',
-  puncture: 'pierce',
-  backstab: 'pierce',
-  thrust: 'pierce',
-  skewer: 'pierce',
-  lance_thrust: 'pierce',
-  charge: 'pierce',
-  bolt_shot: 'pierce',
-  piercing_bolt: 'pierce',
-  aimed_shot: 'pierce',
-  volley: 'pierce',
-  marking_shot: 'pierce',
+  quick_jab: 'pierce',
   headshot: 'pierce',
   pinning_shot: 'pierce',
   shadow_strike: 'pierce',
-  quick_jab: 'pierce',
-  // impact: maces, hammers, morning stars, slings, fists
-  unarmed_strike: 'impact',
-  crush: 'impact',
-  stagger: 'impact',
-  hammer_blow: 'impact',
-  concuss: 'impact',
-  great_smash: 'impact',
-  earthshaker: 'impact',
-  spiked_blow: 'impact',
-  flail_spin: 'impact',
-  sling_stone: 'impact',
-  stunning_shot: 'impact',
   throw_rock: 'impact',
   rushing_charge: 'impact',
   ground_slam: 'impact',
-  // fire: staves
-  staff_strike: 'fire',
-  firebolt: 'fire',
   fireball: 'fire',
-  // ice
-  arcane_bolt: 'ice',
   frost_nova: 'ice',
-  // lightning: wands
-  wand_bolt: 'lightning',
-  focused_bolt: 'lightning',
   lightning_bolt: 'lightning',
   chain_lightning: 'lightning',
   thunder_strike: 'lightning',
-  // holy: scepters
-  smite: 'holy',
   holy_light: 'holy',
   judgement: 'holy',
-  // shadow: tomes
-  spark: 'shadow',
+  // no weapon carries these
+  unarmed_strike: 'impact',
+  arcane_bolt: 'ice',
+  rend: 'slash',
+  puncture: 'pierce',
+  volley: 'pierce',
   // Request #100: enemy attacks have damage types too, so heroes' armor can resist them.
   husk_claw: 'slash',
   hound_lunge: 'slash',
@@ -166,19 +126,35 @@ export const FAMILY_ELEMENTS: Record<EnemyFamily, ElementTraits> = {
     resist: ['slash', 'fire'],
     immune: ['bleed', 'poison'],
   },
-  // Mites and brood: fire and blades.
-  brood: { weak: ['fire', 'slash'], resist: ['impact'], immune: [] },
+  // Mites and brood: fire and frost (cold slows them).
+  brood: { weak: ['fire', 'ice'], resist: ['impact'], immune: [] },
   // Cultists and people: blades; they handle fire.
   humanoid: { weak: ['slash'], resist: ['fire'], immune: [] },
-  // The void: holy light and lightning; cold is its home.
+  // The void: holy light and lightning; blows sink into it.
   // (Not shadow: Hollow already resists it, and both tier-1 themes are full of
   // Hollow and Void — each damage type should be bad in only one of them.)
-  void: { weak: ['holy', 'lightning'], resist: ['ice'], immune: ['blind'] },
+  void: { weak: ['holy', 'lightning'], resist: ['impact'], immune: ['blind'] },
 };
 
 /** The damage type of an ability (null = none, e.g. enemies' and admin-made ones). */
+let weaponElements: Map<string, DamageElement> | null = null;
+/** Ability id → its weapon's damage type (basic attacks and item abilities). Built once, lazily. */
+function weaponAbilityElements(): Map<string, DamageElement> {
+  if (weaponElements) return weaponElements;
+  const m = new Map<string, DamageElement>();
+  const byType = WEAPON_TYPES as Record<string, { basicAttack: string; element?: DamageElement }>;
+  for (const w of Object.values(byType)) if (w.element) m.set(w.basicAttack, w.element);
+  for (const item of Object.values(ITEMS) as Array<{ weaponType?: string; abilities?: string[] }>) {
+    const el = item.weaponType ? byType[item.weaponType]?.element : undefined;
+    if (el) for (const id of item.abilities ?? []) if (!m.has(id)) m.set(id, el);
+  }
+  weaponElements = m;
+  return m;
+}
+
+/** The damage type of an ability: its weapon's, or the table's (skills, enemies); null = none. */
 export const abilityElement = (abilityId: string): DamageElement | null =>
-  ABILITY_ELEMENTS[abilityId] ?? null;
+  ABILITY_ELEMENTS[abilityId] ?? weaponAbilityElements().get(abilityId) ?? null;
 
 export function elementTraits(family: EnemyFamily | undefined): ElementTraits | null {
   return family ? FAMILY_ELEMENTS[family] : null;

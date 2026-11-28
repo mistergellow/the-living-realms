@@ -2,6 +2,7 @@ import { characters, items, worldEvents, type Character, type DbOrTx, type Item 
 import {
   compareItemsForSort,
   getItemDef,
+  healerPrice,
   INVENTORY_RULES,
   isStackable,
   mapHexAt,
@@ -35,6 +36,7 @@ const storageFull = (slots: number) =>
     ErrorCode.BAG_FULL,
     `Your storage is full (${slots} slots). More slots will be available later.`,
   );
+import { saveHpLost } from '../characters/health.js';
 import {
   assertNotInRift,
   baseAttributesOf,
@@ -352,9 +354,12 @@ export class CityService {
             : null,
         };
     }
+    const sheet = await this.sheets.buildSheet(db, c);
+    const lost = Math.max(0, sheet.health.max - sheet.health.hp);
     return {
       capital: this.capitalOf(c),
-      sheet: await this.sheets.buildSheet(db, c),
+      healer: { lost, price: healerPrice(lost, sheet.health.max) },
+      sheet,
       storage: all.filter((i) => i.inStorage).map((i) => toItemDto(i, base)),
       bag: { used: await bagUsed(db, c.id), slots: INVENTORY_RULES.bagSlots },
       storageSlots: c.storageSlots,
@@ -402,6 +407,22 @@ export class CityService {
       this.assertInCapital(c);
       const outcome = await fn(tx, c);
       return this.view(tx, accountId, characterId, outcome);
+    });
+  }
+
+  /** Request #102: the capital's healer restores all HP for gold. */
+  heal(accountId: string, characterId: string) {
+    return this.act(accountId, characterId, async (tx, c) => {
+      const sheet = await this.sheets.buildSheet(tx, c);
+      const lost = sheet.health.max - sheet.health.hp;
+      if (lost < 1) throw errors.validation('You are already at full health.');
+      const price = healerPrice(lost, sheet.health.max);
+      await this.spendGold(tx, c, price);
+      await saveHpLost(tx, c.id, 0, sheet.health.max);
+      return {
+        message: `The healer patches you up: +${lost} HP for ${price} gold.`,
+        upgrade: null,
+      };
     });
   }
 

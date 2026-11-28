@@ -72,6 +72,7 @@ export function CityPage() {
             </button>
           ))}
         </nav>
+        {c?.capital && <Healer city={c} busy={action.isPending} run={run} />}
         <FormError error={city.error ?? action.error} />
         {c?.message && (
           <p className="city-message" data-testid="city-message" data-result={c.upgrade?.result}>
@@ -84,6 +85,27 @@ export function CityPage() {
         {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
       </div>
     </div>
+  );
+}
+
+/** Request #102: the healer — all HP back for gold (dearer than a potion). */
+function Healer({ city, busy, run }: Props) {
+  const { hp, max } = city.sheet.health;
+  const { price, lost } = city.healer;
+  return (
+    <section className="panel city-healer" data-testid="healer">
+      <span>
+        <strong>Healer</strong> · {hp}/{max} HP
+        {lost >= 1 ? ` · heal ${lost} HP for ${price} gold` : ' · you are at full health'}
+      </span>
+      <button
+        className="btn btn-sm btn-primary"
+        disabled={busy || lost < 1 || city.sheet.gold < price}
+        onClick={() => run('healer/heal', {})}
+      >
+        Heal ({price} gold)
+      </button>
+    </section>
   );
 }
 

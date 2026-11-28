@@ -117,6 +117,7 @@ export function ItemTooltipBody({ item }: { item: ItemDto }) {
             <span>Damage type</span>
             <b className={`kw kw-${w.attackType === 'magic' ? 'magic' : 'physical'}`}>
               {DAMAGE_TYPE_NAMES[w.attackType]}
+              {w.element ? ` · ${ELEMENT_NAMES[w.element]}` : ''}
               {w.attackType === 'ranged' ? ' · ranged attack' : ''}
             </b>
           </div>

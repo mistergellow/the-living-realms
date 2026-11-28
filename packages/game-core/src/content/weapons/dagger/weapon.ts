@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'agility',
   secondary: null,
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'pierce',
   attackStyle: 'Fast physical attack',
   identity: 'Critical hits and precision',
   baseDamage: { min: 6, max: 8 },

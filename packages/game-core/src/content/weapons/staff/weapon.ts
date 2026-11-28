@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'intellect',
   secondary: 'will',
   attackType: 'magic',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'fire',
   attackStyle: 'Magical attack',
   identity: 'Magical power and elemental effects',
   baseDamage: { min: 10, max: 12 },

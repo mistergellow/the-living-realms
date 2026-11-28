@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'might',
   secondary: 'agility',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Balanced physical attack',
   identity: 'Versatile and reliable',
   baseDamage: { min: 13, max: 15 },

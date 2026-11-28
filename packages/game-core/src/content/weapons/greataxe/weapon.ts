@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'might',
   secondary: null,
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Brutal two-handed chops',
   identity: 'The biggest single hits; makes wounds bleed',
   baseDamage: { min: 26, max: 34 },

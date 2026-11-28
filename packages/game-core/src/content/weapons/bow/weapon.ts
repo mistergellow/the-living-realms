@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'precision',
   secondary: 'agility',
   attackType: 'ranged',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'pierce',
   attackStyle: 'Ranged physical attack',
   identity: 'Accuracy and exploiting weaknesses',
   baseDamage: { min: 8, max: 10 },

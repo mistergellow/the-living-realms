@@ -18,6 +18,8 @@ export default defineWeapon({
   primary: 'agility',
   secondary: 'will',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'slash',
   attackStyle: 'Long reaping sweeps',
   identity: 'Reaps the two nearest enemies; drinks their life',
   baseDamage: { min: 4, max: 6 },

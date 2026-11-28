@@ -18,9 +18,11 @@ export default defineWeapon({
   primary: 'endurance',
   secondary: 'intellect',
   attackType: 'physical',
+  // Request #102: the damage type of every ability of this weapon (one source).
+  element: 'impact',
   attackStyle: 'Earth-shaking blows',
   identity: 'Shakes and weakens the two nearest enemies',
-  baseDamage: { min: 15, max: 18 },
+  baseDamage: { min: 15, max: 19 },
   basicAttack: 'great_smash',
   basicAttackCost: 3,
   art: {
