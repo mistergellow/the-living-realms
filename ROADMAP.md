@@ -72,7 +72,7 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 A living RPG world, "like an isekai anime where you can do everything": long-term
 entertainment with plenty of grind and things to do — **buying land, building a
 house, guild life, quests, a story**, and **war over the hexes between cities**
-with its own mechanic. The proposal is `docs/WORLD_VISION.md` (to approve), then the
+with its own mechanic. The proposal is `docs/WORLD_VISION.md` (to approve); NPC craftsmen (never as good as a skilled player: they take materials, gold and real time) and travelling merchants are in `docs/NPC_TRADES.md` (request #105, D151), then the
 phases below absorb it (5 social/guild, 6 nations/war, 7 economy/land/houses,
 8 living world/quests/story).
 
