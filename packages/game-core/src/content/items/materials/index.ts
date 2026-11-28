@@ -23,6 +23,11 @@ import heavy_core from './heavy_core/item.js';
 import polearm_haft from './polearm_haft/item.js';
 import sinew_string from './sinew_string/item.js';
 import arcane_focus from './arcane_focus/item.js';
+import bone_dust from './bone_dust/item.js';
+import rift_crystal from './rift_crystal/item.js';
+import blood_ink from './blood_ink/item.js';
+import abyssal_pearl from './abyssal_pearl/item.js';
+import void_essence from './void_essence/item.js';
 
 export default {
   raw_fish,
@@ -49,4 +54,10 @@ export default {
   polearm_haft,
   sinew_string,
   arcane_focus,
+  // request #97: themed Rift materials (D140)
+  bone_dust,
+  rift_crystal,
+  blood_ink,
+  abyssal_pearl,
+  void_essence,
 };

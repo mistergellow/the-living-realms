@@ -1,4 +1,5 @@
-import { ATTRIBUTE_NAMES, testChance } from '@realms/game-core';
+import { ATTRIBUTE_NAMES, getCondition, testChance } from '@realms/game-core';
+import { EffectIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 import type { CombatAction, RunDto, TestRollView } from '@realms/shared';
 import { useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
@@ -186,14 +187,16 @@ function ExplorationScreen({
                 {m.conditions.length > 0 && (
                   <div className="conditions">
                     {m.conditions.map((c) => (
-                      <span
-                        key={c.id}
-                        className="condition"
-                        data-kind={c.kind}
-                        title={c.description}
-                      >
+                      // Request #97: an icon (buff/debuff frame) with a card, plus the name.
+                      <span key={c.id} className="condition" data-kind={c.kind}>
+                        <EffectIcon
+                          kind={conditionIcon(c.id, c.kind)}
+                          size="sm"
+                          polarity={c.kind === 'boon' ? 'buff' : 'debuff'}
+                          turns={c.rooms}
+                          title={`${c.name}: ${c.description}${c.rooms !== null ? ` · ${c.rooms} room${c.rooms > 1 ? 's' : ''} left` : ' · until you rest at a Campsite'}`}
+                        />
                         {c.name}
-                        {c.rooms !== null ? ` (${c.rooms})` : ''}
                       </span>
                     ))}
                   </div>
@@ -354,4 +357,12 @@ function ExplorationScreen({
       {run.status !== 'active' && <EndOverlay run={run} />}
     </div>
   );
+}
+
+/** Request #97: the icon of a lasting Rift condition (its combat effect). */
+function conditionIcon(id: string, kind: 'boon' | 'debuff'): EffectKind {
+  const fx = getCondition(id)?.combat;
+  if (fx?.status) return fx.status.status;
+  if (fx?.firstRoundBlock) return 'dodge';
+  return kind === 'boon' ? 'buff' : 'debuff';
 }

@@ -342,6 +342,14 @@ export class CityService {
                 have: have(q.quote.material.item),
               }
             : null,
+          essence: q.quote.essence
+            ? {
+                defId: q.quote.essence.item,
+                name: getItemDef(q.quote.essence.item)?.name ?? q.quote.essence.item,
+                qty: q.quote.essence.qty,
+                have: have(q.quote.essence.item),
+              }
+            : null,
         };
     }
     return {
@@ -525,6 +533,7 @@ export class CityService {
       if (!q.ok) throw errors.validation(q.reason);
       const { quote } = q;
       if (quote.material) await this.consume(tx, c, quote.material.item, quote.material.qty);
+      if (quote.essence) await this.consume(tx, c, quote.essence.item, quote.essence.qty);
       if (blessing) await this.consume(tx, c, 'blessing_scroll', 1);
       await this.spendGold(tx, c, quote.gold);
       const out = upgradeOutcome(

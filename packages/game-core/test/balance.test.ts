@@ -68,8 +68,12 @@ describe('ability budget (request #94, combat C1)', () => {
     const all = [...Object.values(ABILITIES), ...Object.values(SKILLS)] as AbilityDef[];
     const wrong: string[] = [];
     for (const a of all) {
-      for (const m of a.description.matchAll(/\+?(\d+) (Strength|Thorns)|(Bleed|Burn) (\d+)/g)) {
-        const status = (m[2] ?? m[3])!.toLowerCase();
+      for (const m of a.description.matchAll(
+        /\+?(\d+) (Strength|Thorns)|(Bleed|Burn|Poison|Riposte) (\d+)/g,
+      )) {
+        // Request #97: Riposte is the 'counter' status.
+        const named = (m[2] ?? m[3])!.toLowerCase();
+        const status = named === 'riposte' ? 'counter' : named;
         const value = Number(m[1] ?? m[4]);
         const ok = a.effects.some(
           (e) =>

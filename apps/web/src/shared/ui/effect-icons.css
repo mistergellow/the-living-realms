@@ -68,3 +68,70 @@
   color: #111;
   background: #e8e2d0;
 }
+
+/*
+ * Request #97: buffs and debuffs read apart at a glance — buffs are round with
+ * a warm gold/green rim and an up-arrow, debuffs are a rounded square with a
+ * blood-red rim and a down-arrow (shape + colour, so it works colour-blind).
+ */
+.fx-md {
+  width: 30px;
+  height: 30px;
+}
+:root .fx-icon[data-polarity='buff'] {
+  border: 2px solid #c9b45a;
+  box-shadow:
+    0 0 0 1px var(--ink, #000),
+    0 0 6px rgb(201 180 90 / 0.55),
+    0 1px 3px rgb(0 0 0 / 0.8);
+}
+:root .fx-icon[data-polarity='debuff'] {
+  border-radius: 7px;
+  border: 2px solid #b8323a;
+  box-shadow:
+    0 0 0 1px var(--ink, #000),
+    0 0 6px rgb(184 50 58 / 0.6),
+    0 1px 3px rgb(0 0 0 / 0.8);
+}
+.fx-icon[data-polarity]::after {
+  position: absolute;
+  left: -5px;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  font-size: 8px;
+  line-height: 12px;
+  font-weight: 900;
+  text-align: center;
+  color: #111;
+}
+.fx-icon[data-polarity='buff']::after {
+  content: '▲';
+  background: #8fd16a;
+}
+.fx-icon[data-polarity='debuff']::after {
+  content: '▼';
+  background: #ff6b6b;
+}
+.fx-hover:focus-visible {
+  outline: 2px solid var(--accent, #e0b85a);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.fx-hover:focus {
+  outline: none;
+}
+.fx-tip-kind {
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fx-tip[data-polarity='buff'] .fx-tip-kind {
+  color: #a9d98a;
+}
+.fx-tip[data-polarity='debuff'] .fx-tip-kind {
+  color: #ff8f8f;
+}

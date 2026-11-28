@@ -57,7 +57,13 @@ export type AbilityEffect =
   /** Calls an enemy into the first empty position of the actor's side (request #44). */
   | { kind: 'summon'; enemy: string }
   /** Removes harmful statuses (all of them, or only the ones listed) — request #47. */
-  | { kind: 'cleanse'; statuses?: StatusId[] };
+  | { kind: 'cleanse'; statuses?: StatusId[] }
+  /**
+   * Request #97 (C2): change position. `who` = the target (push / pull) or the
+   * user (advance / retreat); `by` > 0 moves towards the back, < 0 towards the
+   * front. The unit swaps places with whoever stands there. Bosses never move.
+   */
+  | { kind: 'move'; who: 'target' | 'self'; by: number };
 
 export interface AbilityDef {
   id: string;
@@ -69,6 +75,11 @@ export interface AbilityDef {
   targeting: AbilityTargeting;
   effects: AbilityEffect[];
   scaling: Partial<Attributes>;
+  /**
+   * Request #97 (C2): positions a hero may use it from (their rank in the
+   * party, front first). Absent = the default rule of `positionRule`.
+   */
+  from?: Column[];
 }
 
 // ---- request #71: compact enemy ability builders ----
@@ -225,7 +236,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 7, max: 9 }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 7, max: 8 }],
     scaling: SWORD,
   }),
   rend: ability({
@@ -258,10 +269,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'physical', min: 7, max: 8 },
-      { kind: 'status', status: 'weaken', turns: 2 },
-    ],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 7, max: 8 }, { kind: 'status', status: 'weaken', turns: 2 }],
     scaling: AXE,
   }),
 
@@ -294,19 +302,20 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 7, max: 8, bonusVs: { status: 'bleed', multiplier: 1.6 } }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 8, max: 9, bonusVs: { status: 'bleed', multiplier: 1.6 } }],
     scaling: DAGGER,
   }),
 
   shadowstep: ability({
     id: 'shadowstep',
     name: 'Shadowstep',
-    description: 'Slip out of reach: gain Dodge until the end of the round.',
+    description:
+      'Slip out of reach: fall back 1 position and gain Dodge until the end of the round.',
     source: 'weapon',
     focusCost: 1,
     manaCost: 0,
     targeting: { side: 'self', reach: 'any', area: 'single' },
-    effects: [{ kind: 'block', min: 4, max: 6 }],
+    effects: [{ kind: 'block', min: 4, max: 4 }, { kind: 'move', who: 'self', by: 1 }],
     scaling: DAGGER,
   }),
 
@@ -341,7 +350,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 10, max: 13, bonusVs: { status: 'mark', multiplier: 2 } }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 10, max: 12, bonusVs: { status: 'mark', multiplier: 2 } }],
     scaling: weaponScaling('greatsword'),
   }),
   great_chop: basicAttack('greataxe', {
@@ -358,7 +367,10 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 5, max: 7 }, { kind: 'status', status: 'bleed', turns: 3, value: 3 }],
+    effects: [
+      { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
+      { kind: 'status', status: 'bleed', turns: 3, value: 3 },
+    ],
     scaling: weaponScaling('greataxe'),
   }),
   hack: basicAttack('handaxe', {
@@ -375,7 +387,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 9, max: 10 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 11, max: 12 }],
     scaling: weaponScaling('handaxe'),
   }),
   hammer_blow: basicAttack('hammer', {
@@ -392,10 +404,7 @@ export const ABILITIES = {
     focusCost: 3,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
-      { kind: 'status', status: 'stun', turns: 1 },
-    ],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }, { kind: 'status', status: 'stun', turns: 1 }],
     scaling: weaponScaling('hammer'),
   }),
   great_smash: basicAttack('greathammer', {
@@ -412,7 +421,7 @@ export const ABILITIES = {
     focusCost: 3,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 5, max: 7 }, { kind: 'status', status: 'weaken', turns: 2 }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 6, max: 7 }, { kind: 'status', status: 'weaken', turns: 2 }],
     scaling: weaponScaling('greathammer'),
   }),
   spiked_blow: ability({
@@ -422,7 +431,7 @@ export const ABILITIES = {
       description: 'Basic morning star attack: the spikes make it bleed.',
       targeting: ENEMY_FIRST_COLUMN,
     }),
-    effects: [{ kind: 'damage', damageType: 'physical', min: 12, max: 14 }, { kind: 'status', status: 'bleed', turns: 2, value: 1 }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 13, max: 15 }, { kind: 'status', status: 'bleed', turns: 2, value: 1 }],
   }),
   flail_spin: ability({
     id: 'flail_spin',
@@ -432,7 +441,7 @@ export const ABILITIES = {
     focusCost: 3,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 8, max: 10 }, { kind: 'status', status: 'bleed', turns: 2, value: 2 }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 9, max: 11 }, { kind: 'status', status: 'bleed', turns: 2, value: 2 }],
     scaling: weaponScaling('morningstar'),
   }),
   lance_thrust: basicAttack('lance', {
@@ -444,14 +453,17 @@ export const ABILITIES = {
   charge: ability({
     id: 'charge',
     name: 'Charge',
-    description: 'A running thrust that marks the enemy (+25% damage taken).',
+    description:
+      'Advance 1 position and run the enemy through: it is Marked (next hit is a critical) and pushed 1 back.',
     source: 'weapon',
     focusCost: 2,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'first2', area: 'column' },
     effects: [
-      { kind: 'damage', damageType: 'physical', min: 3, max: 3 },
+      { kind: 'damage', damageType: 'physical', min: 1, max: 1 },
       { kind: 'status', status: 'mark', turns: 2 },
+      { kind: 'move', who: 'self', by: -1 },
+      { kind: 'move', who: 'target', by: 1 },
     ],
     scaling: weaponScaling('lance'),
   }),
@@ -469,7 +481,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 4, max: 4, bonusVsBlock: 2 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 7, max: 8, bonusVsBlock: 2 }],
     scaling: weaponScaling('crossbow'),
   }),
 
@@ -477,23 +489,24 @@ export const ABILITIES = {
   skewer: ability({
     id: 'skewer',
     name: 'Skewer',
-    description: 'Drives the spear through the two nearest enemies.',
+    description: 'Hooks an enemy behind the front line and drags it 1 position forward.',
     source: 'weapon',
     focusCost: 2,
     manaCost: 0,
-    targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }],
+    targeting: { side: 'enemy', reach: ['second', 'third', 'back'], area: 'column' },
+    from: ['front', 'second', 'third'],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 5, max: 6 }, { kind: 'move', who: 'target', by: -1 }],
     scaling: weaponScaling('spear'),
   }),
   stagger: ability({
     id: 'stagger',
     name: 'Stagger',
-    description: 'A heavy blow that leaves the enemy Weakened.',
+    description: 'A heavy blow that leaves the enemy Weakened and knocks it 1 position back.',
     source: 'weapon',
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 6, max: 8 }, { kind: 'status', status: 'weaken', turns: 2 }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 4 }, { kind: 'status', status: 'weaken', turns: 2 }, { kind: 'move', who: 'target', by: 1 }],
     scaling: weaponScaling('mace'),
   }),
   focused_bolt: ability({
@@ -504,7 +517,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 3,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'magic', min: 9, max: 12 }],
+    effects: [{ kind: 'damage', damageType: 'magic', min: 14, max: 18 }],
     scaling: weaponScaling('wand'),
   }),
   smite: basicAttack('scepter', {
@@ -521,7 +534,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 4,
     targeting: { side: 'ally', reach: 'any', area: 'all' },
-    effects: [{ kind: 'heal', min: 4, max: 5 }],
+    effects: [{ kind: 'heal', min: 5, max: 8 }],
     scaling: weaponScaling('scepter'),
   }),
   chakram_throw: basicAttack('chakram', {
@@ -538,7 +551,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 2,
     targeting: { side: 'enemy', reach: 'any', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'magic', min: 4, max: 6 }],
+    effects: [{ kind: 'damage', damageType: 'magic', min: 7, max: 8 }],
     scaling: weaponScaling('chakram'),
   }),
   reap: basicAttack('scythe', {
@@ -555,7 +568,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 6, max: 8, drain: true }],
+    effects: [{ kind: 'damage', damageType: 'physical', min: 6, max: 9, drain: true }],
     scaling: weaponScaling('scythe'),
   }),
   sling_stone: basicAttack('sling', {
@@ -572,7 +585,7 @@ export const ABILITIES = {
     focusCost: 3,
     manaCost: 0,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 3, max: 3 }, { kind: 'status', status: 'stun', turns: 1 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 7, max: 8 }, { kind: 'status', status: 'stun', turns: 1 }],
     scaling: weaponScaling('sling'),
   }),
 
@@ -615,7 +628,7 @@ export const ABILITIES = {
     focusCost: 2,
     manaCost: 0,
     targeting: { side: 'enemy', reach: 'any', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 2, max: 4 }],
+    effects: [{ kind: 'damage', damageType: 'ranged', min: 4, max: 7 }],
     scaling: BOW,
   }),
   marking_shot: ability({
@@ -659,7 +672,7 @@ export const ABILITIES = {
     focusCost: 1,
     manaCost: 3,
     targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'magic', min: 3, max: 5 }, { kind: 'status', status: 'burn', turns: 2, value: 5 }],
+    effects: [{ kind: 'damage', damageType: 'magic', min: 3, max: 5 }, { kind: 'status', status: 'burn', turns: 2, value: 4 }],
     scaling: STAFF,
   }),
   mend: ability({
@@ -684,13 +697,13 @@ export const ABILITIES = {
   hex: ability({
     id: 'hex',
     name: 'Hex',
-    description: 'Curses a target: marked and weakened.',
+    description: 'Curses a target: Vulnerable (takes +50% damage) and Weakened.',
     source: 'weapon',
     focusCost: 1,
     manaCost: 2,
     targeting: ENEMY_ANY_COLUMN,
     effects: [
-      { kind: 'status', status: 'mark', turns: 2 },
+      { kind: 'status', status: 'vulnerable', turns: 2 },
       { kind: 'status', status: 'weaken', turns: 2 },
     ],
     scaling: TOME,
@@ -729,7 +742,7 @@ export const ABILITIES = {
     focusCost: 1,
     manaCost: 3,
     targeting: ALLY_ANY,
-    effects: [{ kind: 'heal', min: 6, max: 7 }],
+    effects: [{ kind: 'heal', min: 5, max: 7 }],
     scaling: TALISMAN,
   }),
   ward: ability({
@@ -795,12 +808,15 @@ export const ABILITIES = {
   bulwark_bash: ability({
     id: 'bulwark_bash',
     name: 'Shield Bash',
-    description: 'A heavy shove at the nearest column.',
+    description: 'A heavy shove at the nearest foe: pushes it 1 position back.',
     source: 'enemy',
     focusCost: 1,
     manaCost: 0,
     targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 2, max: 3 }],
+    effects: [
+      { kind: 'damage', damageType: 'physical', min: 2, max: 3 },
+      { kind: 'move', who: 'target', by: 1 },
+    ],
     scaling: {},
   }),
   warden_slam: ability({
@@ -1147,10 +1163,15 @@ export const ABILITIES = {
     ],
     lurker_undertow: [
       'Undertow',
-      'Drags a back-line foe under: Chill and Bleed.',
+      'Drags a back-line foe 1 position forward: Chill and Bleed.',
       2,
       BACK,
-      [dmg('physical', 4, 6), st('chill', 2, 1), st('bleed', 2, 1)],
+      [
+        dmg('physical', 4, 6),
+        st('chill', 2, 1),
+        st('bleed', 2, 1),
+        { kind: 'move', who: 'target', by: -1 },
+      ],
     ],
     siren_song: [
       'Drowning Song',
@@ -1284,24 +1305,44 @@ export const STATUS_NAMES: Record<StatusId, string> = {
   blind: 'Blinded',
   impale: 'Impaled',
   taunt: 'Taunting',
+  poison: 'Poison',
+  vulnerable: 'Vulnerable',
+  frozen: 'Frozen',
+  shock: 'Shocked',
+  guard: 'Guarded',
+  counter: 'Riposte',
+  stun_immune: 'Steadfast',
 };
 
+/*
+ * Request #97 (C4, pillar 3 of docs/COMBAT_REDESIGN.md): every status does
+ * something of its own, not "damage per turn with another name".
+ */
 export const STATUS_DESCRIPTIONS: Record<StatusId, string> = {
-  bleed: 'Takes damage at the start of each round (ignores armor).',
-  burn: 'Takes damage at the start of each round (ignores resistance).',
-  mark: 'Takes more damage: 25%, or more from a higher-level skill.',
+  bleed:
+    'Takes that much damage at the start of each round, ignoring armor. Stacks. Doubles whenever it is moved.',
+  burn: 'Takes that much damage at the start of each round, ignoring resistance, and loses its Dodge. Spreads (half) to a neighbour.',
+  mark: 'The next hit it takes is a guaranteed critical hit; the hit uses up the Mark.',
   weaken: 'Deals less damage: 25%, or more from a higher-level skill.',
-  stun: 'Cannot act next round.',
+  stun: 'Cannot act next round. Afterwards it is Steadfast (cannot be stunned) for a round.',
   strength: 'Deals that much extra damage with every hit.',
   thorns: 'Attackers that hit it take that much damage.',
   intangible: 'Every hit deals at most 1 damage.',
   ritual: 'Gains that much Strength at the start of every round.',
   fuse: 'Explodes when the counter runs out, hurting every foe. Kill it first!',
   regen: 'Regains that much health at the start of every round.',
-  chill: 'Gets that much less Focus at the start of every round.',
+  chill: 'Gets that much less Focus every round. Stacks: at 3 it freezes solid.',
   blind: 'Its attacks have that % chance to miss.',
   impale: 'The next hit it takes deals that much extra damage.',
   taunt: 'Its foes must aim at it while it stands (spells that hit everyone still do).',
+  poison:
+    'Takes that much damage at the start of each round, ignoring armor. Stacks. Heals on it work only half as well.',
+  vulnerable: 'Takes 50% more damage (or that %).',
+  frozen: 'Frozen solid: cannot act next round. A physical hit shatters the ice for double damage.',
+  shock: 'The next hit it takes also jumps to a neighbour (half damage).',
+  guard: 'An ally stands guard: hits aimed at this unit hit the guard instead.',
+  counter: 'Strikes back for that much damage at every melee attacker.',
+  stun_immune: 'Just shook off a stun: cannot be stunned again this round.',
 };
 
 /** Statuses that hurt the one who has them: what a cleanse removes (request #47). */
@@ -1315,7 +1356,54 @@ export const HARMFUL_STATUSES: StatusId[] = [
   'chill',
   'blind',
   'impale',
+  // request #97 (C4)
+  'poison',
+  'vulnerable',
+  'frozen',
+  'shock',
 ];
+
+/** Request #97 (C2): "Pushes the target 1 back", "You advance 1"… */
+export function moveText(e: Extract<AbilityEffect, { kind: 'move' }>): string {
+  const n = Math.abs(e.by);
+  const steps = `${n} step${n > 1 ? 's' : ''}`;
+  if (e.who === 'self') return e.by < 0 ? `You advance ${steps}` : `You fall back ${steps}`;
+  return e.by < 0 ? `Pulls the target ${steps} forward` : `Pushes the target ${steps} back`;
+}
+
+/**
+ * Request #97 (C2, PROVISIONAL A152): where a hero can use an ability from
+ * (rank in the party: front, second, third, back — counted over the heroes
+ * still standing, so a solo hero is always in front).
+ * - Melee attacks that reach only the nearest enemy: from the front two ranks.
+ * - Melee with reach (spear, lance, scythe…): from the front three ranks.
+ * - Ranged and magic attacks: from anywhere, but WEAK from the front rank
+ *   (point blank: −POSITION_RULES.weakFrontPct % damage).
+ * - Support, self and status-only abilities: from anywhere.
+ */
+export const POSITION_RULES = { weakFrontPct: 35 } as const;
+
+export function positionRule(a: AbilityDef): { from: Column[]; weakFrom: Column[] } {
+  const all: Column[] = ['front', 'second', 'third', 'back'];
+  if (a.from) return { from: a.from, weakFrom: [] };
+  if (a.targeting.side !== 'enemy' || a.source === 'universal' || a.source === 'enemy')
+    return { from: all, weakFrom: [] };
+  const dmg = a.effects.find((e) => e.kind === 'damage');
+  if (!dmg || dmg.kind !== 'damage') return { from: all, weakFrom: [] };
+  if (dmg.damageType === 'physical') {
+    const r = a.targeting.reach;
+    if (r === 'first') return { from: ['front', 'second'], weakFrom: [] };
+    if (r === 'first2') return { from: ['front', 'second', 'third'], weakFrom: [] };
+    // Physical "any" reach (thrown axes, shadow strikes): anywhere.
+    return { from: all, weakFrom: [] };
+  }
+  return { from: all, weakFrom: ['front'] };
+}
+
+/** Request #97: whether a status helps or hurts the one who has it (icon frame colour). */
+export function statusPolarity(id: StatusId): 'buff' | 'debuff' {
+  return HARMFUL_STATUSES.includes(id) || id === 'fuse' ? 'debuff' : 'buff';
+}
 
 export function describeTargeting(t: AbilityTargeting): string {
   if (t.side === 'self') return 'Self';
@@ -1366,6 +1454,8 @@ export function describeEffects(a: AbilityDef): string[] {
             ? `Removes ${e.statuses.map((x) => STATUS_NAMES[x]).join(', ')}`
             : 'Removes harmful statuses',
         ];
+      case 'move':
+        return [moveText(e)];
     }
   });
 }

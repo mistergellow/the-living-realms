@@ -22,6 +22,8 @@ export interface CityDto {
       gold: number;
       chance: number;
       material: { defId: string; name: string; qty: number; have: number } | null;
+      /** Request #97: Void Essence for +8…+10. */
+      essence: { defId: string; name: string; qty: number; have: number } | null;
       /**
        * Request #54: the weapon now and after the upgrade, for the comparison
        * tooltip. `power` = bonus on the weapon's ability values (percent).

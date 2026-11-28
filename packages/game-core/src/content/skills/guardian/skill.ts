@@ -1,4 +1,4 @@
-import { defineSkill, ALL_ALLIES } from '../define.js';
+import { defineSkill, ALLY } from '../define.js';
 
 /*
  * Guardian (Endurance) — everything about this skill in one place (request #79).
@@ -7,11 +7,15 @@ import { defineSkill, ALL_ALLIES } from '../define.js';
 export default defineSkill({
   id: 'guardian',
   name: 'Guardian',
-  description: 'Shield the whole party: Dodge for every ally.',
+  description:
+    'Stand guard over an ally for 2 rounds: hits aimed at them hit you instead (request #97). They also gain Dodge.',
   focusCost: 3,
   manaCost: 0,
-  targeting: ALL_ALLIES,
-  effects: [{ kind: 'block', min: 6, max: 8 }],
+  targeting: ALLY,
+  effects: [
+    { kind: 'block', min: 11, max: 12 },
+    { kind: 'status', status: 'guard', turns: 2 },
+  ],
   scaling: {
     endurance: 1,
   },

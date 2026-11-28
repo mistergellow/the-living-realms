@@ -27,7 +27,9 @@ import { WORLD_BOSS_ID, worldBossEnemy } from '../content/world-boss.js';
 import {
   getRift,
   goldTierMultiplier,
+  monsterDropTable,
   RIFT_GOLD_RULES,
+  THEME_DROP_RULES,
   riftTierModifiers,
   type LootTable,
   type RiftDef,
@@ -53,7 +55,7 @@ import {
   unplanAction,
 } from '../combat/engine.js';
 import { Rng } from '../combat/rng.js';
-import { partyId, type CombatState, type PartyMemberInput } from '../combat/state.js';
+import { partyId, pushLog, type CombatState, type PartyMemberInput } from '../combat/state.js';
 import { attachSecret, childrenOf, findNode, generateRiftMap, type RiftMap } from './map.js';
 import { attributeTest, type BaseAttributes } from './tests.js';
 
@@ -116,7 +118,7 @@ export interface RunMember {
 export interface ItemGrant {
   characterId: string;
   itemDefId: string;
-  source: 'loot_room' | 'secret_room' | 'event';
+  source: 'loot_room' | 'secret_room' | 'event' | 'monster';
   /** Bonus effects rolled when found (request #50: by Rift tier). */
   affixes?: WeaponSpecial[];
 }
@@ -793,8 +795,58 @@ export function addThreat(s: RunState, n: number): void {
   s.threat = Math.max(0, Math.min(THREAT_RULES.max, (s.threat ?? 0) + n));
 }
 
+/**
+ * Request #97 (D140): every monster that falls may leave a material of the
+ * Rift's theme for each player still in the fight (normal 10 %, Elite 35 %,
+ * mini-boss/boss always). Kept, like everything found on the way, only if
+ * the party beats the Rift. Summoned units drop nothing.
+ */
+function rollMonsterDrops(s: RunState): void {
+  const c = s.combat;
+  if (!c || (s.mode && s.mode !== 'rift')) return;
+  const table = monsterDropTable(getRift(s.riftId)?.theme?.id);
+  if (!table.length) return;
+  const done = new Set(c.dropsRolled ?? []);
+  const fallen = c.combatants.filter(
+    (u) => u.side === 'enemies' && u.downed && !done.has(u.id) && !u.id.includes(':s'),
+  );
+  if (!fallen.length) return;
+  const rng = new Rng(s.rng);
+  const total = table.reduce((n, l) => n + l.weight, 0);
+  for (const u of fallen) {
+    done.add(u.id);
+    const { monsterChance } = THEME_DROP_RULES;
+    const chance = u.isBoss
+      ? monsterChance.boss
+      : u.elite
+        ? monsterChance.elite
+        : monsterChance.normal;
+    for (const m of activeMembers(s)) {
+      if (!rng.chance(chance * 100)) continue;
+      let r = rng.next() * total;
+      const item = (table.find((l) => (r -= l.weight) < 0) ?? table[0]!).item;
+      s.grants.push({
+        characterId: m.characterId,
+        itemDefId: item,
+        source: 'monster',
+        affixes: [],
+      });
+      pushLog(c, {
+        t: 'loot',
+        actorId: u.id,
+        characterId: m.characterId,
+        itemDefId: item,
+        itemName: getItemDef(item)?.name ?? item,
+      });
+    }
+  }
+  c.dropsRolled = [...done];
+  s.rng = rng.state;
+}
+
 function syncFromCombat(s: RunState): void {
   if (!s.combat) return;
+  rollMonsterDrops(s);
   for (const p of partyAfterCombat(s.combat)) {
     const m = member(s, p.characterId);
     if (!m) continue;

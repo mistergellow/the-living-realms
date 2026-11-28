@@ -61,7 +61,8 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 - ❓ Full Dungeon Threat design (ADR-035); Runemaster and runes content; bonus-effect balance (A67–A69); PvP rewards/ranking
 - [x] **Combat redesign C1 (requests #89/#94, `docs/COMBAT_REDESIGN.md`):** ability budget + automatic test, sim-tuned power per ability, difficulty by tier only (no party scaling, D139): solo tier 1 ≈ 53 % (all weapons 42–63 %), tier 2 ≈ 11 %, tier 3+ ≈ 0
 - [x] **Request #95:** enemies escalate when they repeat an attack (+20 % per repeat, shown on the intent); group loot rolls Need / Greed / Pass
-- 🔜 Combat redesign C2 positions & movement, C3 damage types & weaknesses, C4 statuses with own rules, C7 combat screen; monster identities, distinct weapon pairs and themed drops (D140) — awaiting the owner on `docs/MONSTERS_AND_WEAPONS.md`
+- [x] **Request #97:** C2 positions & movement (use-from ranks, ranged weak from the front, push / pull / advance / fall back; A152/A157); C4 statuses with their own rules (Bleed doubles on a move, Burn spreads, Poison, Chill → Frozen → shatter, Shock, Mark = guaranteed crit, Vulnerable, Steadfast, Guard, Riposte; A156); themed drops (D140: theme materials, monster drops, Void Essence for +8…+10; A153–A155); buffs/debuffs readable (gold ▲ / red ▼ frames, tap to read, spelled out on the unit card); rebalanced by simulation
+- 🔜 Combat redesign C3 damage types & weaknesses, C7 combat screen (and the combat/Rift scenery); monster identities and distinct weapon pairs — awaiting the owner on `docs/MONSTERS_AND_WEAPONS.md`
 - Enemy AI; combat log and replay from `game-core`
 - First playable test Rift to tune numbers
 

@@ -7,10 +7,11 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'brace',
   name: 'Brace',
-  description: 'Plant your feet: a lot of Dodge until your next turn.',
+  description:
+    'Plant your feet: a lot of Dodge, and Riposte 3 (strike back at melee attackers) for a round.',
   focusCost: 2,
   manaCost: 0,
   targeting: SELF,
-  effects: [{ kind: 'block', min: 10, max: 10 }],
+  effects: [{ kind: 'block', min: 8, max: 8 }, { kind: 'status', status: 'counter', turns: 1, value: 3 }],
   scaling: {},
 });

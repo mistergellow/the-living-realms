@@ -955,3 +955,28 @@ neck); pivots are exported as `RIG`.
 
 **Consequences.** Equipment-driven looks (D136) become "swap the pieces of a
 slot" in `CharacterAvatar`; cut-out sheets need consistent joints per kit.
+
+## ADR-055 — Positions, movement, rule-based statuses, themed drops; the animation clock never stops
+
+**Status:** accepted (request #97)
+
+**Decision.** Where a hero may use an ability from is derived from its data
+(`positionRule`: damage type and reach; an explicit `AbilityDef.from`
+overrides it) and checked against the hero's *rank* among the heroes still
+standing (`rankOf`), so a solo hero is always in front. Movement is one effect
+kind (`{ kind: 'move', who, by }`) resolved by swapping slots and logged as the
+existing `swap` entry, so the client animates it without new code. Status
+rules (stacking, Chill → Frozen, Steadfast, Guard, Burn spreading, Shock,
+Riposte) live in the engine's `addStatus` / `startRound` / damage pipeline,
+with their numbers in `COMBAT_RULES`; rules that kick in log a `note` entry
+(text over the unit and in the log). Themed drops are rolled in the run layer
+(`rollMonsterDrops` in `syncFromCombat`), once per fallen enemy
+(`CombatState.dropsRolled`), as grants kept only on victory.
+
+The combat scene runs every animation callback through `safely()`: PixiJS
+stops its ticker for good when a tick throws (that froze the battlefield
+mid-turn), so an error is reported once and the animation skipped.
+
+**Consequences.** New positional or status abilities are data; the balance
+budget (`balance.ts`) values movement and the new statuses, and the sim bot
+respects positions. Enemies are not yet restricted by position.

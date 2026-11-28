@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Crushing blows',
   identity: 'Can stun the enemy it hits',
-  baseDamage: { min: 16, max: 19 },
+  baseDamage: { min: 15, max: 18 },
   basicAttack: 'hammer_blow',
   basicAttackCost: 3,
   art: {

@@ -281,7 +281,7 @@ describe('exploration run', () => {
     s = ok(vote(s, 'a', fight));
     s = ok(vote(s, 'b', fight));
     const a = s.combat!.combatants.find((c) => c.id === 'p:a')!;
-    expect(a.statuses.some((x) => x.id === 'mark')).toBe(true);
+    expect(a.statuses.some((x) => x.id === 'vulnerable')).toBe(true);
     expect(a.block).toBe(6);
   });
 

@@ -1,4 +1,11 @@
-import { describeEffects, describeScaling, describeTargeting, getAbility } from '@realms/game-core';
+import {
+  describeEffects,
+  describeScaling,
+  describeTargeting,
+  getAbility,
+  POSITION_RULES,
+  positionRule,
+} from '@realms/game-core';
 import { Rich } from '../../shared/ui/Rich';
 import { AbilityEffects } from '../../shared/ui/EffectIcon';
 import { useEffect, useId, useRef } from 'react';
@@ -16,6 +23,11 @@ interface AbilityBarProps {
   /** The skill under the pointer / keyboard focus (null when it leaves). */
   onHover?: (abilityId: string | null) => void;
   onCancel: () => void;
+  /**
+   * Request #97 (C2): for each ability, whether it can be used from where the
+   * hero stands ('out' = no, 'weak' = yes but weaker). Absent = fine.
+   */
+  position?: Record<string, 'out' | 'weak'>;
 }
 
 /**
@@ -45,6 +57,7 @@ export function AbilityBar(props: AbilityBarProps) {
       const a = id ? getAbility(id) : undefined;
       if (!id || !a || p.disabled) return;
       if (a.focusCost > p.focus || a.manaCost > p.mana) return;
+      if (p.position?.[id] === 'out') return;
       e.preventDefault();
       p.onPick(id);
     };
@@ -65,6 +78,7 @@ export function AbilityBar(props: AbilityBarProps) {
             (getAbility(id)?.manaCost ?? 99) <= props.mana
           }
           selected={props.selected === id}
+          position={props.position?.[id]}
           disabled={props.disabled}
           onPick={() => props.onPick(id)}
           onHover={(on) => props.onHover?.(on ? id : null)}
@@ -80,10 +94,12 @@ function AbilitySlot(props: {
   hotkey: string | null;
   affordable: boolean;
   selected: boolean;
+  position?: 'out' | 'weak';
   disabled: boolean;
   onPick: () => void;
   onHover?: (on: boolean) => void;
 }) {
+  const rule = positionRule(getAbility(props.abilityId)!);
   const a = getAbility(props.abilityId)!;
   const tipId = useId();
   const cost = `${a.focusCost} Focus${a.manaCost ? ` + ${a.manaCost} Mana` : ''}`;
@@ -99,9 +115,10 @@ function AbilitySlot(props: {
         type="button"
         className={`ability-slot school-${abilitySchool(a.id)}`}
         aria-pressed={props.selected}
-        aria-label={`${a.name}, ${cost}`}
+        aria-label={`${a.name}, ${cost}${props.position === 'out' ? ', out of position' : props.position === 'weak' ? ', weak from here' : ''}`}
         aria-describedby={tipId}
-        disabled={!props.affordable || props.disabled}
+        data-position={props.position}
+        disabled={!props.affordable || props.disabled || props.position === 'out'}
         onClick={props.onPick}
       >
         <span className="slot-frame">
@@ -116,6 +133,11 @@ function AbilitySlot(props: {
             </span>
           )}
         </span>
+        {props.position && (
+          <span className="slot-position" aria-hidden>
+            {props.position === 'out' ? '⇄' : '−'}
+          </span>
+        )}
         <span className="slot-name">{a.name}</span>
         <span className="slot-fx">
           <AbilityEffects abilityId={a.id} />
@@ -128,6 +150,19 @@ function AbilitySlot(props: {
           {a.manaCost > 0 && <span className="tip-mana">{a.manaCost} Mana</span>}
           <span className="tip-target">{describeTargeting(a.targeting)}</span>
         </div>
+        {/* Request #97 (C2): where it can be used from. */}
+        {rule.from.length < 4 && (
+          <p className="tip-position" data-out={props.position === 'out'}>
+            Use from: {rule.from.join(', ')} position
+            {props.position === 'out' ? ' — move first (Swap Position).' : ''}
+          </p>
+        )}
+        {rule.weakFrom.length > 0 && (
+          <p className="tip-position" data-out={props.position === 'weak'}>
+            −{POSITION_RULES.weakFrontPct}% damage from the {rule.weakFrom.join(', ')} position
+            (point blank).
+          </p>
+        )}
         <AbilityEffects abilityId={a.id} />
         <ul className="tip-effects">
           {describeEffects(a).map((e) => (

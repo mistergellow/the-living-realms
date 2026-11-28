@@ -7,11 +7,11 @@ import { defineSkill, ALL_ENEMIES } from '../define.js';
 export default defineSkill({
   id: 'frost_nova',
   name: 'Frost Nova',
-  description: 'A wave of frost: hits every enemy and Weakens them.',
+  description: 'A wave of frost: hits every enemy and Chills them (3 Chill freezes).',
   focusCost: 3,
   manaCost: 5,
   targeting: ALL_ENEMIES,
-  effects: [{ kind: 'damage', damageType: 'magic', min: 7, max: 8 }, { kind: 'status', status: 'weaken', turns: 1, value: 25 }],
+  effects: [{ kind: 'damage', damageType: 'magic', min: 8, max: 9 }, { kind: 'status', status: 'chill', turns: 3, value: 1 }],
   scaling: {
     intellect: 1,
   },

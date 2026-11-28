@@ -1,4 +1,4 @@
-import { COMBAT_RULES, getAbility } from '@realms/game-core';
+import { COMBAT_RULES, getAbility, STATUS_NAMES, statusPolarity } from '@realms/game-core';
 import type { CombatantView, CombatLogEntry, CombatView, StatusId } from '@realms/shared';
 import {
   ColorMatrixFilter,
@@ -73,6 +73,14 @@ const STATUS_COLORS: Record<StatusId, number> = {
   blind: 0x9aa3b2,
   impale: 0xe0a36b,
   taunt: 0xe47a62,
+  // request #97 (C4)
+  poison: 0x9be15d,
+  vulnerable: 0xff9fb2,
+  frozen: 0xa6e3ff,
+  shock: 0xffe066,
+  guard: 0x8fb0f5,
+  counter: 0xf0c674,
+  stun_immune: 0xd6dbe4,
 };
 
 /** Request #76: from which upgrade weapons glow, and their colour by band. */
@@ -1075,9 +1083,16 @@ export class CombatScene implements PixiScene {
           this.float(u.x, fy, `+${e.amount} Dodge`, COLORS.block, 16);
           break;
         case 'status': {
-          const name = e.status[0]!.toUpperCase() + e.status.slice(1);
+          // Request #97: the real name, with ▲ (buff, gold) or ▼ (debuff, red).
+          const buff = statusPolarity(e.status) === 'buff';
           this.burst(c.x, c.y, STATUS_COLORS[e.status], 10, 0.8);
-          this.float(u.x, fy, name, COLORS.status, 15);
+          this.float(
+            u.x,
+            fy,
+            `${buff ? '▲' : '▼'} ${STATUS_NAMES[e.status]}`,
+            buff ? COLORS.status : '#ff8f8f',
+            16,
+          );
           break;
         }
         case 'tick':
@@ -1094,6 +1109,15 @@ export class CombatScene implements PixiScene {
           u.shownHp = Math.min(u.view.maxHp, u.shownHp + e.amount);
           this.rise(c.x, u.y, 0x7ee2a8, 16);
           this.float(u.x, fy, `+${e.amount}`, COLORS.heal, 22);
+          break;
+        case 'note':
+          // Request #97: a rule kicked in (shatter, spread, riposte, guard…).
+          this.float(u.x, fy - 10, e.text, COLORS.status, 14);
+          break;
+        case 'loot':
+          // Request #97 (D140): a themed material drops.
+          this.rise(c.x, u.y, 0xf0c06a, 10);
+          this.float(u.x, fy - 20, `+ ${e.item}`, '#f0c06a', 15);
           break;
         case 'explode':
           // Request #44: a Volatile Mite's fuse ran out.
@@ -1165,12 +1189,15 @@ export class CombatScene implements PixiScene {
     this.tween(
       this.stepMs * 1.1,
       (p) => {
+        // Request #97 (the freeze): the next action's banner may already have
+        // destroyed this one; touching a destroyed Text throws.
+        if (t.destroyed) return;
         t.alpha = p < 0.12 ? p / 0.12 : 1 - clamp01((p - 0.7) / 0.3);
         t.scale.set(reduced ? 1 : 0.9 + 0.1 * easeOut(clamp01(p / 0.2)));
       },
       () => {
         if (this.banner === t) this.banner = null;
-        t.destroy();
+        if (!t.destroyed) t.destroy();
       },
     );
   }
@@ -1389,6 +1416,21 @@ export class CombatScene implements PixiScene {
     this.timers.push({ at: this.now + Math.max(0, ms), fn });
   }
 
+  /** Runs one animation callback; an error is reported once and skipped. */
+  private safely(fn: () => void): boolean {
+    try {
+      fn();
+      return true;
+    } catch (e) {
+      if (!this.reportedError) {
+        this.reportedError = true;
+        console.error('Combat animation error (skipped):', e);
+      }
+      return false;
+    }
+  }
+  private reportedError = false;
+
   private readonly tick = (ticker: Ticker) => {
     if (this.destroyed) return;
     // Up to 100 ms per frame: slow devices still finish on time, a long pause does not skip ahead.
@@ -1404,21 +1446,24 @@ export class CombatScene implements PixiScene {
     } else this.hitStop = 0;
     this.now += dt;
 
+    // Request #97 (the freeze): an error inside one animation must never stop
+    // the clock — PixiJS stops its ticker for good when a tick throws, which
+    // froze the battlefield in the middle of the enemies' turn.
     for (let i = 0; i < this.timers.length;) {
       const tm = this.timers[i]!;
       if (tm.at <= this.now) {
         this.timers.splice(i, 1);
-        tm.fn();
+        this.safely(tm.fn);
       } else i++;
     }
     for (let i = 0; i < this.tweens.length;) {
       const tw = this.tweens[i]!;
       tw.t += dt;
       const p = clamp01(tw.t / tw.dur);
-      tw.fn(p);
-      if (p >= 1) {
+      const failed = !this.safely(() => tw.fn(p));
+      if (p >= 1 || failed) {
         this.tweens.splice(i, 1);
-        tw.done?.();
+        if (tw.done) this.safely(tw.done);
       } else i++;
     }
     for (let i = 0; i < this.particles.length;) {

@@ -7,13 +7,14 @@ import { defineSkill, NEAREST } from '../define.js';
 export default defineSkill({
   id: 'rushing_charge',
   name: 'Rushing Charge',
-  description: 'Charge into the nearest enemy and knock it senseless (Stun).',
+  description: 'Advance 1 position, charge into the nearest enemy and knock it senseless (Stun).',
   focusCost: 3,
   manaCost: 0,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 7, max: 8 },
+    { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
     { kind: 'status', status: 'stun', turns: 1 },
+    { kind: 'move', who: 'self', by: -1 },
   ],
   scaling: {
     might: 0.6,

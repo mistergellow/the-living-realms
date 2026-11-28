@@ -7,11 +7,12 @@ import { defineSkill, ANY_ENEMY } from '../define.js';
 export default defineSkill({
   id: 'lightning_bolt',
   name: 'Lightning Bolt',
-  description: 'A bolt of lightning at any enemy.',
+  description:
+    'A bolt of lightning at any enemy: it is Shocked (its next hit jumps to a neighbour).',
   focusCost: 2,
   manaCost: 4,
   targeting: ANY_ENEMY,
-  effects: [{ kind: 'damage', damageType: 'magic', min: 12, max: 17 }],
+  effects: [{ kind: 'damage', damageType: 'magic', min: 9, max: 13 }, { kind: 'status', status: 'shock', turns: 2 }],
   scaling: {
     intellect: 1,
   },

@@ -7,11 +7,11 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'berserk',
   name: 'Berserk',
-  description: 'Give in to rage: +4 Strength for 3 rounds.',
+  description: 'Give in to rage: +5 Strength for 3 rounds.',
   focusCost: 2,
   manaCost: 0,
   targeting: SELF,
-  effects: [{ kind: 'status', status: 'strength', turns: 3, value: 4 }],
+  effects: [{ kind: 'status', status: 'strength', turns: 3, value: 5 }],
   scaling: {},
   requirements: {
     might: 7,

@@ -7,11 +7,11 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'evasive_roll',
   name: 'Evasive Roll',
-  description: 'Roll out of harm’s way: a lot of Dodge for 1 Focus.',
+  description: 'Roll out of harm’s way: fall back 1 position, with a lot of Dodge, for 1 Focus.',
   focusCost: 1,
   manaCost: 0,
   targeting: SELF,
-  effects: [{ kind: 'block', min: 5, max: 6 }],
+  effects: [{ kind: 'block', min: 4, max: 4 }, { kind: 'move', who: 'self', by: 1 }],
   scaling: {},
   requirements: {
     agility: 6,

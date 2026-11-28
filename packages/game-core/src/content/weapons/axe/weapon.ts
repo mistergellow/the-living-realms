@@ -20,7 +20,7 @@ export default defineWeapon({
   attackType: 'physical',
   attackStyle: 'Heavy physical attack',
   identity: 'High impact',
-  baseDamage: { min: 16, max: 22 },
+  baseDamage: { min: 15, max: 21 },
   basicAttack: 'chop',
   basicAttackCost: 3,
   art: {

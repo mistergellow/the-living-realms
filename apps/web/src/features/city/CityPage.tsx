@@ -523,12 +523,15 @@ function Blacksmith({ city, busy, run }: Props) {
       <ul className="city-list">
         {weapons.map((w) => {
           const q = city.upgrades[w.id]!;
-          const missing = q.material && q.material.have < q.material.qty;
+          const missing =
+            (q.material && q.material.have < q.material.qty) ||
+            (q.essence && q.essence.have < q.essence.qty);
           return (
             <ItemRow key={w.id} item={w} tip={<UpgradeCompare item={w} quote={q} />}>
               <span className="muted small">
                 → +{q.toLevel} · {Math.round(q.chance * 100)}% · {q.gold} gold
                 {q.material && ` · ${q.material.qty} × ${q.material.name} (${q.material.have})`}
+                {q.essence && ` · ${q.essence.qty} × ${q.essence.name} (${q.essence.have})`}
               </span>
               <button
                 className="btn btn-sm btn-primary"

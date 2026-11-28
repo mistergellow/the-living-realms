@@ -172,7 +172,12 @@ export interface UpgradeQuote {
   gold: number;
   chance: number;
   material: { item: ItemDefId; qty: number } | null;
+  /** Request #97 (D140): the top upgrades (+8…+10) also need Void Essence from Heart Rifts. */
+  essence: { item: ItemDefId; qty: number } | null;
 }
+
+/** Request #97 (D140, PROVISIONAL A153): Void Essence per upgrade, by target level. */
+export const VOID_ESSENCE_STEPS: Readonly<Record<number, number>> = { 8: 1, 9: 2, 10: 3 };
 
 /** What the next upgrade of a weapon costs, or why it cannot be upgraded. */
 export function upgradeQuote(
@@ -194,6 +199,9 @@ export function upgradeQuote(
       chance: step.chance,
       material: step.materials
         ? { item: WEAPON_FAMILIES[family].material, qty: step.materials }
+        : null,
+      essence: VOID_ESSENCE_STEPS[toLevel]
+        ? { item: 'void_essence', qty: VOID_ESSENCE_STEPS[toLevel]! }
         : null,
     },
   };

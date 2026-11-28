@@ -70,17 +70,83 @@ export interface RiftDef {
 const rift = (r: RiftDef) => r;
 
 /** Blacksmith materials for +4…+10 (request #50), one per weapon family. */
+export const FAMILY_MATERIALS: ItemDefId[] = [
+  'blade_shard',
+  'axe_iron',
+  'heavy_core',
+  'polearm_haft',
+  'sinew_string',
+  'arcane_focus',
+];
 const familyMaterials = (weight: number): LootEntry[] =>
-  (
-    [
-      'blade_shard',
-      'axe_iron',
-      'heavy_core',
-      'polearm_haft',
-      'sinew_string',
-      'arcane_focus',
-    ] as ItemDefId[]
-  ).map((item) => ({ item, weight }));
+  FAMILY_MATERIALS.map((item) => ({ item, weight }));
+
+/**
+ * Request #97 (D140, PROVISIONAL A154): themed drops. A Rift's loot favours
+ * its theme's materials; other families' materials stay possible but rare
+ * (so a solo player can still find, say, Arcane Focus before tier 4).
+ * Every monster may drop a material of its theme when it dies.
+ */
+export const THEME_DROP_RULES = {
+  /** Loot/boss tables: weight × this for the theme's own family materials… */
+  ownFamilyWeight: 2,
+  /** …and × this for the other families. */
+  otherFamilyWeight: 0.25,
+  /** The theme's own material in the Loot room and boss tables (weight). */
+  specialWeight: 2,
+  /** Chance that a monster drops a material when it dies, by kind. */
+  monsterChance: { normal: 0.1, elite: 0.35, boss: 1 },
+  /** What a monster drops: the theme's own material (weight) vs one of its family ones (each). */
+  monsterSpecialWeight: 2,
+  monsterFamilyWeight: 1,
+} as const;
+
+function themeTable<T extends LootTable>(table: T, theme: RiftTheme): T {
+  const own = new Set(theme.materials.family);
+  const loot = table.loot.map((l) =>
+    FAMILY_MATERIALS.includes(l.item)
+      ? {
+          ...l,
+          weight:
+            l.weight *
+            (own.has(l.item)
+              ? THEME_DROP_RULES.ownFamilyWeight
+              : THEME_DROP_RULES.otherFamilyWeight),
+        }
+      : l,
+  );
+  if (table.loot.some((l) => FAMILY_MATERIALS.includes(l.item)))
+    loot.push({
+      item: theme.materials.special as ItemDefId,
+      weight: THEME_DROP_RULES.specialWeight,
+    });
+  return { ...table, loot };
+}
+
+/** The theme's loot tables (request #97). */
+function themedLoot(
+  base: RiftDef,
+  theme: RiftTheme,
+): Pick<RiftDef, 'rewards' | 'lootRoom' | 'secretRoom'> {
+  return {
+    rewards: themeTable(base.rewards, theme),
+    lootRoom: themeTable(base.lootRoom, theme),
+    secretRoom: themeTable(base.secretRoom, theme),
+  };
+}
+
+/** Request #97: what one monster of a theme may drop when it dies (weighted). */
+export function monsterDropTable(themeId: string | undefined): LootEntry[] {
+  const theme = getRiftTheme(themeId);
+  if (!theme) return [];
+  return [
+    { item: theme.materials.special as ItemDefId, weight: THEME_DROP_RULES.monsterSpecialWeight },
+    ...theme.materials.family.map((item) => ({
+      item: item as ItemDefId,
+      weight: THEME_DROP_RULES.monsterFamilyWeight,
+    })),
+  ];
+}
 
 /** Request #62: named items (rare) and the new Light/Medium/Heavy armor in the loot. */
 const namedLoot = (weight: number): LootEntry[] =>
@@ -447,6 +513,7 @@ function siteRift(id: string): RiftDef | undefined {
     tier,
     theme: { id: theme.id, name: theme.name, description: theme.description },
     encounters: { combat: theme.combat, elite: theme.elite, boss: theme.boss },
+    ...themedLoot(base, theme),
     site: { q: h.q, r: h.r },
     startingThreat: RIFT_TIER_RULES.threatPerTier * t,
     rewards: {
@@ -471,6 +538,7 @@ export function themedRift(theme: RiftTheme, tier = 1): RiftDef {
     tier,
     theme: { id: theme.id, name: theme.name, description: theme.description },
     encounters: { combat: theme.combat, elite: theme.elite, boss: theme.boss },
+    ...themedLoot(base, theme),
     startingThreat: RIFT_TIER_RULES.threatPerTier * t,
   };
 }

@@ -1,10 +1,11 @@
-import { StatusIcon } from '../../shared/ui/EffectIcon';
+import { StatusIcon, statusText } from '../../shared/ui/EffectIcon';
 import {
   CHAMPION_AFFIXES,
   describeEffects,
   describeTargeting,
   getAbility,
   getEnemy,
+  positionCheck,
   reservedBy,
   targetColumns,
   validTargets,
@@ -95,6 +96,19 @@ export function CombatScreen({
     !me.stunned &&
     !isReady;
   const ability = selected ? getAbility(selected) : undefined;
+  // Request #97 (C2): which skills cannot be used (or are weak) from where you stand.
+  const position = useMemo(() => {
+    const out: Record<string, 'out' | 'weak'> = {};
+    if (!me) return out;
+    for (const id of me.abilityIds) {
+      const a = getAbility(id);
+      if (!a) continue;
+      const p = positionCheck(state, me, a);
+      if (!p.ok) out[id] = 'out';
+      else if (p.weak) out[id] = 'weak';
+    }
+    return out;
+  }, [state, me]);
 
   const { targetIds, swapSlots } = useMemo(() => {
     const none = { targetIds: new Set<string>(), swapSlots: null as Set<number> | null };
@@ -397,6 +411,7 @@ export function CombatScreen({
           </div>
           {me && (
             <AbilityBar
+              position={position}
               abilityIds={me.abilityIds}
               levels={me.abilityLevels}
               focus={me.focus - reserved.focus}
@@ -477,11 +492,24 @@ function UnitCard({ unit }: { unit: CombatantView }) {
             .join(' ')}
         </span>
       )}
-      {(unit.statuses.length > 0 || unit.intents.length > 0) && (
+      {unit.statuses.length > 0 && (
+        // Request #97: every buff/debuff spelled out, not only as an icon.
+        <ul className="unit-card-statuses" data-testid="unit-statuses">
+          {unit.statuses.map((st) => {
+            const t = statusText(st.id, st.value, st.turns);
+            return (
+              <li key={st.id} data-polarity={t.polarity}>
+                <StatusIcon id={st.id} value={st.value} turns={st.turns} />
+                <span>
+                  <strong>{t.name}</strong> {t.description} <em>({t.left})</em>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {unit.intents.length > 0 && (
         <span className="fx-row">
-          {unit.statuses.map((st) => (
-            <StatusIcon key={st.id} id={st.id} value={st.value} turns={st.turns} />
-          ))}
           {unit.intents.map((it, i) => (
             <span key={i} title={`Will use ${getAbility(it.abilityId)?.name ?? ''}`}>
               <AbilityIcon abilityId={it.abilityId} className="intent-icon" />

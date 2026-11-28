@@ -113,18 +113,19 @@ export const CONDITIONS = {
   cursed: condition({
     id: 'cursed',
     name: 'Cursed',
-    description: 'Marked for the first 2 rounds of every fight (3 rooms).',
+    description: 'Vulnerable (+25% damage taken) for the first 2 rounds of every fight (3 rooms).',
     kind: 'debuff',
     rooms: 3,
-    combat: { status: { status: 'mark', turns: 2 } },
+    combat: { status: { status: 'vulnerable', turns: 2, value: 25 } },
   }),
   poisoned: condition({
     id: 'poisoned',
     name: 'Poisoned',
-    description: 'Bleeds 3 per round for the first 3 rounds of every fight (2 rooms).',
+    description:
+      'Poison 3 per round (heals work half as well) for the first 3 rounds of every fight (2 rooms).',
     kind: 'debuff',
     rooms: 2,
-    combat: { status: { status: 'bleed', turns: 3, value: 3 } },
+    combat: { status: { status: 'poison', turns: 3, value: 3 } },
   }),
   exhausted: condition({
     id: 'exhausted',

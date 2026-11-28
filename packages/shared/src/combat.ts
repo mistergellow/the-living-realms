@@ -52,6 +52,14 @@ export const STATUS_IDS = [
   'impale',
   // request #71: foes must attack this unit first
   'taunt',
+  // request #97 (C4): statuses with their own rules
+  'poison',
+  'vulnerable',
+  'frozen',
+  'shock',
+  'guard',
+  'counter',
+  'stun_immune',
 ] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 
@@ -136,6 +144,12 @@ export interface CombatantView {
   escalatedAt?: Record<string, number>;
   downed: boolean;
   isBoss: boolean;
+  /** Request #97: an Elite enemy (better drops). */
+  elite?: boolean;
+  /** Request #97 (C4 Guard): the ally who takes the hits meant for this unit. */
+  guardedBy?: string;
+  /** Request #97 (C2): the round in which this unit last changed position. */
+  movedRound?: number;
   /** Enemies only (request #67): family for "strong against" bonuses. */
   family?: EnemyFamily;
   /** Request #71: Champion affixes of this enemy (ids from CHAMPION_AFFIXES). */
@@ -176,7 +190,11 @@ export type CombatLogEntry =
   /** A unit's fuse ran out: it explodes, hurting the other side (request #44). */
   | { t: 'explode'; actorId: string }
   /** A boss or mini-boss enters a new phase (request #71). */
-  | { t: 'phase'; actorId: string; text: string };
+  | { t: 'phase'; actorId: string; text: string }
+  /** Request #97 (D140): a monster dropped a themed material for a player (kept on victory). */
+  | { t: 'loot'; actorId: string; characterId: string; itemDefId: string; itemName: string }
+  /** Request #97 (C2/C4): a rule kicked in ("The ice shatters!", "Bleed doubles!"). */
+  | { t: 'note'; targetId: string; text: string };
 
 /**
  * Round structure (combat spec, request #31): `planning` = players choose

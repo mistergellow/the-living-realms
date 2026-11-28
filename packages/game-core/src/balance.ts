@@ -32,6 +32,12 @@ export const BUDGET_RULES = {
     blind: 5,
     impale: 4,
     taunt: 5,
+    // request #97 (C4)
+    vulnerable: 6,
+    frozen: 11,
+    shock: 4,
+    guard: 6,
+    stun_immune: 0,
     intangible: 12,
     ritual: 6,
     fuse: 4,
@@ -40,7 +46,14 @@ export const BUDGET_RULES = {
     /** Thorns / regen: per point per turn. */
     thornsPerPoint: 0.6,
     regenPerPoint: 0.9,
+    /** Riposte: per point per turn (it answers every melee hit). */
+    counterPerPoint: 1.2,
+    /** Chill: per stack (less Focus, 3 stacks freeze). */
+    chillPerStack: 4,
   },
+  /** Request #97 (C2): moving a target (push/pull) and moving yourself. */
+  moveTarget: 4,
+  moveSelf: 2,
   /** Block and heal, per point. */
   blockPerPoint: 1.6,
   healPerPoint: 2,
@@ -80,7 +93,12 @@ function statusValue(e: Extract<AbilityEffect, { kind: 'status' }>): number {
   switch (e.status) {
     case 'bleed':
     case 'burn':
+    case 'poison':
       return v * e.turns * S.dotPerPoint;
+    case 'counter':
+      return v * e.turns * S.counterPerPoint;
+    case 'chill':
+      return Math.max(1, v) * S.chillPerStack;
     case 'strength':
       return v * e.turns * S.strengthPerPoint;
     case 'thorns':
@@ -124,6 +142,9 @@ export function abilityValue(a: AbilityDef): number {
         break;
       case 'summon':
         v += 10;
+        break;
+      case 'move':
+        v += e.who === 'self' ? BUDGET_RULES.moveSelf : BUDGET_RULES.moveTarget * n;
         break;
     }
   }

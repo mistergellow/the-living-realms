@@ -15,6 +15,11 @@ export interface RiftTheme {
   description: string;
   /** The lowest Rift tier this theme opens at. */
   minTier: number;
+  /**
+   * Request #97 (D140): what its monsters drop — blacksmith materials of the
+   * weapon families it favours and one material of its own (professions).
+   */
+  materials: { family: string[]; special: string };
   combat: RiftRoomDef[];
   elite: RiftRoomDef[];
   boss: RiftRoomDef;
@@ -40,6 +45,7 @@ export const RIFT_THEMES = {
     name: 'The Hollow Breach',
     description: 'Husks and hounds crawl out of a cracked seal. Crawlers go for your back line.',
     minTier: 1,
+    materials: { family: ['axe_iron', 'sinew_string'], special: 'bone_dust' },
     combat: [
       room('The Threshold', ['rift_bulwark', 0], ['rift_husk', 1], ['shard_spitter', 2]),
       room('Howling Gallery', ['hollow_hound', 0], ['rift_husk', 1], ['bone_archer', 2]),
@@ -70,6 +76,7 @@ export const RIFT_THEMES = {
     name: 'The Crystal Nest',
     description: 'A hive of living crystal. Sentinels reflect blades; crushers break guards.',
     minTier: 1,
+    materials: { family: ['heavy_core'], special: 'rift_crystal' },
     combat: [
       room('Shard Nest', ['geode_crusher', 0], ['shard_spitter', 1], ['shard_spitter', 2]),
       room('Mirror Hall', ['prism_sentinel', 0], ['prism_sentinel', 1], ['shard_spitter', 2]),
@@ -99,6 +106,7 @@ export const RIFT_THEMES = {
     name: 'The Crimson Cult',
     description: 'Cultists bleed for their saint. Assassins strike your back; priests heal theirs.',
     minTier: 2,
+    materials: { family: ['blade_shard'], special: 'blood_ink' },
     combat: [
       room('Zealot Shrine', ['cult_fanatic', 0], ['rift_zealot', 1], ['void_shaman', 2]),
       room('Penitent Row', ['flagellant', 0], ['flagellant', 1], ['blood_priest', 2]),
@@ -123,6 +131,7 @@ export const RIFT_THEMES = {
     name: 'The Drowned Depths',
     description: 'Cold water and colder hands. Their Chill steals your Focus; sirens weaken you.',
     minTier: 3,
+    materials: { family: ['polearm_haft'], special: 'abyssal_pearl' },
     combat: [
       room('Flooded Hall', ['drowned_thrall', 0], ['rift_leech', 1], ['drowned_siren', 2]),
       room('Undertow', ['drowned_thrall', 0], ['tide_lurker', 1], ['tide_lurker', 2]),
@@ -146,6 +155,7 @@ export const RIFT_THEMES = {
     description:
       'The core of the Rift. Knights punish Dodge, unmakers steal Focus, horrors mark you.',
     minTier: 4,
+    materials: { family: ['arcane_focus'], special: 'void_essence' },
     combat: [
       room('Event Horizon', ['rift_knight', 0], ['void_horror', 1], ['unmaker', 2]),
       room('Phase Hall', ['phase_stalker', 0], ['phase_stalker', 1], ['unmaker', 2]),

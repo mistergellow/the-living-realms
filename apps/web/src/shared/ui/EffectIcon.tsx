@@ -2,6 +2,8 @@ import {
   getAbility,
   STATUS_DESCRIPTIONS,
   STATUS_NAMES,
+  statusPolarity,
+  moveText,
   type AbilityDef,
   damageTypeLabel,
 } from '@realms/game-core';
@@ -132,6 +134,42 @@ const ICONS: Record<EffectKind, { color: string; path: string; label: string }> 
     label: 'Taunting',
     path: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Zm0 5v5m0 3v.5',
   },
+  // Request #97 (C4): the new statuses.
+  poison: {
+    color: '#9be15d',
+    label: 'Poison',
+    path: 'M9 3h6M10 3v5l-5 9a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 17l-5-9V3M8 14h8',
+  },
+  vulnerable: {
+    color: '#ff9fb2',
+    label: 'Vulnerable',
+    path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM12 6l-2 5 3 2-2 5',
+  },
+  frozen: {
+    color: '#a6e3ff',
+    label: 'Frozen',
+    path: 'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2',
+  },
+  shock: {
+    color: '#ffe066',
+    label: 'Shocked',
+    path: 'M13 2 4 14h7l-2 8 9-12h-7l2-8Z',
+  },
+  guard: {
+    color: '#8fb0f5',
+    label: 'Guarded',
+    path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM8 11l3 3 5-6',
+  },
+  counter: {
+    color: '#f0c674',
+    label: 'Riposte',
+    path: 'M4 20 14 10M14 10l1-6 5 5-6 1M20 20 10 10M4 4l4 4',
+  },
+  stun_immune: {
+    color: '#d6dbe4',
+    label: 'Steadfast',
+    path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM9 12h6',
+  },
   fuse: {
     color: '#ff5d5d',
     label: 'Fuse',
@@ -145,6 +183,7 @@ export function EffectIcon({
   turns,
   title,
   size = 'md',
+  polarity,
 }: {
   kind: EffectKind;
   /** Big number (amount, damage…), bottom-right. */
@@ -153,6 +192,8 @@ export function EffectIcon({
   turns?: number | null;
   title?: string;
   size?: 'sm' | 'md';
+  /** Request #97: helps (buff) or hurts (debuff) its holder — frame colour, shape and corner arrow. */
+  polarity?: 'buff' | 'debuff';
 }) {
   const icon = ICONS[kind];
   const label = title ?? icon.label;
@@ -161,11 +202,13 @@ export function EffectIcon({
   const head = cut > 0 ? label.slice(0, cut) : label;
   const body = cut > 0 ? label.slice(cut + 2) : null;
   return (
-    <span className="fx-hover">
+    // Request #97: focusable, so a tap (phones, tablets) opens the card too.
+    <span className="fx-hover" tabIndex={0}>
       <span
         className={`fx-icon fx-${size}`}
         style={{ ['--fx' as string]: icon.color }}
-        aria-label={label}
+        data-polarity={polarity}
+        aria-label={polarity ? `${label} (${polarity})` : label}
         role="img"
         data-effect={kind}
       >
@@ -179,7 +222,8 @@ export function EffectIcon({
           <i className="fx-turns">{turns}</i>
         )}
       </span>
-      <span className="fx-tip" role="tooltip">
+      <span className="fx-tip" role="tooltip" data-polarity={polarity}>
+        {polarity && <em className="fx-tip-kind">{polarity === 'buff' ? 'Buff' : 'Debuff'}</em>}
         <strong>
           <Rich text={head} />
         </strong>
@@ -201,9 +245,20 @@ export function StatusIcon({ id, value, turns }: { id: StatusId; value: number; 
       kind={id}
       value={value || null}
       turns={turns}
+      polarity={statusPolarity(id)}
       title={`${STATUS_NAMES[id]}${value ? ` ${value}` : ''}: ${STATUS_DESCRIPTIONS[id]}${lasting}`}
     />
   );
+}
+
+/** Request #97: a status in words — "Bleed 3", what it does, rounds left. */
+export function statusText(id: StatusId, value: number, turns: number) {
+  return {
+    name: `${STATUS_NAMES[id]}${value ? ` ${value}` : ''}`,
+    description: STATUS_DESCRIPTIONS[id],
+    left: turns >= 99 ? 'until the fight ends' : `${turns} round${turns > 1 ? 's' : ''} left`,
+    polarity: statusPolarity(id),
+  };
 }
 
 /** Icons for everything an ability does (damage, Dodge, heal, statuses, summons). */
@@ -238,6 +293,7 @@ export function abilityEffectIcons(a: AbilityDef, power = 1) {
             key={key}
             kind={e.status}
             value={e.value ?? null}
+            polarity={statusPolarity(e.status)}
             turns={e.turns}
             title={`${STATUS_NAMES[e.status]}${e.value ? ` ${e.value}` : ''}${e.turns < 99 ? ` for ${e.turns} round${e.turns > 1 ? 's' : ''}` : ''}: ${STATUS_DESCRIPTIONS[e.status]}`}
           />,
@@ -248,6 +304,9 @@ export function abilityEffectIcons(a: AbilityDef, power = 1) {
         ];
       case 'swap':
         return [<EffectIcon key={key} kind="swap" />];
+      case 'move':
+        // Request #97 (C2): push / pull / advance / fall back.
+        return [<EffectIcon key={key} kind="swap" title={moveText(e)} />];
       case 'cleanse':
         return [
           <EffectIcon

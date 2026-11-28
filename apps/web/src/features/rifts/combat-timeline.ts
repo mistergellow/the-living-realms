@@ -20,7 +20,11 @@ export type FxEvent =
   | { t: 'heal'; targetId: string; amount: number }
   | { t: 'downed'; targetId: string }
   | { t: 'revived'; targetId: string; hp: number }
-  | { t: 'explode'; targetId: string };
+  | { t: 'explode'; targetId: string }
+  /** Request #97: a rule kicked in (text over the unit). */
+  | { t: 'note'; targetId: string; text: string }
+  /** Request #97: a monster dropped a material (shown over the monster). */
+  | { t: 'loot'; targetId: string; item: string };
 
 export interface FxStep {
   actorId: string | null;
@@ -134,6 +138,12 @@ export function buildTimeline(entries: ReadonlyArray<CombatLogEntry & { seq?: nu
         break;
       case 'explode':
         current().events.push({ t: 'explode', targetId: e.actorId });
+        break;
+      case 'note':
+        current().events.push({ t: 'note', targetId: e.targetId, text: e.text });
+        break;
+      case 'loot':
+        current().events.push({ t: 'loot', targetId: e.actorId, item: e.itemName });
         break;
       default:
         break; // round, turn, timeout, room: no animation

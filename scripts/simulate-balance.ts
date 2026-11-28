@@ -28,6 +28,8 @@ import {
   RIFT_THEMES,
   themedRift,
   type RiftDef,
+  positionCheck,
+  POSITION_RULES,
   reservedBy,
   targetColumns,
   testChance,
@@ -215,7 +217,8 @@ function score(
         v += (avg(e) * mark * synergy * finisher * focusBig) / (t.block > 0 ? 2 : 1);
       }
       if (e.kind === 'status' && !has(t, e.status) && t.hp >= t.maxHp * 0.35)
-        v += e.status === 'mark' || e.status === 'weaken' ? 3 : (e.value ?? 0) * e.turns * 0.7;
+        // Request #97: statuses with no number (Vulnerable, Shock, Guard…) count as a small edge.
+        v += e.status === 'mark' || e.status === 'weaken' || !e.value ? 3 : e.value * e.turns * 0.7;
       if (e.kind === 'heal' && t.hp < t.maxHp * 0.5) v += avg(e) * 3;
       if (e.kind === 'block' && canBlock && threatened)
         v += avg(e) * (t.hp < t.maxHp * 0.6 ? 1.6 : 0.9);
@@ -249,6 +252,10 @@ function planRound(run: RunState): RunState {
       for (const abilityId of me.abilityIds) {
         const a = getAbility(abilityId)!;
         if (a.id === 'swap_position' || a.focusCost > left || a.manaCost > mana) continue;
+        // Request #97 (C2): only what can be used from here; ranged is weak from the front.
+        const pos = positionCheck(c(), me, a);
+        if (!pos.ok) continue;
+        const posFactor = pos.weak ? 1 - POSITION_RULES.weakFrontPct / 100 : 1;
         const options: Array<{ targets: Combatant[]; column?: CombatColumn; targetId?: string }> =
           a.targeting.area === 'column'
             ? targetColumns(c(), me, a).map((x) => ({ targets: x.units, column: x.column }))
@@ -256,7 +263,7 @@ function planRound(run: RunState): RunState {
               ? [{ targets: validTargets(c(), me, a) }]
               : validTargets(c(), me, a).map((t) => ({ targets: [t], targetId: t.id }));
         for (const o of options) {
-          const value = score(a, o.targets, blocks < 2, threatened);
+          const value = score(a, o.targets, blocks < 2, threatened) * posFactor;
           if (value > 0 && (!best || value > best.value))
             best = {
               value,

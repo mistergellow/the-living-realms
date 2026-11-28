@@ -42,6 +42,17 @@ export const COMBAT_RULES = {
    * `maxRepeats` times (+20 % … +100 %).
    */
   enemyEscalation: { perRepeat: 0.2, maxRepeats: 5 },
+  /**
+   * Request #97 (C4) — PROVISIONAL (A156): statuses with their own rules.
+   * Chill stacks freeze at `freezeAtChill`; a physical hit on a Frozen unit
+   * does ×`shatterMultiplier`; Poison scales heals by `poisonHealFactor`;
+   * Vulnerable adds `vulnerablePct` %; Shock jumps with `shockJumpFactor`.
+   */
+  freezeAtChill: 3,
+  shatterMultiplier: 2,
+  poisonHealFactor: 0.5,
+  vulnerablePct: 50,
+  shockJumpFactor: 0.5,
   /** Safety net: most actions one unit can plan in a round. */
   maxActionsPerRound: 8,
   maxLog: 250,
@@ -52,6 +63,8 @@ export type Combatant = CombatantView;
 export interface CombatState extends Omit<CombatView, 'log'> {
   rng: number;
   logSeq: number;
+  /** Request #97: enemies whose death drop was already rolled. */
+  dropsRolled?: string[];
   /** Summoned units so far (request #44), for their ids. */
   summonSeq?: number;
   log: CombatView['log'];
@@ -212,6 +225,7 @@ export function enemyCombatant(
     intents: [],
     downed: false,
     isBoss: !!(def.isBoss || def.isMiniBoss),
+    ...(elite ? { elite: true } : {}),
     family: def.family,
     phase: 0,
     abilityIds: [...def.abilities],
