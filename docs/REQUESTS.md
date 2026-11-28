@@ -2172,3 +2172,16 @@ continuar mais tarde; commit para o `main` (Railway).
   profissões; cada monstro tem uma chance de drop ao morrer.
 - `HANDOFF.md` na raiz com o estado e os próximos passos.
 - Tudo para o `main` (Railway faz o deploy).
+
+### #97 — 2026-11-28 — Pergunta: o que falta para o combate ficar interessante
+
+**Pedido:** opinião sobre o que é preciso para o combate ficar mais
+interessante, ao estilo Pokémon / Slay the Spire / Darkest Dungeon.
+
+**Resultado:** só resposta na conversa, nada implementado. Recomendação:
+(1) aprovar `docs/MONSTERS_AND_WEAPONS.md` e fazer C2 (posições e
+movimento) → C4 (estados com regras) → C3 (tipos de dano); (2) desgaste ao
+longo da Rift (recursos que não voltam entre salas, estilo Darkest Dungeon);
+(3) bónus de Rift que mudam regras (estilo relíquias do Slay the Spire);
+(4) pré-visualização exata do resultado de cada poder; (5) combos entre
+heróis para o grupo não ganhar sem pensar. Tudo à espera da decisão do dono.
