@@ -790,3 +790,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Web `features/housing/` (`HousePage.tsx`, `IsoRoom.tsx` com `Piece`/`FurnitureIcon`, `api.ts`, `housing.css`); rotas em `router.tsx`; ícone da mobília em `ItemIcon.tsx` (`.furniture-icon` em `global.css`); ação `house` em `locations.ts` e `HomePage.tsx`
 - **Peça nova:** uma linha em `FURNITURE` (+ loja ou receita); **arte nova:** um `case` em `drawArt` (`IsoRoom.tsx`) e o tipo em `FurnitureArt`
 - Testes `game-core/test/housing.test.ts`, `apps/server/test/housing.test.ts`, e2e "a house"
+
+## Lugares da capital (pedido #130)
+
+- Estações: `CAPITAL_PLACES` em `packages/game-core/src/content/locations.ts` (cada lugar abre o primeiro serviço do grupo), ícones/rotas em `HomePage.tsx` (`ACTION_ICON`, `ACTION_TO`); Rumours dentro de People nas capitais (`HomePage.tsx`)
+- Página da cidade: `GROUPS` em `CityPage.tsx` (lugar → separadores), `.city-subtabs` em `city.css`. **Serviço novo na cidade:** acrescentar o separador a `TABS` e ao grupo certo em `GROUPS`

@@ -35,10 +35,24 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'board', label: 'Order board' },
 ];
 
+/**
+ * Request #130: the city services in a few places instead of a long row —
+ * each place has its own counters (sub-tabs) when it has more than one.
+ */
+const GROUPS: Array<{ id: string; label: string; tabs: Tab[] }> = [
+  { id: 'shops', label: 'Shops', tabs: ['shop', 'market'] },
+  { id: 'workshops', label: 'Workshops', tabs: ['blacksmith', 'artisans'] },
+  { id: 'square', label: 'Town square', tabs: ['contracts', 'board', 'mail'] },
+  { id: 'storage', label: 'Storage', tabs: ['storage'] },
+];
+const groupOf = (tab: Tab) => GROUPS.find((g) => g.tabs.includes(tab)) ?? GROUPS[0]!;
+
 /** City services in a capital (request #50): general store, storage, blacksmith. */
 export function CityPage() {
   const characterId = useActiveCharacter((s) => s.characterId);
-  const { tab = 'shop' } = useParams();
+  const params = useParams();
+  const tab = (TABS.some((t) => t.id === params.tab) ? params.tab : 'shop') as Tab;
+  const group = groupOf(tab);
   const navigate = useNavigate();
   const city = useCity(characterId);
   const action = useCityAction(characterId);
@@ -66,20 +80,35 @@ export function CityPage() {
             <Link to="/world">world map</Link>.
           </p>
         )}
-        <nav className="adm-tabs" role="tablist">
-          {TABS.map((t) => (
+        <nav className="adm-tabs city-groups" role="tablist" aria-label="Places">
+          {GROUPS.map((g) => (
             <button
-              key={t.id}
+              key={g.id}
               role="tab"
-              aria-selected={tab === t.id}
-              className={`btn btn-sm${tab === t.id ? ' btn-primary' : ' btn-ghost'}`}
-              onClick={() => navigate(`/city/${t.id}`)}
+              aria-selected={group.id === g.id}
+              className={`btn btn-sm${group.id === g.id ? ' btn-primary' : ' btn-ghost'}`}
+              onClick={() => navigate(`/city/${g.tabs[0]}`)}
             >
-              {t.label}
+              {g.label}
             </button>
           ))}
         </nav>
-        {c?.capital && <Healer city={c} busy={action.isPending} run={run} />}
+        {group.tabs.length > 1 && (
+          <nav className="city-subtabs" role="tablist" aria-label={group.label}>
+            {group.tabs.map((id) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => navigate(`/city/${id}`)}
+              >
+                {TABS.find((t) => t.id === id)!.label}
+              </button>
+            ))}
+          </nav>
+        )}
+        {/* Request #130: the healer only when you are hurt. */}
+        {c?.capital && c.healer.lost >= 1 && <Healer city={c} busy={action.isPending} run={run} />}
         <FormError error={city.error ?? action.error} />
         {c?.message && (
           <p className="city-message" data-testid="city-message" data-result={c.upgrade?.result}>

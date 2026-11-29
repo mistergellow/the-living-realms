@@ -35,7 +35,7 @@ import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
 
 const ACTION_ICON: Record<LocationActionId, IconName> = {
   npcs: 'friends',
-  shop: 'bag',
+  shop: 'coin',
   market: 'coin',
   rifts: 'portal',
   map: 'compass',
@@ -43,7 +43,7 @@ const ACTION_ICON: Record<LocationActionId, IconName> = {
   storage: 'lock',
   blacksmith: 'sword',
   artisans: 'scroll',
-  contracts: 'scroll',
+  contracts: 'banner',
   mail: 'scroll',
   board: 'scroll',
   house: 'home',
@@ -124,11 +124,13 @@ export function HomePage() {
         to: a.available ? (ACTION_TO[a.id] ?? null) : null,
         hint: a.description,
       }));
-    const rumours: Station[] = profs.data?.rumours.length
-      ? [{ key: 'rumours', kind: 'rumours', label: 'Rumours' }]
-      : [];
+    // Request #130: in a capital the rumours are told by the People.
+    const rumours: Station[] =
+      profs.data?.rumours.length && place.kind !== 'town'
+        ? [{ key: 'rumours', kind: 'rumours', label: 'Rumours' }]
+        : [];
     return [...gather, ...people, ...links, ...rumours];
-  }, [profs.data, place.actions, run.data]);
+  }, [profs.data, place.actions, place.kind, run.data]);
 
   // The first gathering station is open when you arrive; click again to close.
   // The choice belongs to this hex: travelling elsewhere starts afresh.
@@ -230,7 +232,14 @@ export function HomePage() {
               <GatherPanel p={open.profession} characterId={characterId} jobRunning={jobRunning} />
             )}
             {open.kind === 'rumours' && profs.data && <Rumours rumours={profs.data.rumours} />}
-            {open.kind === 'people' && <LocalsPanel characterId={characterId} at={placeKey} />}
+            {open.kind === 'people' && (
+              <>
+                <LocalsPanel characterId={characterId} at={placeKey} />
+                {place.kind === 'town' && !!profs.data?.rumours.length && (
+                  <Rumours rumours={profs.data.rumours} />
+                )}
+              </>
+            )}
           </section>
         )}
 

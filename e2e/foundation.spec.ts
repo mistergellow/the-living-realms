@@ -534,7 +534,8 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.getByRole('button', { name: 'Sort the bag' }).click();
   await expect(bag.getByTestId('bag-cell-12')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/12-storage.png' });
-  // Request #59: the store is a grid too.
+  // Request #59: the store is a grid too (request #130: under Shops).
+  await page.getByRole('tab', { name: 'Shops', exact: true }).click();
   await page.getByRole('tab', { name: 'General store' }).click();
   await expect(page.getByTestId('shop-grid')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/12b-shop.png' });
@@ -548,7 +549,8 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.screenshot({ path: 'test-results/screens/12c-market.png' });
   await page.getByRole('button', { name: 'Take back Fishing Rod' }).click();
   await expect(page.getByTestId('my-listings')).toHaveCount(0);
-  // Request #54: the blacksmith shows what an upgrade changes.
+  // Request #54: the blacksmith shows what an upgrade changes (request #130: under Workshops).
+  await page.getByRole('tab', { name: 'Workshops' }).click();
   await page.getByRole('tab', { name: 'Blacksmith' }).click();
   await page.getByTestId('blacksmith').locator('.city-row > .city-name > strong').first().hover();
   await expect(page.getByTestId('upgrade-compare')).toContainText('→ +1');

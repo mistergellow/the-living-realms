@@ -136,6 +136,28 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
   },
 };
 
+/** Request #130: the capital's places (ids of the first service each opens). */
+const CAPITAL_PLACES = {
+  shops: {
+    id: 'shop',
+    label: 'Shops',
+    description: 'The general store and the player market.',
+    available: true,
+  },
+  workshops: {
+    id: 'blacksmith',
+    label: 'Workshops',
+    description: 'The blacksmith (weapon upgrades) and the NPC craftsmen.',
+    available: true,
+  },
+  square: {
+    id: 'contracts',
+    label: 'Town square',
+    description: 'Daily contracts, the order board and the post office.',
+    available: true,
+  },
+} satisfies Record<string, LocationAction>;
+
 const TERRAIN_TEXT: Record<Terrain, string> = {
   plains: 'Open fields and farmland under a wide sky.',
   forest: 'Old trees, game trails and herbs in the undergrowth.',
@@ -170,15 +192,13 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
       terrain: 'city',
       region: region.name,
       description: `${TERRAIN_TEXT.city} ${region.name}.`,
+      // Request #130: a few places, each grouping several services (the
+      // city page shows the rest as sub-tabs).
       actions: [
-        ACTION.shop,
-        ACTION.market,
+        CAPITAL_PLACES.shops,
+        CAPITAL_PLACES.workshops,
+        CAPITAL_PLACES.square,
         ACTION.storage,
-        ACTION.blacksmith,
-        ACTION.artisans,
-        ACTION.contracts,
-        ACTION.mail,
-        ACTION.board,
         ACTION.house,
         ACTION.npcs,
         ...boss,

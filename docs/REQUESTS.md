@@ -2847,3 +2847,19 @@ decoração primeiro. **D156:** casas acabadas à venda e venda entre jogadores.
 Tabelas `houses`, `house_furniture` (migração 0029); módulo
 `apps/server/src/modules/housing/`; web `features/housing/` (`HousePage`,
 `IsoRoom`, rotas `/house` e `/house/:owner`).
+
+### #130 — 2026-11-29 — Arrumar a capital (menos botões)
+
+**Pedido:** está tudo muito confuso, muitos botões desnecessários em sítios
+desnecessários. Das limpezas propostas, o dono escolheu **agrupar a
+capital** (as outras — tirar "Travel" e o "tick", chat recolhido, filtros
+simples — ficaram de fora).
+
+**Resultado:** na capital, os 12 botões passaram a 7: **Shops** (loja e
+mercado de jogadores), **Workshops** (ferreiro e artesãos), **Town square**
+(contratos, quadro de encomendas, correio), **Storage**, **Houses**,
+**People** (agora também com os Rumours) e Travel, com ícones diferentes. A
+página da cidade tem os mesmos 4 lugares no topo e, por baixo, só os
+separadores desse lugar. O Healer só aparece quando estás ferido.
+`locations.ts` (`CAPITAL_PLACES`), `HomePage.tsx`, `CityPage.tsx`
+(`GROUPS`, `.city-subtabs`), e2e "city storage".
