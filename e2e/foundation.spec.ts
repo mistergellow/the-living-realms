@@ -153,6 +153,36 @@ test('players see each other in real time', async ({ browser }) => {
   await b.context().close();
 });
 
+test('face-to-face trade on the same hex (request #127)', async ({ browser }) => {
+  const a = await (await browser.newContext()).newPage();
+  const b = await (await browser.newContext()).newPage();
+  const nameA = randomName('Tora');
+  const nameB = randomName('Ulric');
+  await register(a, `e2e-ta-${unique()}@example.com`);
+  await createCharacter(a, nameA);
+  await register(b, `e2e-tb-${unique()}@example.com`);
+  await createCharacter(b, nameB);
+  await expect(a.getByTestId('hex-here')).toContainText(nameB);
+  await a.getByTestId(`trade-${nameB}`).click();
+  await expect(b.getByTestId('exchange-invite')).toContainText(nameA);
+  await b
+    .getByTestId('exchange-invite')
+    .getByRole('button', { name: 'Trade', exact: true })
+    .click();
+  await expect(a.getByTestId('exchange-window')).toBeVisible();
+  await expect(b.getByTestId('exchange-window')).toBeVisible();
+  // A gives the first item of the bag; both accept.
+  await a.getByTestId('exchange-window').locator('.xc-bag-grid .xc-item').first().click();
+  await expect(b.getByTestId('exchange-side').nth(1).locator('.xc-item')).toHaveCount(1);
+  await b.screenshot({ path: 'test-results/screens/trade-window.png' });
+  await a.getByTestId('exchange-ready').click();
+  await b.getByTestId('exchange-ready').click();
+  await expect(a.getByTestId('exchange-window')).toHaveCount(0);
+  await expect(b.getByTestId('exchange-window')).toHaveCount(0);
+  await a.context().close();
+  await b.context().close();
+});
+
 test('one active character per account: a second tab takes over', async ({ browser }) => {
   const context = await browser.newContext();
   const first = await context.newPage();

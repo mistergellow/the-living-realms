@@ -405,6 +405,8 @@ export interface RunRewardsDto {
     rarity?: ItemRarity;
     /** Sent to the city storage because the bag was full (request #50). */
     inStorage?: boolean;
+    /** Request #126: the item card (icon and tooltip). */
+    card?: ItemDto;
   }>;
   /** Gold earned (request #50): the Rift's reward plus what was found on the way. */
   gold?: number;
@@ -429,6 +431,8 @@ export interface LootRollDto {
     defId: string;
     name: string;
     rarity: ItemRarity;
+    /** Request #126: the item card (icon and tooltip). */
+    card?: ItemDto;
     /** Choices made so far, per character id. */
     choices: Record<string, LootChoiceDto>;
     /** After resolution: the roll (1–100) of everyone who chose Need or Greed. */

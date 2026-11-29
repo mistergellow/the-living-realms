@@ -63,15 +63,14 @@
 }
 .ac-does li {
   display: grid;
-  grid-template-columns: 1.6rem 1fr;
+  grid-template-columns: 2.1rem 1fr;
   align-items: start;
   gap: 0.45rem;
   color: var(--text, #efe3cc);
 }
-.ac-fx .effect-icon,
-.ac-fx > * {
-  transform: scale(0.9);
-  transform-origin: left top;
+.ac-fx {
+  display: grid;
+  justify-items: start;
 }
 .ac-who {
   display: inline-block;

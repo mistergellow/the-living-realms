@@ -280,6 +280,7 @@ export class RealtimeGateway {
       if (!c.presence || c.characterId === b.exceptCharacterId) continue;
       const pos = c.presence.player.position;
       if (b.onlyHex && (pos.q !== b.onlyHex.q || pos.r !== b.onlyHex.r)) continue;
+      if (b.onlyCharacterIds && !b.onlyCharacterIds.includes(c.characterId ?? '')) continue;
       c.send(b.message);
     }
   }

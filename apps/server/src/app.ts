@@ -36,6 +36,8 @@ import { worldRoutes } from './modules/world/world.routes.js';
 import { cityRoutes } from './modules/city/city.routes.js';
 import { CityService } from './modules/city/city.service.js';
 import { tradeRoutes } from './modules/trade/trade.routes.js';
+import { exchangeRoutes } from './modules/exchange/exchange.routes.js';
+import { ExchangeService } from './modules/exchange/exchange.service.js';
 import { TradeService } from './modules/trade/trade.service.js';
 import { worldBossRoutes } from './modules/worldboss/worldboss.routes.js';
 import { WorldBossService } from './modules/worldboss/worldboss.service.js';
@@ -110,6 +112,11 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
         lobbies: new LobbiesService(ctx, sheets, rifts, friends, worldBoss),
       });
       await api.register(cityRoutes, { prefix: '/characters', city: new CityService(ctx, sheets) });
+      // Request #127: face-to-face trades on the same hex.
+      await api.register(exchangeRoutes, {
+        prefix: '/characters',
+        exchange: new ExchangeService(ctx, sheets),
+      });
       // Request #124: mail and the order board.
       await api.register(tradeRoutes, {
         prefix: '/characters',

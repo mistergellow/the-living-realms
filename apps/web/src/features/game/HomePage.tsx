@@ -24,6 +24,8 @@ import { JobBanner } from '../professions/ProfessionsPage';
 import { useActiveRun } from '../rifts/api';
 import { useLobbyOverview } from '../rifts/lobby-api';
 import { useWorldBoss } from '../world/api';
+import { useExchangeAction } from '../exchange/api';
+import { FormError } from '../../shared/ui/FormError';
 import { useWorldStore } from '../world/world-store';
 import { LocationScene } from './LocationScene';
 import { LocalsPanel } from '../city/Locals';
@@ -351,6 +353,7 @@ function HexChat({ hex }: { hex: HexCoord }) {
   );
   const [text, setText] = useState('');
   const logRef = useRef<HTMLOListElement>(null);
+  const invite = useExchangeAction(selfId);
 
   useEffect(() => {
     const el = logRef.current;
@@ -372,10 +375,34 @@ function HexChat({ hex }: { hex: HexCoord }) {
       </div>
       <div className="hex-chat-here" data-testid="hex-here">
         <Icon name="friends" />
-        {here.length <= 1
-          ? 'Nobody else is here.'
-          : `${here.length} here: ${here.map((p) => p.name).join(', ')}`}
+        {here.length <= 1 ? (
+          'Nobody else is here.'
+        ) : (
+          // Request #127: trade face to face with anyone on your hex.
+          <span className="hex-here-list">
+            {here.length} here:
+            {here.map((p) => (
+              <span key={p.characterId} className="hex-here-who">
+                {p.name}
+                {p.characterId !== selfId && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    data-testid={`trade-${p.name}`}
+                    disabled={invite.isPending}
+                    onClick={() =>
+                      invite.mutate({ path: 'invite', body: { characterId: p.characterId } })
+                    }
+                  >
+                    Trade
+                  </button>
+                )}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
+      <FormError error={invite.error} />
       <ol className="hex-chat-log" ref={logRef} data-testid="hex-chat-log" aria-live="polite">
         {chat.length === 0 && <li className="muted">It is quiet. Say something.</li>}
         {chat.map((m) => (

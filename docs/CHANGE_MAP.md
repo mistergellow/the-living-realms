@@ -771,3 +771,14 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Mapa do mundo: quem aparece (pedido #125)
 
 - Só tu e os amigos: filtro em `WorldPage.tsx` (`useFriends` de `social/api.ts`) sobre a presença; tamanho e nome da ficha em `map-scene.ts` (`Token`); e2e `foundation.spec.ts` ("players see each other in real time")
+
+## Fim da Rift e loot em grupo (pedido #126)
+
+- `EndOverlay.tsx` (janela fixa, botões `.end-actions` sempre visíveis), `LootRoll.tsx`, `LootList.tsx` (`LootIcon`, `LootTooltip`, `itemKindText`), `combat.css`; cartão do item `card` em `RunRewardsDto.items` e `LootRollDto.items` (`packages/shared/src/combat.ts`) ← `dropCard`/`dropView`/`lootRollDto` (`rifts.service.ts`); `.game-tooltip` z-index acima da janela (`sheet.css`)
+
+## Trocas cara a cara (pedido #127)
+
+- Contrato `packages/shared/src/exchange.ts` (`EXCHANGE_RULES`, `ExchangeDto`, esquemas); mensagem WS `exchange.updated` (`protocol.ts`) com `onlyCharacterIds` (`server-kit/bus.ts`, `gateway.ts`); `world-state.ts` (`exchangeTick`)
+- BD `exchanges` (migração 0028; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); servidor `apps/server/src/modules/exchange/` (registado em `app.ts`)
+- Web `features/exchange/` (`api.ts`, `TradeWindow.tsx`, `exchange.css`), montado em `GameShell.tsx`; botão "Trade" no chat do hex (`HomePage.tsx`)
+- Testes `apps/server/test/exchange.test.ts`, e2e "face-to-face trade"

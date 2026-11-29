@@ -2775,3 +2775,34 @@ têm de ser mais pequenas.
 cima da ficha (já não tapa o nome da capital). `WorldPage.tsx` (`useFriends`),
 `map-scene.ts` (`Token`); e2e "players see each other in real time"
 atualizado.
+
+### #126–#127 — 2026-11-29 — Janela de loot clara (e sem ficar preso); trocas cara a cara
+
+**Pedidos:** (#126) a tabela do Need/Greed está uma confusão, não se percebe o
+que é cada item — tem de ser mais clara, com tooltips; ficou preso nessa
+janela. (#127) uma forma de trocar itens com pessoas no mesmo hex (estilo
+MMORPG).
+
+**Resultado:**
+
+- **#126:** a janela do fim da Rift cobre o ecrã todo (por cima da barra do
+  combate) e desliza inteira; os botões **Back to Rifts / Return home ficam
+  sempre visíveis no fundo** — era isso que prendia o jogador (a janela ficava
+  cortada por baixo da barra). Cada item tem o **ícone com a tooltip completa**
+  (o livro mostra o cartão do skill) e diz o que é ("Skill book: teaches
+  Brace", "Material for crafting and upgrades", "Gear · Head"). Uma linha
+  explica Need / Greed / Pass e quantos faltam; o tempo fica a vermelho nos
+  últimos 10 s; no fim, "You won it!" em destaque. Secção "You received" para
+  o que já recebeste. `EndOverlay.tsx`, `LootRoll.tsx`, `LootList.tsx`
+  (`LootIcon`, `itemKindText`), `combat.css`; `card` (ItemDto) nas recompensas
+  e nos itens do roll (`rifts.service.ts`, `combat.ts`).
+- **#127:** no chat do hex, **Trade** ao lado de cada pessoa no teu hex. O
+  outro recebe o pedido (Trade / Decline); abre-se a janela de troca para os
+  dois: "You give" ⇄ "X gives", até 8 itens do saco e ouro de cada lado.
+  **Qualquer mudança tira o "pronto" aos dois**; a troca faz-se quando ambos
+  carregam em Accept, numa só transação (tudo é verificado outra vez: mesmo
+  hex, itens no saco, ouro, espaço). Os itens mudam de dono tal como estão
+  (bónus, qualidade, selo do artesão). Avisos em tempo real (mensagem
+  `exchange.updated`). Tabela `exchanges` (migração 0028); módulo
+  `apps/server/src/modules/exchange/`; web `features/exchange/`
+  (`TradeWindow` em `GameShell.tsx`), botão em `HomePage.tsx`.

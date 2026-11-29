@@ -77,6 +77,8 @@ export type ServerMessage =
   | { type: 'player.moved'; data: { characterId: string; position: HexCoord } }
   | { type: 'world.tick'; data: { tick: number; at: string } }
   | { type: 'pong'; data: { t: number } }
+  /** Request #127: a face-to-face trade you are in changed (fetch it again). */
+  | { type: 'exchange.updated'; data: { exchangeId: string } }
   | { type: 'error'; data: { code: string; message: string } };
 
 export type ServerMessageType = ServerMessage['type'];

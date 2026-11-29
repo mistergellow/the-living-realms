@@ -1,0 +1,117 @@
+/* Request #127: the face-to-face trade window. */
+.xc-modal {
+  z-index: 1100;
+}
+.xc-card {
+  width: min(100%, 44rem);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.xc-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+.xc-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: center;
+}
+.xc-arrow {
+  font-size: 1.4rem;
+  color: var(--text-muted);
+}
+.xc-side {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.02);
+}
+.xc-side[data-ready='true'] {
+  border-color: #7fcf79;
+  box-shadow: 0 0 0.8rem rgb(127 207 121 / 0.25);
+}
+.xc-side header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.xc-ready {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.xc-side[data-ready='true'] .xc-ready {
+  color: #7fcf79;
+}
+.xc-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 2.6rem);
+  gap: 0.3rem;
+}
+.xc-slot {
+  position: relative;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+.xc-item {
+  position: relative;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.xc-item[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  opacity: 0.55;
+}
+.xc-gold {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  font-weight: 700;
+  color: #f3c56b;
+}
+.xc-gold svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.xc-bag {
+  display: grid;
+  gap: 0.4rem;
+}
+.xc-bag-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+@media (max-width: 36em) {
+  .xc-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xc-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}
+.hex-here-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+}
+.hex-here-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}

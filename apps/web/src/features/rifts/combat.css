@@ -992,12 +992,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  max-height: 46dvh;
-  overflow-y: auto;
 }
 .loot-roll-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Request #126: icon | name and kind | choices (votes on a row below). */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.35rem 0.75rem;
   align-items: center;
   padding: 0.5rem 0.65rem;
@@ -1537,5 +1536,101 @@
   }
   .ic-dmg b {
     font-size: 0.95rem;
+  }
+}
+
+/* Request #126: the end-of-Rift card covers the whole screen (above the HUD)
+   and scrolls as one; the way out stays pinned at the bottom. */
+.combat-overlay.end-overlay {
+  position: fixed;
+  z-index: 1000;
+}
+.end-card {
+  display: flex;
+  flex-direction: column;
+}
+.end-card:has(.loot-roll) {
+  max-width: 40rem;
+}
+.end-section {
+  margin: 0.5rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-align: left;
+  color: var(--gold-1, #f3dc9a);
+}
+.end-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.6rem 0 0.2rem;
+  background: linear-gradient(transparent, rgb(14 11 8) 40%);
+}
+.loot-icon {
+  position: relative;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: help;
+}
+.loot-icon > svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--rarity);
+}
+.loot-roll-legend {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: left;
+}
+.loot-roll-legend b[data-choice='need'] {
+  color: #e6b84a;
+}
+.loot-roll-legend b[data-choice='greed'] {
+  color: #7fcf79;
+}
+.loot-roll-legend b[data-choice='pass'] {
+  color: var(--text);
+}
+.loot-roll-timer {
+  font-family: var(--font-display);
+  color: var(--text-muted);
+}
+.loot-roll-timer[data-urgent='true'] {
+  color: #ff8a6b;
+}
+.loot-roll-item[data-won] {
+  box-shadow:
+    0 0 0 2px #e6b84a,
+    0 0 1rem rgb(230 184 74 / 0.35);
+}
+.loot-roll-result[data-won] {
+  color: #ffd66b;
+  font-size: 0.95rem;
+}
+.loot-roll-name {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+.loot-roll-name small {
+  font-size: 0.75rem;
+}
+@media (max-width: 36em) {
+  .loot-roll-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .loot-roll-choices,
+  .loot-roll-result {
+    grid-column: 1 / -1;
+  }
+  .loot-choice {
+    flex: 1;
   }
 }

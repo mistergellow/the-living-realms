@@ -23,6 +23,8 @@ export interface WorldBroadcast {
   exceptCharacterId?: string;
   /** Deliver only to characters standing on this hex (hex chat). */
   onlyHex?: HexCoord;
+  /** Request #127: deliver only to these characters. */
+  onlyCharacterIds?: string[];
 }
 
 export type ControlMessage =

@@ -24,6 +24,8 @@ export interface WorldState {
   /** Chat of the hex you are on, oldest first. */
   chat: ChatMessage[];
   lastError: string | null;
+  /** Request #127: bumped when a face-to-face trade you are in changes. */
+  exchangeTick?: number;
 }
 
 export const initialWorldState: WorldState = {
@@ -106,6 +108,8 @@ export function applyServerMessage(state: WorldState, msg: ServerMessage): World
         lastError: msg.data.message,
         log: withLog(state, msg.data.message, 'error'),
       };
+    case 'exchange.updated':
+      return { ...state, exchangeTick: (state.exchangeTick ?? 0) + 1 };
     case 'welcome':
     case 'pong':
       return state;

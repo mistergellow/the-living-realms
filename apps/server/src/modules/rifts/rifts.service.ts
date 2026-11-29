@@ -84,7 +84,7 @@ import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
 import { spendAp } from '../characters/ap.js';
 import { giveItem } from '../characters/bag.js';
-import { reputationGearBonus } from '../characters/sheet.service.js';
+import { reputationGearBonus, toItemDto } from '../characters/sheet.service.js';
 import { awardGuildReputation } from '../guilds/guilds.service.js';
 import { settleWorldBossFight } from '../worldboss/worldboss.repository.js';
 import { AppError, errors } from '../../lib/errors.js';
@@ -216,12 +216,34 @@ const rollDropAffixes = (rng: Rng, defId: string, tier: number) => {
   return isGear(def?.kind) ? rollItemAffixes(rng, def, rollAffixCount(rng, tier), tier) : [];
 };
 
+/** Request #126: the item card of a drop (for its icon and tooltip). */
+const dropCard = (id: string, defId: string, specials: unknown) =>
+  toItemDto({
+    id,
+    characterId: '',
+    itemDefId: defId,
+    quality: 100,
+    quantity: 1,
+    equippedSlot: null,
+    inStorage: false,
+    slot: null,
+    source: 'drop',
+    upgradeLevel: 0,
+    grade: null,
+    specials: specials ?? [],
+    runeSlots: [],
+    craftedBy: null,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  });
+
 /** A dropped item for the reward popup (request #50): name and rarity. */
 const dropView = (id: string, defId: string, specials: unknown, inStorage = false) => ({
   id,
   defId,
   name: getItemDef(defId)?.name ?? defId,
   rarity: rarityOf(normalizeAffixes(specials).length),
+  card: dropCard(id, defId, specials),
   ...(inStorage ? { inStorage } : {}),
 });
 
@@ -239,6 +261,7 @@ function lootRollDto(state: RunState): LootRollDto | null {
       defId: it.itemDefId,
       name: getItemDef(it.itemDefId)?.name ?? it.itemDefId,
       rarity: rarityOf(normalizeAffixes(it.specials).length),
+      card: dropCard(`roll-${index}`, it.itemDefId, it.specials),
       choices: it.choices,
       rolls: roll.resolved ? (it.rolls ?? {}) : null,
       winnerId: roll.resolved ? (it.winnerId ?? null) : null,

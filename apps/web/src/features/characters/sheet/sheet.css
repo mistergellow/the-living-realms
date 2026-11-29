@@ -366,7 +366,7 @@ button.bag-cell:focus-visible {
 }
 .game-tooltip {
   position: fixed;
-  z-index: 999;
+  z-index: 1250;
   width: max-content;
   max-width: min(20rem, calc(100vw - 1rem));
   padding: 0.75rem 0.9rem;

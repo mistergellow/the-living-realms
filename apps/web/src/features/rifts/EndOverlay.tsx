@@ -7,7 +7,7 @@ import { LootRoll } from './LootRoll';
 export function EndOverlay({ run }: { run: RunDto }) {
   const victory = run.status === 'victory';
   return (
-    <div className="combat-overlay">
+    <div className="combat-overlay end-overlay">
       <div className="panel stack end-card" data-testid="run-result">
         <h2 style={{ color: victory ? 'var(--accent)' : 'var(--danger)' }}>
           {run.worldBoss
@@ -47,7 +47,10 @@ export function EndOverlay({ run }: { run: RunDto }) {
               </p>
             )}
             {(run.rewards.items.length > 0 || !!run.rewards.gold) && (
-              <LootList gold={run.rewards.gold} items={run.rewards.items} />
+              <>
+                <h3 className="end-section">You received</h3>
+                <LootList gold={run.rewards.gold} items={run.rewards.items} />
+              </>
             )}
           </div>
         )}
@@ -68,7 +71,8 @@ export function EndOverlay({ run }: { run: RunDto }) {
             ))}
           </div>
         )}
-        <div className="row" style={{ justifyContent: 'center' }}>
+        {/* Request #126: the way out stays on screen, however long the loot is. */}
+        <div className="row end-actions" style={{ justifyContent: 'center' }}>
           <Link className="btn" to={run.worldBoss ? '/world-boss' : '/rifts'}>
             {run.worldBoss ? 'Leaderboard' : 'Back to Rifts'}
           </Link>

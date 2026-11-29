@@ -860,6 +860,40 @@ export const craftRequests = pgTable(
   ],
 );
 
+// Request #127: a face-to-face trade between two players on the same hex
+// (MMORPG style). `pending` = invited, `open` = both in the trade window.
+// Offers hold item ids from each bag; any change clears both "ready" flags;
+// when both are ready the swap happens in one transaction.
+export const exchanges = pgTable(
+  'exchanges',
+  {
+    id: id(),
+    worldId: uuid('world_id')
+      .notNull()
+      .references(() => worlds.id, { onDelete: 'cascade' }),
+    aCharacterId: uuid('a_character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    bCharacterId: uuid('b_character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    /** 'pending' | 'open' | 'done' | 'cancelled'. */
+    status: text('status').notNull().default('pending'),
+    aItems: jsonb('a_items').notNull().default([]),
+    bItems: jsonb('b_items').notNull().default([]),
+    aGold: integer('a_gold').notNull().default(0),
+    bGold: integer('b_gold').notNull().default(0),
+    aReady: boolean('a_ready').notNull().default(false),
+    bReady: boolean('b_ready').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('exchanges_a_idx').on(t.aCharacterId, t.status),
+    index('exchanges_b_idx').on(t.bCharacterId, t.status),
+  ],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type World = typeof worlds.$inferSelect;

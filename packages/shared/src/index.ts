@@ -10,3 +10,4 @@ export * from './city.js';
 export * from './guilds.js';
 export * from './market.js';
 export * from './trade.js';
+export * from './exchange.js';

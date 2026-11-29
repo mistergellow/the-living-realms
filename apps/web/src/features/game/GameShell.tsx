@@ -8,6 +8,7 @@ import { useCharacterSheet } from '../characters/api';
 import { useFriends } from '../social/api';
 import { useWorldConnection } from '../world/useWorldConnection';
 import { useWorldStore } from '../world/world-store';
+import { TradeWindow } from '../exchange/TradeWindow';
 import './game.css';
 import { HudTop } from './hud/HudTop';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
@@ -63,6 +64,8 @@ export function GameShell() {
 
   return (
     <Screen className="game" dim={DIM}>
+      {/* Request #127: the face-to-face trade window, on any game screen. */}
+      <TradeWindow />
       <HudTop
         characterId={characterId}
         status={status}
