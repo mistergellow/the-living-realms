@@ -2,6 +2,8 @@ import {
   buySchema,
   itemActionSchema,
   itemsActionSchema,
+  npcCollectSchema,
+  npcOrderSchema,
   moveItemSchema,
   sortItemsSchema,
   upgradeSchema,
@@ -60,6 +62,19 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     const { id } = parse(params, request.params);
     const { itemIds } = parse(itemsActionSchema, request.body);
     return city.moveMany(account(request), id, itemIds, 'bag');
+  });
+
+  // Request #105: NPC craftsmen — place an order, collect it when it is ready.
+  app.post('/:id/city/artisans/order', async (request) => {
+    const { id } = parse(params, request.params);
+    const { npcId, activityId } = parse(npcOrderSchema, request.body);
+    return city.npcOrder(account(request), id, npcId, activityId);
+  });
+
+  app.post('/:id/city/artisans/collect', async (request) => {
+    const { id } = parse(params, request.params);
+    const { orderId } = parse(npcCollectSchema, request.body);
+    return city.npcCollect(account(request), id, orderId);
   });
 
   // Request #102: heal all HP at the capital's healer, for gold.

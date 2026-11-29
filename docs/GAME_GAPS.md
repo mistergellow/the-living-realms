@@ -5,12 +5,12 @@
 
 ## 1. Equilíbrio
 
-| Estado | O que falta |
-| ------ | ----------- |
+| Estado                                                       | O que falta                                                                                                                             |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Solo tier 1 ≈ 50 %, tier 2 ≈ 13 %, tier 3 ≈ 0 % (metas D139) | Algumas armas fora da meta (tomo, lança, arco, besta abaixo de 40 %): decidir se o afinador pode compensar as armas de Precision (D142) |
-| Grupos de 3 ganham o tier 3 a ~100 % | Os tiers 4–5 precisam de ser o desafio dos grupos (boss com mecânicas de grupo, ver §3) |
-| Simulação com um bot simples | Testes com jogadores reais (beta fechado) — o bot não usa posições nem combos |
-| Inimigos sem restrições de posição (A152) | Inimigos também presos às posições; IA que usa empurrar/puxar |
+| Grupos de 3 ganham o tier 3 a ~100 %                         | Os tiers 4–5 precisam de ser o desafio dos grupos (boss com mecânicas de grupo, ver §3)                                                 |
+| Simulação com um bot simples                                 | Testes com jogadores reais (beta fechado) — o bot não usa posições nem combos                                                           |
+| Inimigos sem restrições de posição (A152)                    | Inimigos também presos às posições; IA que usa empurrar/puxar                                                                           |
 
 ## 2. Profissões necessárias (hoje são opcionais)
 

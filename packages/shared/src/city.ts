@@ -7,6 +7,8 @@ export interface CityDto {
   capital: string | null;
   /** Request #102: the healer — gold to heal all HP lost (0 = at full health). */
   healer: { price: number; lost: number };
+  /** Request #105: NPC craftsmen here, and your orders with NPCs anywhere. */
+  artisans: NpcArtisansDto;
   sheet: CharacterSheetDto;
   storage: ItemDto[];
   bag: { used: number; slots: number };
@@ -61,3 +63,45 @@ export const moveItemSchema = z.object({
 });
 export const sortItemsSchema = z.object({ place: z.enum(['bag', 'storage']) });
 export const upgradeSchema = z.object({ itemId: z.uuid(), blessing: z.boolean().default(false) });
+
+/**
+ * Request #105 (D151): NPC craftsmen. They make what players make — worse,
+ * dearer and slower (materials + gold + real time), never above Expert.
+ */
+export interface NpcArtisansDto {
+  list: Array<{
+    id: string;
+    name: string;
+    professionId: string;
+    professionName: string;
+    rank: number;
+    rankName: string;
+    /** Orders they are working on (everyone's) and how many they take at once. */
+    busy: number;
+    queue: number;
+    recipes: Array<{
+      activityId: string;
+      name: string;
+      /** Percent. */
+      chance: number;
+      gold: number;
+      seconds: number;
+      inputs: Array<{ defId: string; name: string; qty: number; have: number }>;
+      outputs: Array<{ defId: string; name: string; min: number; max: number }>;
+    }>;
+  }>;
+  /** Your orders not yet collected (in any capital). */
+  orders: Array<{
+    id: string;
+    npcName: string;
+    capital: string;
+    recipeName: string;
+    readyAt: string;
+    ready: boolean;
+    /** You are in the capital where it can be collected. */
+    here: boolean;
+  }>;
+}
+
+export const npcOrderSchema = z.object({ npcId: z.string().min(1), activityId: z.string().min(1) });
+export const npcCollectSchema = z.object({ orderId: z.uuid() });

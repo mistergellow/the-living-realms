@@ -88,6 +88,32 @@ describe('city services (request #50)', () => {
     expect(city.bag).toEqual({ used: INVENTORY_RULES.bagSlots, slots: INVENTORY_RULES.bagSlots });
   });
 
+  it('NPC craftsmen: materials + gold + time, collected where ordered (request #105)', async () => {
+    const h = await hero(500);
+    const city = (await get(h)).json() as CityDto;
+    expect(city.artisans.list.length).toBeGreaterThan(0);
+    const npc = city.artisans.list.find((n) => n.recipes.some((r) => r.inputs.length > 0))!;
+    const recipe = npc.recipes.find((r) => r.inputs.length > 0)!;
+    expect(recipe.seconds).toBeGreaterThanOrEqual(600);
+    // Without the materials: refused.
+    const no = await post(h, 'artisans/order', { npcId: npc.id, activityId: recipe.activityId });
+    expect(no.statusCode).toBe(400);
+    for (const i of recipe.inputs) await give(h, i.defId, i.qty);
+    const ordered = (
+      await post(h, 'artisans/order', { npcId: npc.id, activityId: recipe.activityId })
+    ).json() as CityDto;
+    expect(ordered.sheet.gold).toBe(500 - recipe.gold);
+    const order = ordered.artisans.orders[0]!;
+    expect(order.ready).toBe(false);
+    expect((await post(h, 'artisans/collect', { orderId: order.id })).statusCode).toBe(400);
+    // Time passes.
+    await t.dbHandle
+      .sql`update npc_orders set ready_at = now() - interval '1 minute' where id = ${order.id}`;
+    const done = (await post(h, 'artisans/collect', { orderId: order.id })).json() as CityDto;
+    expect(done.artisans.orders).toHaveLength(0);
+    expect(done.message).toMatch(/hands you|spoiled/);
+  });
+
   it('the healer restores all HP for gold (request #102)', async () => {
     const h = await hero(500);
     const full = (await get(h)).json() as CityDto;

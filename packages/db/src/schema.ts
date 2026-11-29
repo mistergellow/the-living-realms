@@ -700,6 +700,41 @@ export const worldEvents = pgTable(
   ],
 );
 
+// Request #105 (D151): NPC craftsmen. A row appears the first time an NPC
+// takes an order (no row = its start rank from game-core NPC_ARTISANS).
+export const npcArtisans = pgTable('npc_artisans', {
+  id: text('id').primaryKey(),
+  rank: smallint('rank').notNull(),
+  points: integer('points').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Request #105: an order placed with an NPC craftsman. The outcome is rolled
+// when it is placed and shown when it is collected (where it was ordered).
+export const npcOrders = pgTable(
+  'npc_orders',
+  {
+    id: id(),
+    npcId: text('npc_id').notNull(),
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    professionId: text('profession_id').notNull(),
+    activityId: text('activity_id').notNull(),
+    gold: integer('gold').notNull(),
+    success: boolean('success').notNull(),
+    outputs: jsonb('outputs').notNull().default([]),
+    status: text('status').notNull().default('working'),
+    createdAt: createdAt(),
+    readyAt: timestamp('ready_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('npc_orders_npc_status_idx').on(t.npcId, t.status),
+    index('npc_orders_character_idx').on(t.characterId, t.status),
+  ],
+);
+
+export type NpcOrder = typeof npcOrders.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type World = typeof worlds.$inferSelect;

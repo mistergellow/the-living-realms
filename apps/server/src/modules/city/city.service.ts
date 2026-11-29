@@ -1,8 +1,29 @@
-import { characters, items, worldEvents, type Character, type DbOrTx, type Item } from '@realms/db';
+import {
+  characters,
+  items,
+  npcArtisans,
+  npcOrders,
+  worldEvents,
+  type Character,
+  type DbOrTx,
+  type Item,
+} from '@realms/db';
 import {
   compareItemsForSort,
+  findActivity,
   getItemDef,
+  getNpcArtisan,
+  getProfession,
   healerPrice,
+  npcAfterOrder,
+  npcArtisansIn,
+  npcCanMake,
+  npcChance,
+  npcOrderGold,
+  npcOrderSeconds,
+  NPC_CRAFT_RULES,
+  rankName,
+  resolveNpcOrder,
   INVENTORY_RULES,
   isStackable,
   mapHexAt,
@@ -14,7 +35,7 @@ import {
   upgradeQuote,
   weaponInfo,
 } from '@realms/game-core';
-import { ErrorCode, type CityDto } from '@realms/shared';
+import { ErrorCode, type CityDto, type NpcArtisansDto } from '@realms/shared';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
@@ -359,6 +380,7 @@ export class CityService {
     return {
       capital: this.capitalOf(c),
       healer: { lost, price: healerPrice(lost, sheet.health.max) },
+      artisans: await this.artisansView(db, c),
       sheet,
       storage: all.filter((i) => i.inStorage).map((i) => toItemDto(i, base)),
       bag: { used: await bagUsed(db, c.id), slots: INVENTORY_RULES.bagSlots },
@@ -407,6 +429,168 @@ export class CityService {
       this.assertInCapital(c);
       const outcome = await fn(tx, c);
       return this.view(tx, accountId, characterId, outcome);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Request #105 (D151): NPC craftsmen — materials + gold + real time.
+  // ---------------------------------------------------------------------------
+
+  /** Current rank and points of an NPC (its start rank until its first order). */
+  private async npcState(db: DbOrTx, npcId: string) {
+    const def = getNpcArtisan(npcId)!;
+    const [row] = await db.select().from(npcArtisans).where(eq(npcArtisans.id, npcId));
+    return { rank: row?.rank ?? def.startRank, points: row?.points ?? 0 };
+  }
+
+  private async npcBusy(db: DbOrTx, npcId: string): Promise<number> {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(npcOrders)
+      .where(
+        and(
+          eq(npcOrders.npcId, npcId),
+          eq(npcOrders.status, 'working'),
+          sql`${npcOrders.readyAt} > now()`,
+        ),
+      );
+    return row?.n ?? 0;
+  }
+
+  private async artisansView(db: DbOrTx, c: Character): Promise<NpcArtisansDto> {
+    const bag = await db
+      .select()
+      .from(items)
+      .where(
+        and(eq(items.characterId, c.id), isNull(items.equippedSlot), eq(items.inStorage, false)),
+      );
+    const have = (defId: string) =>
+      bag.filter((i) => i.itemDefId === defId).reduce((n, i) => n + i.quantity, 0);
+    const name = (defId: string) => getItemDef(defId)?.name ?? defId;
+    const list: NpcArtisansDto['list'] = [];
+    for (const npc of npcArtisansIn(this.capitalOf(c))) {
+      const prof = getProfession(npc.professionId);
+      if (!prof) continue;
+      const { rank } = await this.npcState(db, npc.id);
+      list.push({
+        id: npc.id,
+        name: npc.name,
+        professionId: prof.id,
+        professionName: prof.name,
+        rank,
+        rankName: rankName(rank),
+        busy: await this.npcBusy(db, npc.id),
+        queue: NPC_CRAFT_RULES.queue,
+        recipes: prof.activities
+          .filter((a) => npcCanMake(a, rank))
+          .map((a) => ({
+            activityId: a.id,
+            name: a.name,
+            chance: npcChance(a, rank),
+            gold: npcOrderGold(a),
+            seconds: npcOrderSeconds(a),
+            inputs: a.inputs.map((i) => ({
+              defId: i.item,
+              name: name(i.item),
+              qty: i.qty,
+              have: have(i.item),
+            })),
+            outputs: a.outputs.map((o) => ({ defId: o.item, name: name(o.item), ...o })),
+          })),
+      });
+    }
+    const mine = await db
+      .select()
+      .from(npcOrders)
+      .where(and(eq(npcOrders.characterId, c.id), eq(npcOrders.status, 'working')))
+      .orderBy(asc(npcOrders.readyAt));
+    const now = Date.now();
+    return {
+      list,
+      orders: mine.map((o) => {
+        const npc = getNpcArtisan(o.npcId);
+        const prof = getProfession(o.professionId);
+        return {
+          id: o.id,
+          npcName: npc?.name ?? o.npcId,
+          capital: npc?.capital ?? '',
+          recipeName: (prof && findActivity(prof, o.activityId)?.name) ?? o.activityId,
+          readyAt: o.readyAt.toISOString(),
+          ready: o.readyAt.getTime() <= now,
+          here: !!npc && npc.capital === this.capitalOf(c),
+        };
+      }),
+    };
+  }
+
+  /** Hand an NPC the materials and the gold; the work takes real time. */
+  npcOrder(accountId: string, characterId: string, npcId: string, activityId: string) {
+    return this.act(accountId, characterId, async (tx, c) => {
+      const npc = getNpcArtisan(npcId);
+      if (!npc || npc.capital !== this.capitalOf(c))
+        throw errors.validation('That craftsman does not work here.');
+      const prof = getProfession(npc.professionId)!;
+      const activity = findActivity(prof, activityId);
+      const state = await this.npcState(tx, npc.id);
+      if (!activity || !npcCanMake(activity, state.rank))
+        throw errors.validation(`${npc.name} cannot make that.`);
+      if ((await this.npcBusy(tx, npc.id)) >= NPC_CRAFT_RULES.queue)
+        throw errors.validation(`${npc.name} is busy. Come back later.`);
+      for (const i of activity.inputs) await this.consume(tx, c, i.item, i.qty);
+      const gold = npcOrderGold(activity);
+      await this.spendGold(tx, c, gold);
+      const outcome = resolveNpcOrder(activity, state.rank, randomInt(1, 2 ** 31 - 1));
+      const readyAt = new Date(Date.now() + npcOrderSeconds(activity) * 1000);
+      await tx.insert(npcOrders).values({
+        npcId: npc.id,
+        characterId: c.id,
+        professionId: prof.id,
+        activityId: activity.id,
+        gold,
+        success: outcome.success,
+        outputs: outcome.outputs,
+        readyAt,
+      });
+      // The craftsman learns a little — never above Expert (players stay better).
+      const next = npcAfterOrder(npc, state.rank, state.points, activity, outcome.success);
+      await tx
+        .insert(npcArtisans)
+        .values({ id: npc.id, rank: next.rank, points: next.points })
+        .onConflictDoUpdate({
+          target: npcArtisans.id,
+          set: { rank: next.rank, points: next.points, updatedAt: new Date() },
+        });
+      const mins = Math.round(npcOrderSeconds(activity) / 60);
+      return {
+        message: `${npc.name} takes the order: ${activity.name} (${gold} gold). Ready in ${mins} min — collect it here.`,
+        upgrade: null,
+      };
+    });
+  }
+
+  /** Collect a finished order, in the capital where it was placed. */
+  npcCollect(accountId: string, characterId: string, orderId: string) {
+    return this.act(accountId, characterId, async (tx, c) => {
+      const [o] = await tx
+        .select()
+        .from(npcOrders)
+        .where(and(eq(npcOrders.id, orderId), eq(npcOrders.characterId, c.id)));
+      if (!o || o.status !== 'working') throw errors.notFound('Order');
+      const npc = getNpcArtisan(o.npcId);
+      if (!npc || npc.capital !== this.capitalOf(c))
+        throw errors.validation(
+          `Collect it in ${npc?.capital ?? 'the capital where you ordered it'}.`,
+        );
+      if (o.readyAt.getTime() > Date.now()) throw errors.validation('It is not ready yet.');
+      const outs = (o.outputs as Array<{ item: string; qty: number }>) ?? [];
+      for (const out of outs) await giveItem(tx, c.id, out.item, { qty: out.qty, source: 'npc' });
+      await tx.update(npcOrders).set({ status: 'collected' }).where(eq(npcOrders.id, o.id));
+      return {
+        message: o.success
+          ? `${npc.name} hands you ${outs.map((x) => `${x.qty} × ${getItemDef(x.item)?.name ?? x.item}`).join(', ')}.`
+          : `${npc.name} spoiled the work: the materials are lost. (Players with the profession do better.)`,
+        upgrade: null,
+      };
     });
   }
 

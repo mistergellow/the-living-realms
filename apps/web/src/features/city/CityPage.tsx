@@ -1,6 +1,6 @@
 import type { CityDto, ItemDto } from '@realms/shared';
 import { PageHeader } from '../../shared/ui/PageHeader';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
@@ -20,12 +20,13 @@ import '../characters/sheet/sheet.css';
 import { useCity, useCityAction, useInventoryActions, useMarket, useMarketAction } from './api';
 import './city.css';
 
-type Tab = 'shop' | 'market' | 'storage' | 'blacksmith';
+type Tab = 'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'shop', label: 'General store' },
   { id: 'market', label: 'Market' },
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
+  { id: 'artisans', label: 'Artisans' },
 ];
 
 /** City services in a capital (request #50): general store, storage, blacksmith. */
@@ -83,7 +84,115 @@ export function CityPage() {
         {c && tab === 'market' && <Market />}
         {c && tab === 'storage' && <Storage city={c} busy={action.isPending} run={run} />}
         {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
+        {c && tab === 'artisans' && <Artisans city={c} busy={action.isPending} run={run} />}
       </div>
+    </div>
+  );
+}
+
+const minutes = (s: number) =>
+  s >= 3600
+    ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`
+    : `${Math.round(s / 60)} min`;
+
+/**
+ * Request #105 (D151): NPC craftsmen. They make what players make — worse,
+ * dearer and slower: you hand over the materials and the gold, wait in real
+ * time and collect the work here. A player with the profession does better.
+ */
+function Artisans({ city, busy, run }: Props) {
+  const { list, orders } = city.artisans;
+  // The clock for "ready in…", refreshed every 30 s.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <div className="stack" data-testid="artisans">
+      <p className="muted small" style={{ margin: 0 }}>
+        Craftsmen make what players make — for your materials and gold, in real time, and never as
+        well as a player who has raised the profession (they stop at Expert).
+      </p>
+      {orders.length > 0 && (
+        <section className="panel stack" data-testid="npc-orders">
+          <h3 style={{ margin: 0 }}>Your orders</h3>
+          <ul className="city-list">
+            {orders.map((o) => (
+              <li key={o.id} className="city-row">
+                <span className="city-name">
+                  {o.recipeName} · {o.npcName} ({o.capital})
+                </span>
+                <span className="muted small">
+                  {o.ready
+                    ? 'Ready'
+                    : `Ready in ${minutes(Math.max(0, (Date.parse(o.readyAt) - now) / 1000))}`}
+                </span>
+                <button
+                  className="btn btn-sm btn-primary"
+                  disabled={busy || !o.ready || !o.here}
+                  title={o.here ? undefined : `Collect it in ${o.capital}`}
+                  onClick={() => run('artisans/collect', { orderId: o.id })}
+                >
+                  Collect
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!city.capital && <p className="muted">Craftsmen work in the capitals.</p>}
+      {list.map((npc) => (
+        <section key={npc.id} className="panel stack npc-artisan" data-testid="npc-artisan">
+          <header className="npc-head">
+            <strong>{npc.name}</strong>
+            <span className="muted small">
+              {npc.professionName} · {npc.rankName} · {npc.busy}/{npc.queue} orders
+            </span>
+          </header>
+          {npc.recipes.length === 0 ? (
+            <p className="muted small">Nothing to make at this rank yet.</p>
+          ) : (
+            <ul className="city-list">
+              {npc.recipes.map((r) => {
+                const missing = r.inputs.some((i) => i.have < i.qty);
+                return (
+                  <li key={r.activityId} className="city-row">
+                    <span className="city-name">
+                      {r.name}
+                      <span className="muted small">
+                        {' '}
+                        →{' '}
+                        {r.outputs
+                          .map(
+                            (o) => `${o.min === o.max ? o.min : `${o.min}–${o.max}`} × ${o.name}`,
+                          )
+                          .join(', ')}
+                      </span>
+                    </span>
+                    <span className="muted small">
+                      {r.inputs.map((i) => `${i.qty} × ${i.name} (${i.have})`).join(', ') ||
+                        'no materials'}{' '}
+                      · {r.gold} gold · {minutes(r.seconds)} · {r.chance}%
+                    </span>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      disabled={
+                        busy || missing || city.sheet.gold < r.gold || npc.busy >= npc.queue
+                      }
+                      onClick={() =>
+                        run('artisans/order', { npcId: npc.id, activityId: r.activityId })
+                      }
+                    >
+                      Order
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

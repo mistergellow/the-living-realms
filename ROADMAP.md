@@ -76,6 +76,8 @@ with its own mechanic. The proposal is `docs/WORLD_VISION.md` (to approve); NPC 
 phases below absorb it (5 social/guild, 6 nations/war, 7 economy/land/houses,
 8 living world/quests/story).
 
+- [x] **Request #106 (D152):** NPC craftsmen in every capital — materials + gold + real time, never above Expert (A166). Next: NPC gatherers → wandering merchant → caravans and post → player order board → war.
+
 ## Phase 4 — The world map and movement ⏳ ❓
 
 Bring the hex world to life for exploration (Rifts placed on the map).

@@ -162,6 +162,13 @@
       "when": 1795635226189,
       "tag": "0022_health",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795910213404,
+      "tag": "0023_npc_artisans",
+      "breakpoints": true
     }
   ]
 }

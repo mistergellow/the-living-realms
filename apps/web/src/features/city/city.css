@@ -214,3 +214,16 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
 }
+
+/* Request #105: NPC craftsmen. */
+.npc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+.npc-artisan,
+[data-testid='npc-orders'],
+.city-healer {
+  flex: none;
+}
