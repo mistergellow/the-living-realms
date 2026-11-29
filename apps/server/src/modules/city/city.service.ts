@@ -1,8 +1,10 @@
 import {
   characters,
   items,
+  merchantPurchases,
   npcArtisans,
   npcOrders,
+  npcSupply,
   worldEvents,
   type Character,
   type DbOrTx,
@@ -24,6 +26,12 @@ import {
   NPC_CRAFT_RULES,
   rankName,
   resolveNpcOrder,
+  getSupplier,
+  NPC_SUPPLY_RULES,
+  suppliersAt,
+  supplyBoughtNow,
+  supplyLeft,
+  wanderingMerchant,
   INVENTORY_RULES,
   isStackable,
   mapHexAt,
@@ -35,7 +43,7 @@ import {
   upgradeQuote,
   weaponInfo,
 } from '@realms/game-core';
-import { ErrorCode, type CityDto, type NpcArtisansDto } from '@realms/shared';
+import { ErrorCode, type CityDto, type LocalsDto, type NpcArtisansDto } from '@realms/shared';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
@@ -616,6 +624,143 @@ export class CityService {
           : `${npc.name} spoiled the work: the materials are lost. (Players with the profession do better.)`,
         upgrade: null,
       };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Request #109: the people on your hex (NPC gatherers, wandering merchant).
+  // Anywhere on the map (not only capitals).
+  // ---------------------------------------------------------------------------
+
+  private async localsView(db: DbOrTx, c: Character, message?: string): Promise<LocalsDto> {
+    const base = baseAttributesOf(c);
+    const hex = { q: c.hexQ, r: c.hexR };
+    const rows = await db.select().from(npcSupply).where(eq(npcSupply.characterId, c.id));
+    const now = new Date();
+    const m = wanderingMerchant(now);
+    const bought = await db
+      .select()
+      .from(merchantPurchases)
+      .where(and(eq(merchantPurchases.characterId, c.id), eq(merchantPurchases.window, m.window)));
+    const [fresh] = await db
+      .select({ gold: characters.gold })
+      .from(characters)
+      .where(eq(characters.id, c.id));
+    return {
+      gold: fresh?.gold ?? c.gold,
+      suppliers: suppliersAt(hex).map((s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        offers: s.offers.map((o) => {
+          const row = rows.find((r) => r.supplierId === s.id && r.itemDefId === o.item);
+          return {
+            defId: o.item,
+            item: this.catalogueItem(o.item, base),
+            price: o.price,
+            left: row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock,
+            max: NPC_SUPPLY_RULES.stock,
+          };
+        }),
+      })),
+      merchant: {
+        name: m.name,
+        here: m.hex.q === hex.q && m.hex.r === hex.r,
+        hex: m.hex,
+        until: m.until.toISOString(),
+        offers: m.offers.map((o) => ({
+          index: o.index,
+          defId: o.item,
+          item: this.catalogueItem(o.item, base),
+          price: o.price,
+          bought: bought.some((b) => b.offerIndex === o.index),
+        })),
+      },
+      ...(message ? { message } : {}),
+    };
+  }
+
+  private localsAct(
+    accountId: string,
+    characterId: string,
+    fn: (tx: DbOrTx, c: Character) => Promise<string | undefined>,
+  ): Promise<LocalsDto> {
+    return this.ctx.db.transaction(async (tx) => {
+      const c = await this.sheets.getOwnedCharacter(tx, accountId, characterId, true);
+      await assertNotInRift(tx, c.id);
+      const message = await fn(tx, c);
+      return this.localsView(tx, c, message);
+    });
+  }
+
+  locals(accountId: string, characterId: string) {
+    return this.localsAct(accountId, characterId, async () => undefined);
+  }
+
+  /** Buy basic resources from a gatherer on your hex (your own stock with them). */
+  supplyBuy(
+    accountId: string,
+    characterId: string,
+    supplierId: string,
+    defId: string,
+    qty: number,
+  ) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const s = getSupplier(supplierId);
+      const offer = s?.offers.find((o) => o.item === defId);
+      if (!s || !offer || !suppliersAt({ q: c.hexQ, r: c.hexR }).some((x) => x.id === s.id))
+        throw errors.validation('Nobody here sells that.');
+      const [row] = await tx
+        .select()
+        .from(npcSupply)
+        .where(
+          and(
+            eq(npcSupply.characterId, c.id),
+            eq(npcSupply.supplierId, s.id),
+            eq(npcSupply.itemDefId, defId),
+          ),
+        );
+      const now = new Date();
+      const left = row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock;
+      if (left < qty)
+        throw errors.validation(`${s.name} only has ${left} left for you. Come back later.`);
+      await this.spendGold(tx, c, offer.price * qty);
+      await giveItem(tx, c.id, defId, { qty, source: 'npc', strict: true });
+      const boughtNow = (row ? supplyBoughtNow(row.bought, row.since, now) : 0) + qty;
+      await tx
+        .insert(npcSupply)
+        .values({
+          characterId: c.id,
+          supplierId: s.id,
+          itemDefId: defId,
+          bought: boughtNow,
+          since: now,
+        })
+        .onConflictDoUpdate({
+          target: [npcSupply.characterId, npcSupply.supplierId, npcSupply.itemDefId],
+          set: { bought: boughtNow, since: now },
+        });
+      return `${s.name} sells you ${qty} × ${getItemDef(defId)?.name ?? defId}.`;
+    });
+  }
+
+  /** Buy one of the wandering merchant's offers (once per offer and visit). */
+  merchantBuy(accountId: string, characterId: string, index: number) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const m = wanderingMerchant();
+      if (m.hex.q !== c.hexQ || m.hex.r !== c.hexR)
+        throw errors.validation(`${m.name} is not here.`);
+      const offer = m.offers.find((o) => o.index === index);
+      if (!offer) throw errors.validation('No such offer.');
+      const inserted = await tx
+        .insert(merchantPurchases)
+        .values({ characterId: c.id, window: m.window, offerIndex: index })
+        .onConflictDoNothing()
+        .returning();
+      if (!inserted.length) throw errors.validation('You already bought that one.');
+      await this.spendGold(tx, c, offer.price);
+      await giveItem(tx, c.id, offer.item, { qty: 1, source: 'merchant', strict: true });
+      return `${m.name} sells you ${getItemDef(offer.item)?.name ?? offer.item}.`;
     });
   }
 

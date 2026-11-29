@@ -2,6 +2,8 @@ import {
   buySchema,
   itemActionSchema,
   itemsActionSchema,
+  merchantBuySchema,
+  supplyBuySchema,
   npcCollectSchema,
   npcOrderSchema,
   moveItemSchema,
@@ -62,6 +64,24 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     const { id } = parse(params, request.params);
     const { itemIds } = parse(itemsActionSchema, request.body);
     return city.moveMany(account(request), id, itemIds, 'bag');
+  });
+
+  // Request #109: the people on your hex (anywhere): gatherers and the wandering merchant.
+  app.get('/:id/locals', async (request) => {
+    const { id } = parse(params, request.params);
+    return city.locals(account(request), id);
+  });
+
+  app.post('/:id/locals/supply/buy', async (request) => {
+    const { id } = parse(params, request.params);
+    const { supplierId, defId, qty } = parse(supplyBuySchema, request.body);
+    return city.supplyBuy(account(request), id, supplierId, defId, qty);
+  });
+
+  app.post('/:id/locals/merchant/buy', async (request) => {
+    const { id } = parse(params, request.params);
+    const { index } = parse(merchantBuySchema, request.body);
+    return city.merchantBuy(account(request), id, index);
   });
 
   // Request #105: NPC craftsmen — place an order, collect it when it is ready.

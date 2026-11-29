@@ -107,3 +107,29 @@ export interface NpcArtisansDto {
 
 export const npcOrderSchema = z.object({ npcId: z.string().min(1), activityId: z.string().min(1) });
 export const npcCollectSchema = z.object({ orderId: z.uuid() });
+
+/** Request #109: the people on your hex — NPC gatherers and the wandering merchant. */
+export interface LocalsDto {
+  gold: number;
+  suppliers: Array<{
+    id: string;
+    name: string;
+    role: string;
+    offers: Array<{ defId: string; item: ItemDto; price: number; left: number; max: number }>;
+  }>;
+  merchant: {
+    name: string;
+    here: boolean;
+    hex: { q: number; r: number };
+    until: string;
+    offers: Array<{ index: number; defId: string; item: ItemDto; price: number; bought: boolean }>;
+  };
+  message?: string;
+}
+
+export const supplyBuySchema = z.object({
+  supplierId: z.string().min(1),
+  defId: z.string().min(1),
+  qty: z.number().int().min(1).max(10).default(1),
+});
+export const merchantBuySchema = z.object({ index: z.number().int().min(0).max(10) });

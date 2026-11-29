@@ -735,6 +735,36 @@ export const npcOrders = pgTable(
 );
 
 export type NpcOrder = typeof npcOrders.$inferSelect;
+
+// Request #109: what a player bought from an NPC gatherer (their own stock,
+// refilled over time — game-core `supplyLeft`). One row per offer.
+export const npcSupply = pgTable(
+  'npc_supply',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    supplierId: text('supplier_id').notNull(),
+    itemDefId: text('item_def_id').notNull(),
+    bought: doublePrecision('bought').notNull().default(0),
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.supplierId, t.itemDefId] })],
+);
+
+// Request #109: one of each wandering-merchant offer per player and visit.
+export const merchantPurchases = pgTable(
+  'merchant_purchases',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    window: integer('window').notNull(),
+    offerIndex: smallint('offer_index').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.window, t.offerIndex] })],
+);
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type World = typeof worlds.$inferSelect;

@@ -20,7 +20,15 @@ export type LocationScene = 'town' | 'wilds';
  * (NPCs and shops come with the economy and NPC phases).
  */
 export type LocationActionId =
-  'npcs' | 'shop' | 'market' | 'storage' | 'blacksmith' | 'rifts' | 'map' | 'worldboss';
+  | 'npcs'
+  | 'shop'
+  | 'market'
+  | 'storage'
+  | 'blacksmith'
+  | 'artisans'
+  | 'rifts'
+  | 'map'
+  | 'worldboss';
 
 export interface LocationAction {
   id: LocationActionId;
@@ -76,6 +84,13 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
     description: 'Upgrade your weapons (+1 to +10). They can break!',
     available: true,
   },
+  // Request #106: NPC craftsmen (materials + gold + time).
+  artisans: {
+    id: 'artisans',
+    label: 'Artisans',
+    description: 'Order crafted goods from NPC craftsmen: your materials, their gold and time.',
+    available: true,
+  },
   map: {
     id: 'map',
     label: 'Travel',
@@ -129,6 +144,7 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
         ACTION.market,
         ACTION.storage,
         ACTION.blacksmith,
+        ACTION.artisans,
         ACTION.npcs,
         ...boss,
         ACTION.map,

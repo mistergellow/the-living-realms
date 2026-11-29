@@ -5,7 +5,7 @@ import {
   SHOP_STOCK,
   STARTER_TOOLS,
 } from '@realms/game-core';
-import type { CityDto } from '@realms/shared';
+import type { CityDto, LocalsDto } from '@realms/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCharacter,
@@ -86,6 +86,36 @@ describe('city services (request #50)', () => {
     expect((await post(h, 'storage/withdraw', { itemId: axe })).json().error.code).toBe('BAG_FULL');
     city = (await get(h)).json() as CityDto;
     expect(city.bag).toEqual({ used: INVENTORY_RULES.bagSlots, slots: INVENTORY_RULES.bagSlots });
+  });
+
+  it('the people of a hex: gatherers and the wandering merchant (request #109)', async () => {
+    const h = await hero(1000);
+    const getLocals = () =>
+      t.app.inject({ url: `/api/characters/${h.id}/locals`, headers: { cookie: h.cookie } });
+    const postLocals = (path: string, payload: Record<string, unknown>) =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/characters/${h.id}/locals/${path}`,
+        headers: { cookie: h.cookie },
+        payload,
+      });
+    const here = (await getLocals()).json() as LocalsDto;
+    const s = here.suppliers[0]!;
+    const o = s.offers[0]!;
+    const after = (
+      await postLocals('supply/buy', { supplierId: s.id, defId: o.defId, qty: 3 })
+    ).json() as LocalsDto;
+    expect(after.gold).toBe(1000 - 3 * o.price);
+    expect(after.suppliers[0]!.offers[0]!.left).toBe(o.max - 3);
+    // The merchant: go where they stand.
+    const m = here.merchant;
+    expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
+    await t.dbHandle
+      .sql`update characters set hex_q = ${m.hex.q}, hex_r = ${m.hex.r} where id = ${h.id}`;
+    const there = (await postLocals('merchant/buy', { index: 0 })).json() as LocalsDto;
+    expect(there.merchant.here).toBe(true);
+    expect(there.merchant.offers[0]!.bought).toBe(true);
+    expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
   });
 
   it('NPC craftsmen: materials + gold + time, collected where ordered (request #105)', async () => {

@@ -1,4 +1,4 @@
-import type { CityDto, MarketDto } from '@realms/shared';
+import type { CityDto, LocalsDto, MarketDto } from '@realms/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { sheetQueryKey } from '../characters/api';
@@ -76,6 +76,31 @@ export function useMarketAction(characterId: string | null) {
     onSuccess: (m) => {
       qc.setQueryData(marketKey(characterId), m);
       void qc.invalidateQueries({ queryKey: ['characters'] });
+      void qc.invalidateQueries({ queryKey: cityKey(characterId) });
+    },
+  });
+}
+
+/** Request #109: the people on your hex (gatherers, wandering merchant). */
+export const localsKey = (characterId: string | null, at: string) =>
+  ['locals', characterId, at] as const;
+
+export function useLocals(characterId: string | null, at: string) {
+  return useQuery({
+    queryKey: localsKey(characterId, at),
+    enabled: !!characterId,
+    queryFn: () => api<LocalsDto>('GET', `/characters/${characterId}/locals`),
+  });
+}
+
+export function useLocalsAction(characterId: string | null, at: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { path: string; body: Record<string, unknown> }) =>
+      api<LocalsDto>('POST', `/characters/${characterId}/locals/${v.path}`, v.body),
+    onSuccess: (data) => {
+      qc.setQueryData(localsKey(characterId, at), data);
+      void qc.invalidateQueries({ queryKey: sheetQueryKey(characterId!) });
       void qc.invalidateQueries({ queryKey: cityKey(characterId) });
     },
   });

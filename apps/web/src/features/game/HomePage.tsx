@@ -26,6 +26,7 @@ import { useLobbyOverview } from '../rifts/lobby-api';
 import { useWorldBoss } from '../world/api';
 import { useWorldStore } from '../world/world-store';
 import { LocationScene } from './LocationScene';
+import { LocalsPanel } from '../city/Locals';
 import '../professions/professions.css';
 import { playSfx, useAmbience } from '../../lib/audio';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
@@ -39,6 +40,7 @@ const ACTION_ICON: Record<LocationActionId, IconName> = {
   worldboss: 'skull',
   storage: 'lock',
   blacksmith: 'sword',
+  artisans: 'scroll',
 };
 const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   rifts: '/rifts',
@@ -48,6 +50,7 @@ const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   market: '/city/market',
   storage: '/city/storage',
   blacksmith: '/city/blacksmith',
+  artisans: '/city/artisans',
 };
 
 const KIND_LABEL: Record<LocationKind, string> = {
@@ -61,6 +64,7 @@ const KIND_LABEL: Record<LocationKind, string> = {
 type Station =
   | { key: string; kind: 'gather'; label: string; profession: ProfessionDto; hot: string | null }
   | { key: string; kind: 'rumours'; label: string }
+  | { key: string; kind: 'people'; label: string }
   | { key: string; kind: 'link'; label: string; icon: IconName; to: string | null; hint: string };
 
 /**
@@ -98,18 +102,22 @@ export function HomePage() {
             profession: p,
             hot: p.site?.motherlode ? 'Motherlode' : p.site?.boom ? 'Boom' : null,
           }));
-    const links: Station[] = place.actions.map((a) => ({
-      key: `link:${a.id}`,
-      kind: 'link',
-      label: a.label,
-      icon: ACTION_ICON[a.id],
-      to: a.available ? (ACTION_TO[a.id] ?? null) : null,
-      hint: a.description,
-    }));
+    // Request #109: the people of this hex (gatherers, the wandering merchant).
+    const people: Station[] = run.data ? [] : [{ key: 'people', kind: 'people', label: 'People' }];
+    const links: Station[] = place.actions
+      .filter((a) => a.id !== 'npcs')
+      .map((a) => ({
+        key: `link:${a.id}`,
+        kind: 'link',
+        label: a.label,
+        icon: ACTION_ICON[a.id],
+        to: a.available ? (ACTION_TO[a.id] ?? null) : null,
+        hint: a.description,
+      }));
     const rumours: Station[] = profs.data?.rumours.length
       ? [{ key: 'rumours', kind: 'rumours', label: 'Rumours' }]
       : [];
-    return [...gather, ...links, ...rumours];
+    return [...gather, ...people, ...links, ...rumours];
   }, [profs.data, place.actions, run.data]);
 
   // The first gathering station is open when you arrive; click again to close.
@@ -212,6 +220,7 @@ export function HomePage() {
               <GatherPanel p={open.profession} characterId={characterId} jobRunning={jobRunning} />
             )}
             {open.kind === 'rumours' && profs.data && <Rumours rumours={profs.data.rumours} />}
+            {open.kind === 'people' && <LocalsPanel characterId={characterId} at={placeKey} />}
           </section>
         )}
 
@@ -293,7 +302,7 @@ function StationButton({
     s.kind === 'gather' ? (
       <DefIcon defId={s.profession.activities[0]?.drops?.[0]?.items[0]?.itemDefId ?? ''} />
     ) : (
-      <Icon name={s.kind === 'rumours' ? 'scroll' : s.icon} />
+      <Icon name={s.kind === 'rumours' ? 'scroll' : s.kind === 'people' ? 'friends' : s.icon} />
     );
   return (
     <button
