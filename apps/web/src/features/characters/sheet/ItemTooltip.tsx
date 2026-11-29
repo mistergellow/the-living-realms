@@ -1,4 +1,12 @@
 import {
+  abilityElement,
+  describeEffects,
+  describeTargeting,
+  positionRule,
+  skillAtLevel,
+  skillPerks,
+  STATUS_DESCRIPTIONS,
+  STATUS_NAMES,
   ARMOR_RESIST_RULES,
   ELEMENT_NAMES,
   getAbility,
@@ -271,8 +279,59 @@ export function ItemTooltipBody({ item }: { item: ItemDto }) {
             <span className="tip-label">Teaches {sk.name}</span>
             <AbilityEffects abilityId={sk.id} />
             <span className="muted">
-              {sk.focusCost} Focus{sk.manaCost ? ` + ${sk.manaCost} Mana` : ''}
+              {sk.focusCost} Focus{sk.manaCost ? ` + ${sk.manaCost} Mana` : ''} ·{' '}
+              {describeTargeting(sk.targeting)}
+              {abilityElement(sk.id) ? ` · ${ELEMENT_NAMES[abilityElement(sk.id)!]}` : ''}
             </span>
+            {/* Request #111: what it does, in words (at the level you would have). */}
+            <ul className="tip-effects" data-testid="book-effects">
+              {describeEffects(
+                skillAtLevel(
+                  sk,
+                  Math.min(
+                    21,
+                    (sheet.data?.learnedSkills.find((x) => x.id === sk.id)?.level ?? 0) + 1,
+                  ),
+                ),
+              ).map((e) => (
+                <li key={e}>
+                  <Rich text={e} />
+                </li>
+              ))}
+            </ul>
+            {(() => {
+              // The statuses it uses, explained.
+              const ids = [
+                ...new Set(
+                  [...sk.effects, ...skillPerks(sk.id).flatMap((p) => p.effects)].flatMap((e) =>
+                    e.kind === 'status' ? [e.status] : [],
+                  ),
+                ),
+              ];
+              return ids.length > 0 ? (
+                <ul className="tip-effects tip-status-help">
+                  {ids.map((st) => (
+                    <li key={st}>
+                      <Rich text={`${STATUS_NAMES[st]}: ${STATUS_DESCRIPTIONS[st]}`} />
+                    </li>
+                  ))}
+                </ul>
+              ) : null;
+            })()}
+            {positionRule(sk).from.length < 4 && (
+              <span className="muted small">
+                Use from: {positionRule(sk).from.join(', ')} position
+              </span>
+            )}
+            {skillPerks(sk.id).length > 0 && (
+              <ul className="tip-effects tip-perks">
+                {skillPerks(sk.id).map((p) => (
+                  <li key={p.at}>
+                    <Rich text={p.text} />
+                  </li>
+                ))}
+              </ul>
+            )}
             {Object.entries(sk.requirements ?? {}).map(([k, v]) => (
               <div key={k} className="tip-row">
                 <span>Requires {ATTRIBUTE_NAMES[k as AttributeKey]}</span>

@@ -2589,3 +2589,15 @@ interesse e contratos diários (D153).
   `LocalsDto.poi`, `CityDto.contracts`; web `Contracts` (`CityPage.tsx`), POI em
   `Locals.tsx`, ação `contracts` da capital.
 - Testes: `world-life.test.ts`, `themed-drops.test.ts` (mortes), `city.test.ts`.
+
+### #111 — 2026-11-29 — Os livros não explicam o que fazem
+
+**Pedido:** (prints de Book: Judgement e Book: Headshot) os livros não
+explicam o que fazem.
+
+**Resultado:** o cartão do livro passa a mostrar, além dos ícones e custos:
+os alvos e o tipo de dano; **os efeitos por extenso** ao nível que vais ter
+(dano, cura, Dodge, estados, movimento); **o que significa cada estado** que
+usa (ex.: "Marked: the next hit it takes is a guaranteed critical hit…");
+de que posição se usa; e os **bónus de nível** (M1, P) quando os tem.
+`ItemTooltip.tsx` (bloco `book-skill`).
