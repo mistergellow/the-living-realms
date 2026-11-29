@@ -136,17 +136,18 @@ class Token {
       },
       resolution: 3,
     });
-    this.label.anchor.set(0.5, 0);
-    this.label.position.set(0, 22);
+    // Request #125: the name above the token (capital names sit below).
+    this.label.anchor.set(0.5, 1);
+    this.label.position.set(0, -13);
     this.badgeText = new Text({
       text: '',
-      style: { fontFamily: FONT, fontSize: 10, fontWeight: '800', fill: C.ink },
+      style: { fontFamily: FONT, fontSize: 8, fontWeight: '800', fill: C.ink },
       resolution: 3,
     });
     this.badgeText.anchor.set(0.5);
-    const disc = new Graphics().circle(0, 0, 8).fill(C.accent).stroke({ width: 1.5, color: C.ink });
+    const disc = new Graphics().circle(0, 0, 6).fill(C.accent).stroke({ width: 1.5, color: C.ink });
     this.badge.addChild(disc, this.badgeText);
-    this.badge.position.set(15, -15);
+    this.badge.position.set(10, -10);
     this.root.addChild(this.ring, this.frame, this.portrait, this.label, this.badge);
   }
 
@@ -159,9 +160,10 @@ class Token {
     this.badgeText.text = String(players.length);
     this.frame
       .clear()
-      .circle(0, 0, 18)
+      // Request #125: smaller tokens (the hex shows more of the map).
+      .circle(0, 0, 11)
       .fill(C.bg)
-      .stroke({ width: this.isSelf ? 2.5 : 1.5, color: this.isSelf ? C.accentStrong : C.accent });
+      .stroke({ width: this.isSelf ? 2 : 1.5, color: this.isSelf ? C.accentStrong : C.accent });
     const key = `${shown.characterId}:${JSON.stringify(shown.appearance)}`;
     if (key !== this.shownId) {
       this.shownId = key;
@@ -169,8 +171,8 @@ class Token {
         .then((t) => {
           if (this.root.destroyed) return;
           this.portrait.texture = t;
-          this.portrait.width = 34;
-          this.portrait.height = 34;
+          this.portrait.width = 20;
+          this.portrait.height = 20;
         })
         .catch((err) => console.warn('Could not load portrait', err));
     }
@@ -184,7 +186,7 @@ class Token {
     if (this.isSelf) {
       const p = (t % 1800) / 1800;
       this.ring
-        .circle(0, bob, 18 + p * 14)
+        .circle(0, bob, 11 + p * 9)
         .stroke({ width: 2, color: C.accentStrong, alpha: (1 - p) * 0.7 });
     }
   }

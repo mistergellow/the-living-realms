@@ -2763,3 +2763,15 @@ encomendas entre jogadores e selo do artesão; ligação à guerra.
 Migração `0027_trade_mail_board`; módulo `apps/server/src/modules/trade/`;
 testes `game-core/test/caravans.test.ts`, `apps/server/test/trade.test.ts`,
 `city.test.ts` (caravanas).
+
+### #125 — 2026-11-29 — Mapa do mundo: só amigos e fichas mais pequenas
+
+**Pedido:** no mapa do mundo só aparecem os amigos; as fichas dos jogadores
+têm de ser mais pequenas.
+
+**Resultado:** o mapa e a lista do mundo mostram só tu e os teus amigos
+(os outros continuam a ver-se no hex, no chat e no "here"). A lista chama-se
+"Friends in the world". Fichas de 34 → 20 px de retrato, o nome passou para
+cima da ficha (já não tapa o nome da capital). `WorldPage.tsx` (`useFriends`),
+`map-scene.ts` (`Token`); e2e "players see each other in real time"
+atualizado.

@@ -767,3 +767,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Correio e quadro:** regras `packages/game-core/src/trade-services.ts` (`MAIL_RULES`, `mailQuote`, `BOARD_RULES`, `boardCatalogue`); contrato `packages/shared/src/trade.ts`; BD `mail`, `craft_requests` (migração 0027; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); servidor `apps/server/src/modules/trade/` (registado em `app.ts`); web `features/city/Trade.tsx` (`MailTab`, `BoardTab`), `city/api.ts` (`useTrade`, `useTradeAction`, `useMailQuote`), separadores em `CityPage.tsx`; ações `mail`/`board` em `locations.ts` e `HomePage.tsx` (`ACTION_ICON`, `ACTION_TO`)
 - **Selo do artesão:** coluna `crafted_by` em `items`, `market_listings`, `guild_items`; `giveItem` (`craftedBy`, `bag.ts`) chamado em `professions.service.ts` (`give`); passa em `market.service.ts`, `guilds.service.ts`, `trade.service.ts`; `ItemDto.craftedBy` (`toItemDto`); cartão `ItemTooltip.tsx` (`.tip-seal`). **Sítio novo onde itens mudam de dono:** copiar `craftedBy`
 - **Preços por região:** `REGIONAL_PRICE_RULES`, `regionalPrice` (`trade-services.ts`) usados em `city.service.ts` (`price`: artesãos, recolhedores, caravanas a vender, mercador errante). **Guerra/território novo:** trocar a região do hex por quem a controla em `regionalPriceFactor`
+
+## Mapa do mundo: quem aparece (pedido #125)
+
+- Só tu e os amigos: filtro em `WorldPage.tsx` (`useFriends` de `social/api.ts`) sobre a presença; tamanho e nome da ficha em `map-scene.ts` (`Token`); e2e `foundation.spec.ts` ("players see each other in real time")

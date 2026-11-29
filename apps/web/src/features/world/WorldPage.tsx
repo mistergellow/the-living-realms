@@ -21,6 +21,7 @@ import { FormError } from '../../shared/ui/FormError';
 import { useLobbyActions } from '../rifts/lobby-api';
 import { NationFlag } from '../../shared/ui/NationFlag';
 import { useCaravans } from './caravans';
+import { useFriends } from '../social/api';
 import type { CaravanNow } from '@realms/game-core';
 
 /**
@@ -34,7 +35,14 @@ export function WorldPage() {
   const [hovered, setHovered] = useState<HexCoord | null>(null);
   const { self, log } = useWorldStore(useShallow((s) => ({ self: s.self, log: s.log })));
   const playersById = useWorldStore((s) => s.players);
-  const players = useMemo(() => Object.values(playersById), [playersById]);
+  // Request #125: the map shows only you and your friends.
+  const friends = useFriends(self?.id ?? null);
+  const players = useMemo(() => {
+    const ids = new Set((friends.data?.friends ?? []).map((f) => f.characterId));
+    return Object.values(playersById).filter(
+      (p) => p.characterId === self?.id || ids.has(p.characterId),
+    );
+  }, [playersById, friends.data, self?.id]);
   const boss = useWorldBoss(self?.id ?? null);
   const bossAt = boss.data && !boss.data.defeatedAt ? boss.data.position : null;
   const caravans = useCaravans();
@@ -64,7 +72,7 @@ export function WorldPage() {
         <aside className="hud-side">
           <section className="panel">
             <div className="panel-title">
-              <span>In the world ({players.length})</span>
+              <span>Friends in the world ({players.length - (self ? 1 : 0)})</span>
             </div>
             <ul className="player-list" data-testid="player-list">
               {players.map((p) => (

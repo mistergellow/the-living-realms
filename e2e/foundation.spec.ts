@@ -142,11 +142,12 @@ test('players see each other in real time', async ({ browser }) => {
   await a.getByRole('link', { name: 'World', exact: true }).click();
   await b.getByRole('link', { name: 'World', exact: true }).click();
 
-  await expect(a.getByTestId('player-list')).toContainText(nameB);
-  await expect(b.getByTestId('player-list')).toContainText(nameA);
+  // Request #125: the world map shows only you and your friends.
+  await expect(a.getByTestId('player-list')).toContainText(nameA);
+  await expect(a.getByTestId('player-list')).not.toContainText(nameB);
+  await expect(b.getByTestId('player-list')).not.toContainText(nameA);
 
   await b.close();
-  await expect(a.getByTestId('player-list')).not.toContainText(nameB);
   // Close it: an open world page keeps its canvas map rendering during later tests.
   await a.context().close();
   await b.context().close();
