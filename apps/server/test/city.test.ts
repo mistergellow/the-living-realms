@@ -332,7 +332,7 @@ describe('bag and storage grids (request #59)', () => {
     expect((await sort(h, 'bag')).statusCode).toBe(200);
   });
 
-  it('the storage holds 80 items', async () => {
+  it('the storage has a limit (200 since request #114)', async () => {
     const h = await hero();
     await t.dbHandle.sql`update characters set storage_slots = 1 where id = ${h.id}`;
     const rod = ((await get(h)).json() as CityDto).sheet.inventory.find(

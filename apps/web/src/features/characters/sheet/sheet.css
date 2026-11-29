@@ -1330,3 +1330,31 @@ button.bag-cell:focus-visible {
   z-index: 2;
   background: linear-gradient(180deg, rgb(26 19 13 / 0.97), rgb(12 9 6 / 0.98));
 }
+
+/* Request #113: Ctrl = compare with the equipped item. */
+.item-compare {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+.item-compare > .item-tip,
+.item-compare-equipped {
+  flex: 1 1 0;
+  min-width: 15rem;
+}
+.item-compare-equipped {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid #3a3027;
+}
+.tip-compare-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+}
+/* Request #113: room for both cards when comparing. */
+.game-tooltip:has(.item-compare) {
+  max-width: min(46rem, calc(100vw - 16px));
+  width: max-content;
+}

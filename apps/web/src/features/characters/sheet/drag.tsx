@@ -129,8 +129,10 @@ export function Tooltip({ anchor, children }: { anchor: DOMRect; children: React
     if (left < 8) left = Math.max(8, Math.min(vw - width - 8, anchor.left));
     let top = anchor.top;
     if (top + height > vh - 8) top = vh - height - 8;
-    setPos({ left, top: Math.max(8, top) });
-  }, [anchor]);
+    const next = { left, top: Math.max(8, top) };
+    // Request #113: the card can grow (Ctrl = compare): place it again, without looping.
+    setPos((p) => (p && p.left === next.left && p.top === next.top ? p : next));
+  }, [anchor, children]);
   return createPortal(
     <div
       ref={ref}

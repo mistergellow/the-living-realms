@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router';
 import { router } from './app/router';
 import { installAppFeel } from './lib/app-feel';
 import { installUiSounds } from './lib/audio';
+import { installStaleBuildReload } from './lib/stale-build';
 import { queryClient } from './lib/query-client';
 import '@fontsource/alegreya/400.css';
 import '@fontsource/alegreya/400-italic.css';
@@ -23,6 +24,8 @@ import './styles/global.css';
 import './styles/theme.css';
 import './styles/game-feel.css'; // request #87, loaded last
 
+// Request #112: a page from before a deploy reloads instead of breaking.
+installStaleBuildReload();
 installAppFeel();
 installUiSounds(); // request #87: every control sounds like a game control
 

@@ -14,8 +14,8 @@ export const INVENTORY_RULES = {
   /** Bag slots (a stack of materials uses one slot). Equipped items do not count. */
   // Request #72: 40 (was 20, D97).
   bagSlots: 40,
-  /** Request #59: city storage slots (more can be unlocked later). */
-  storageSlots: 80,
+  /** Request #59: city storage slots; request #114: 200 (was 80). */
+  storageSlots: 200,
 } as const;
 
 /** Request #63: player market (cities only). PROVISIONAL (A127). */

@@ -1,5 +1,6 @@
 import type { Application } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
+import { isChunkLoadError, reloadForNewBuild } from '../../lib/stale-build';
 
 /** What every canvas scene implements. */
 export interface PixiScene {
@@ -81,6 +82,8 @@ export function usePixiScene<S extends PixiScene>(
         }
         setScene(sc);
       } catch (err) {
+        // Request #112: an old build's chunk after a deploy — reload once instead.
+        if (isChunkLoadError(err) && reloadForNewBuild()) return;
         console.warn('Canvas renderer unavailable, using the fallback view.', err);
         if (!cancelled) setFailed(true);
       }

@@ -1410,6 +1410,58 @@ export const HARMFUL_STATUSES: StatusId[] = [
   'shock',
 ];
 
+/**
+ * Request #112: a status an ability applies, in plain words with what it
+ * does ("Weakened −32% damage for 2 rounds", "Marked: its next hit taken is a
+ * critical hit"), instead of a bare name and number.
+ */
+export function statusEffectText(e: Extract<AbilityEffect, { kind: 'status' }>): string {
+  const n = STATUS_NAMES[e.status];
+  const v = e.value ?? 0;
+  const rounds =
+    e.turns >= 99 ? ' for the whole fight' : ` for ${e.turns} round${e.turns > 1 ? 's' : ''}`;
+  switch (e.status) {
+    case 'mark':
+      return `${n}${rounds}: its next hit taken is a critical hit`;
+    case 'weaken':
+      return `${n}${rounds}: deals ${Math.min(75, v || 25)}% less damage`;
+    case 'vulnerable':
+      return `${n}${rounds}: takes ${v || 50}% more damage`;
+    case 'stun':
+      return `${n}: loses its next round`;
+    case 'frozen':
+      return `${n}: loses its next round; a physical hit shatters it (×2)`;
+    case 'bleed':
+    case 'burn':
+    case 'poison':
+      return `${n} ${v} per round${rounds}`;
+    case 'regen':
+      return `Regenerates ${v} HP per round${rounds}`;
+    case 'strength':
+      return `+${v} damage on every hit${rounds}`;
+    case 'thorns':
+      return `${n} ${v}: attackers take ${v} damage${rounds}`;
+    case 'counter':
+      return `${n} ${v}: strikes back at melee attackers${rounds}`;
+    case 'chill':
+      return `${n} ${v} (3 freeze solid): −${v} Focus per round${rounds}`;
+    case 'blind':
+      return `${n}${rounds}: ${v || 25}% chance to miss`;
+    case 'shock':
+      return `${n}: its next hit taken also jumps to a neighbour (half)`;
+    case 'guard':
+      return `Guarded${rounds}: you take the hits meant for them`;
+    case 'taunt':
+      return `${n}${rounds}: foes must attack this unit`;
+    case 'intangible':
+      return `${n}${rounds}: every hit deals at most 1`;
+    case 'stun_immune':
+      return `${n}${rounds}: cannot be stunned`;
+    default:
+      return `${n}${v ? ` ${v}` : ''}${rounds}`;
+  }
+}
+
 /** Request #97 (C2): "Pushes the target 1 back", "You advance 1"… */
 export function moveText(e: Extract<AbilityEffect, { kind: 'move' }>): string {
   const n = Math.abs(e.by);
@@ -1488,9 +1540,7 @@ export function describeEffects(a: AbilityDef): string[] {
       case 'block':
         return [`Dodge ${e.min}–${e.max}`];
       case 'status':
-        return [
-          `${STATUS_NAMES[e.status]}${e.value ? ` ${e.value}` : ''} for ${e.turns} turn${e.turns > 1 ? 's' : ''}`,
-        ];
+        return [statusEffectText(e)];
       case 'swap':
         return [];
       case 'summon':

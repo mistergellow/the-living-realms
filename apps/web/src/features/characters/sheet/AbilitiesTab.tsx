@@ -6,7 +6,7 @@ import { FormError } from '../../../shared/ui/FormError';
 import { AbilityIcon, abilitySchool, type AbilitySchool } from '../../rifts/AbilityIcon';
 import { useLoadout } from '../api';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
-import { AbilityEffects } from '../../../shared/ui/EffectIcon';
+import { AbilityEffects, StatusHelp } from '../../../shared/ui/EffectIcon';
 
 /*
  * Abilities tab (requests #39, #94). Three parts, top to bottom:
@@ -204,6 +204,8 @@ function Detail(props: {
       <p className="sk-desc">
         <Rich text={a.description} />
       </p>
+      {/* Request #112: what each status it uses means. */}
+      <StatusHelp abilityId={a.id} />
       {props.kind === 'skill' && (
         <div className="sk-detail-actions">
           {props.slot >= 0 ? (

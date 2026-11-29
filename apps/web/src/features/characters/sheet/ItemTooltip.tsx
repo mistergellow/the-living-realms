@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import {
   abilityElement,
   describeEffects,
@@ -5,8 +6,6 @@ import {
   positionRule,
   skillAtLevel,
   skillPerks,
-  STATUS_DESCRIPTIONS,
-  STATUS_NAMES,
   ARMOR_RESIST_RULES,
   ELEMENT_NAMES,
   getAbility,
@@ -22,7 +21,7 @@ import {
   RARITY_NAMES,
 } from '@realms/game-core';
 import { Rich } from '../../../shared/ui/Rich';
-import { AbilityEffects } from '../../../shared/ui/EffectIcon';
+import { AbilityEffects, StatusHelp } from '../../../shared/ui/EffectIcon';
 import type { AttributeKey, EquipSlot, ItemDto } from '@realms/shared';
 import { SLOT_LABELS } from './slots';
 import { useActiveCharacter } from '../active-character';
@@ -59,7 +58,7 @@ function slotsText(slots: EquipSlot[]): string {
  * card's parts (request #37): name coloured by rarity (= number of bonus
  * effects), BASE-attribute requirements, bonus effects and rune slots.
  */
-export function ItemTooltipBody({ item }: { item: ItemDto }) {
+function ItemCard({ item }: { item: ItemDto }) {
   const w = item.weapon;
   // Request #65: your own damage with this weapon (your total attributes).
   const characterId = useActiveCharacter((s) => s.characterId);
@@ -299,25 +298,7 @@ export function ItemTooltipBody({ item }: { item: ItemDto }) {
                 </li>
               ))}
             </ul>
-            {(() => {
-              // The statuses it uses, explained.
-              const ids = [
-                ...new Set(
-                  [...sk.effects, ...skillPerks(sk.id).flatMap((p) => p.effects)].flatMap((e) =>
-                    e.kind === 'status' ? [e.status] : [],
-                  ),
-                ),
-              ];
-              return ids.length > 0 ? (
-                <ul className="tip-effects tip-status-help">
-                  {ids.map((st) => (
-                    <li key={st}>
-                      <Rich text={`${STATUS_NAMES[st]}: ${STATUS_DESCRIPTIONS[st]}`} />
-                    </li>
-                  ))}
-                </ul>
-              ) : null;
-            })()}
+            <StatusHelp abilityId={sk.id} />
             {positionRule(sk).from.length < 4 && (
               <span className="muted small">
                 Use from: {positionRule(sk).from.join(', ')} position
@@ -399,6 +380,69 @@ export function ItemTooltipBody({ item }: { item: ItemDto }) {
         </div>
       )}
       {item.broken && <p className="tip-warn">Broken: cannot be equipped until repaired.</p>}
+    </div>
+  );
+}
+
+/*
+ * Request #113: hold Ctrl (or ⌘) while looking at an item to see what you
+ * have equipped in the same slot next to it.
+ */
+let compareHeld = false;
+const compareListeners = new Set<() => void>();
+function setCompare(v: boolean) {
+  if (compareHeld === v) return;
+  compareHeld = v;
+  for (const l of compareListeners) l();
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => setCompare(e.ctrlKey || e.metaKey));
+  window.addEventListener('keyup', (e) => setCompare(e.ctrlKey || e.metaKey));
+  window.addEventListener('blur', () => setCompare(false));
+}
+function useCompareHeld(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      compareListeners.add(l);
+      return () => compareListeners.delete(l);
+    },
+    () => compareHeld,
+    () => false,
+  );
+}
+
+/** The item card; with Ctrl held, the equipped item(s) of the same slot beside it. */
+export function ItemTooltipBody({ item }: { item: ItemDto }) {
+  const held = useCompareHeld();
+  const characterId = useActiveCharacter((s) => s.characterId);
+  const sheet = useCharacterSheet(characterId);
+  const equipped = item.equippedSlot
+    ? []
+    : [
+        ...new Map(
+          item.slots
+            .map((slot) => sheet.data?.equipment[slot] ?? null)
+            .filter((x): x is ItemDto => !!x && x.id !== item.id)
+            .map((x) => [x.id, x]),
+        ).values(),
+      ];
+  if (!equipped.length) return <ItemCard item={item} />;
+  if (!held)
+    return (
+      <>
+        <ItemCard item={item} />
+        <p className="tip-compare-hint muted small">Hold Ctrl to compare with what you wear.</p>
+      </>
+    );
+  return (
+    <div className="item-compare" data-testid="item-compare">
+      <ItemCard item={item} />
+      {equipped.map((e) => (
+        <div key={e.id} className="item-compare-equipped">
+          <span className="tip-label">Equipped</span>
+          <ItemCard item={e} />
+        </div>
+      ))}
     </div>
   );
 }

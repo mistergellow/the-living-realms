@@ -244,6 +244,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Ouro, cidade (loja, armazém, ferreiro) e mochila (pedido #50)
 
+- **Tamanho do armazém (pedido #114: 200):** `INVENTORY_RULES.storageSlots` (`economy.ts`) **e** o valor por defeito de `characters.storage_slots` (`schema.ts`) + migração que sobe as personagens existentes (0026)
+
 - Regras: `content/economy.ts` (`INVENTORY_RULES`, `SHOP_STOCK`, `npcSellPrice`, `WEAPON_FAMILIES`, `weaponFamily`, `UPGRADE_STEPS`, `upgradeQuote`, `upgradeOutcome`), ouro dos Rifts `RIFT_GOLD_RULES` (`rifts.ts`), raridade por tier `dropAffixWeightsByTier` (`affixes.ts`)
 - BD: `characters.gold`, `items.in_storage`, `character_skills.level` (migração 0015)
 - Servidor: `modules/city/` (`CityService`, rotas `/characters/:id/city/...`), `characters/bag.ts` (`giveItem`, `assertBagRoom`, `bagUsed` — **toda a entrada de itens deve passar por `giveItem`**), `characters/ap.ts` (`spendAp`); `itemsRepository.listByCharacter` exclui o armazém

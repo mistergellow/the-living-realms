@@ -47,16 +47,22 @@ test('a Rift fight on a phone keeps going (request #101)', async ({ page }) => {
   const dest = riftSites()
     .filter((s) => s.rift!.tier === 1)
     .sort((a, b) => hexDistance(west, a) - hexDistance(west, b))[0]!;
-  await page.request.post(`/api/characters/${id}/move`, { data: { to: { q: dest.q, r: dest.r } } });
+  const moved = await page.request.post(`/api/characters/${id}/move`, {
+    data: { to: { q: dest.q, r: dest.r } },
+  });
+  expect(moved.status(), await moved.text()).toBe(200);
   const enter = page.getByRole('button', { name: /Enter the Rift/ });
-  // The hex screen follows the move through the world connection; reload if it lags.
-  if (
-    !(await enter.waitFor({ timeout: 10_000 }).then(
-      () => true,
-      () => false,
-    ))
-  )
-    await page.reload();
+  // The hex screen follows the move through the world connection; if it lags, look again.
+  for (let i = 0; i < 3; i++) {
+    if (
+      await enter.waitFor({ timeout: 8_000 }).then(
+        () => true,
+        () => false,
+      )
+    )
+      break;
+    await page.goto('/home');
+  }
   await enter.click();
   await page.getByRole('button', { name: 'Enter solo' }).click();
   await expect(page).toHaveURL(/\/rifts\/runs\//);

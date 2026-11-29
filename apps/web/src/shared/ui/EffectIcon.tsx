@@ -4,6 +4,7 @@ import {
   STATUS_NAMES,
   statusPolarity,
   moveText,
+  skillPerks,
   type AbilityDef,
   damageTypeLabel,
 } from '@realms/game-core';
@@ -328,4 +329,33 @@ export function AbilityEffects({ abilityId, power = 1 }: { abilityId: string; po
   const a = getAbility(abilityId);
   if (!a) return null;
   return <span className="fx-row">{abilityEffectIcons(a, power)}</span>;
+}
+
+/**
+ * Request #112: the statuses an ability uses (level bonuses included), each
+ * explained — for the skills page and the skill books.
+ */
+export function StatusHelp({ abilityId }: { abilityId: string }) {
+  const a = getAbility(abilityId);
+  if (!a) return null;
+  const ids = [
+    ...new Set(
+      [...a.effects, ...skillPerks(abilityId).flatMap((p) => p.effects)].flatMap((e) =>
+        e.kind === 'status' ? [e.status] : [],
+      ),
+    ),
+  ];
+  if (!ids.length) return null;
+  return (
+    <ul className="status-help" data-testid="status-help">
+      {ids.map((st) => (
+        <li key={st} data-polarity={statusPolarity(st)}>
+          <StatusIcon id={st} value={0} turns={99} />
+          <span>
+            <strong>{STATUS_NAMES[st]}</strong> — {STATUS_DESCRIPTIONS[st]}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }

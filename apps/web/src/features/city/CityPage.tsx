@@ -505,7 +505,7 @@ function Shop({ city, busy, run }: Props) {
 
 /**
  * Storage (requests #50, #52, #59): two grids of fixed positions — the bag
- * (20) and the storage (80). Drag between them, stack on the same item,
+ * (40) and the storage (200). Drag between them, stack on the same item,
  * Shift + drop to split, Sort each grid. Search dims what does not match.
  */
 function Storage({ city, busy }: Props) {

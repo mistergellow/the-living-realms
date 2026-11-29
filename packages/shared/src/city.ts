@@ -14,7 +14,7 @@ export interface CityDto {
   sheet: CharacterSheetDto;
   storage: ItemDto[];
   bag: { used: number; slots: number };
-  /** Request #59: storage size (80; more can be unlocked later). */
+  /** Request #59: storage size (200 since request #114; more can be unlocked later). */
   storageSlots: number;
   /** Request #59: each offer carries the item card (for the grid and its tooltip). */
   shop: Array<{ defId: string; name: string; price: number; item: ItemDto }>;

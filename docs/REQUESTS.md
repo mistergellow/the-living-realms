@@ -2601,3 +2601,49 @@ os alvos e o tipo de dano; **os efeitos por extenso** ao nível que vais ter
 usa (ex.: "Marked: the next hit it takes is a guaranteed critical hit…");
 de que posição se usa; e os **bónus de nível** (M1, P) quando os tem.
 `ItemTooltip.tsx` (bloco `book-skill`).
+
+### #112 — 2026-11-29 — Skills por extenso; combates sem animações
+
+**Pedido:** a página das abilities também tem de dizer por extenso (print:
+"Marked 32 for 2 turns"); os combates ficaram sem animações e parecem todos
+bugados.
+
+**Resultado:**
+
+- **Textos dos estados** (`statusEffectText` em `content/abilities.ts`, usado
+  por `describeEffects` em todo o lado): "Marked for 2 rounds: its next hit
+  taken is a critical hit", "Weakened for 2 rounds: deals 32% less damage",
+  "Bleed 3 per round…", "Stunned: loses its next round"…; e por baixo da
+  descrição, **cada estado explicado** (`StatusHelp` em `EffectIcon.tsx`) na
+  página de skills e nos livros.
+- **Animações:** com o servidor de desenvolvimento e com o build de produção
+  servido pelo servidor (como no Railway), as animações funcionam com Sword,
+  Bow, Dagger e Fireball, sem erros. Causa provável: depois de um deploy, uma
+  página aberta antes pede os ficheiros do build antigo, que já não existem;
+  o canvas do combate não arranca e o jogo passa ao modo sem animação.
+  Corrigido: o `index.html` sai **sem cache** (os ficheiros com hash com cache
+  longa) e, se um ficheiro do build antigo falhar a carregar, **a página
+  recarrega sozinha** uma vez (`lib/stale-build.ts`, `vite:preloadError`,
+  `usePixiScene`). **Se voltar a acontecer: Ctrl+F5 e dizer-me.**
+
+### #113 — 2026-11-29 — Ctrl para comparar itens
+
+**Pedido:** ao ver itens, carregar em Ctrl (ou parecido) mostra o que estamos
+a usar, para comparar.
+
+**Resultado:** com **Ctrl** (ou ⌘) carregado, o cartão de qualquer item que
+não esteja equipado mostra ao lado o(s) item(ns) equipado(s) no mesmo slot
+("Equipped"); sem Ctrl aparece a dica "Hold Ctrl to compare with what you
+wear". Funciona em todo o lado onde há cartões de item (mochila, armazém,
+loja, mercado, guild). `ItemTooltipBody`/`useCompareHeld` (`ItemTooltip.tsx`),
+`Tooltip` volta a posicionar-se quando o cartão cresce (`drag.tsx`),
+`.item-compare` (`sheet.css`).
+
+### #114 — 2026-11-29 — Armazém com 200 lugares
+
+**Pedido:** alterar o tamanho do armazém para 200.
+
+**Resultado:** `INVENTORY_RULES.storageSlots` = 200 (era 80); o valor por
+defeito da coluna `characters.storage_slots` passa a 200 e a migração 0026
+sobe todas as personagens existentes para 200. O armazém da guild (40) fica
+igual.

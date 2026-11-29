@@ -135,11 +135,23 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   // Optional: serve the built SPA from the same origin (single-container deploys).
   const webDist = findWebDist(config.WEB_DIST_DIR, config.NODE_ENV);
   if (webDist && existsSync(webDist)) {
-    await app.register(fastifyStatic, { root: webDist, wildcard: false });
+    await app.register(fastifyStatic, {
+      root: webDist,
+      wildcard: false,
+      cacheControl: false,
+      // Request #112: hashed build files can be cached for ever; index.html never,
+      // so a deploy is picked up at once (old pages asked for chunks that were gone).
+      setHeaders: (res, path) => {
+        res.setHeader(
+          'Cache-Control',
+          /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        );
+      },
+    });
   }
   app.setNotFoundHandler((request, reply) => {
     if (webDist && request.method === 'GET' && !request.url.startsWith('/api/')) {
-      return reply.sendFile('index.html');
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
     }
     return reply.status(404).send({
       error: { code: ErrorCode.NOT_FOUND, message: 'Route not found.', requestId: request.id },

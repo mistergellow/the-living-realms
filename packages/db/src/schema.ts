@@ -132,8 +132,8 @@ export const characters = pgTable(
     reputation: bigint('reputation', { mode: 'number' }).notNull().default(0),
     /** Gold (request #50): from Rifts; spent in shops and at the blacksmith. */
     gold: bigint('gold', { mode: 'number' }).notNull().default(0),
-    /** Request #59: city storage size (80; more can be unlocked later). */
-    storageSlots: smallint('storage_slots').notNull().default(80),
+    /** Request #59: city storage size (200 since request #114; more can be unlocked later). */
+    storageSlots: smallint('storage_slots').notNull().default(200),
     /** Axial hex coordinates of the character on the world map. */
     hexQ: integer('hex_q').notNull(),
     hexR: integer('hex_r').notNull(),
