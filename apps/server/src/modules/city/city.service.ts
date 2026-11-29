@@ -389,26 +389,7 @@ export class CityService {
         defId: s.item,
         name: getItemDef(s.item)?.name ?? s.item,
         price: s.price,
-        item: toItemDto(
-          {
-            id: `shop-${s.item}`,
-            characterId: c.id,
-            itemDefId: s.item,
-            quality: 100,
-            quantity: 1,
-            equippedSlot: null,
-            inStorage: false,
-            slot: null,
-            source: 'shop',
-            upgradeLevel: 0,
-            grade: null,
-            specials: [],
-            runeSlots: [],
-            createdAt: new Date(0),
-            updatedAt: new Date(0),
-          },
-          base,
-        ),
+        item: this.catalogueItem(s.item, base),
       })),
       sellPrices,
       upgrades,
@@ -443,13 +424,43 @@ export class CityService {
     return { rank: row?.rank ?? def.startRank, points: row?.points ?? 0 };
   }
 
-  private async npcBusy(db: DbOrTx, npcId: string): Promise<number> {
+  /** An item card for something not owned (shop offers, what craftsmen make). */
+  private catalogueItem(defId: string, base: ReturnType<typeof baseAttributesOf>) {
+    return toItemDto(
+      {
+        id: `cat-${defId}`,
+        characterId: '',
+        itemDefId: defId,
+        quality: 100,
+        quantity: 1,
+        equippedSlot: null,
+        inStorage: false,
+        slot: null,
+        source: 'shop',
+        upgradeLevel: 0,
+        grade: null,
+        specials: [],
+        runeSlots: [],
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      },
+      base,
+    );
+  }
+
+  /**
+   * Orders one character has with an NPC that are still being worked on.
+   * Request #107: every player has their own queue with each NPC — other
+   * players never fill it up.
+   */
+  private async npcBusy(db: DbOrTx, npcId: string, characterId: string): Promise<number> {
     const [row] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(npcOrders)
       .where(
         and(
           eq(npcOrders.npcId, npcId),
+          eq(npcOrders.characterId, characterId),
           eq(npcOrders.status, 'working'),
           sql`${npcOrders.readyAt} > now()`,
         ),
@@ -467,6 +478,7 @@ export class CityService {
     const have = (defId: string) =>
       bag.filter((i) => i.itemDefId === defId).reduce((n, i) => n + i.quantity, 0);
     const name = (defId: string) => getItemDef(defId)?.name ?? defId;
+    const base = baseAttributesOf(c);
     const list: NpcArtisansDto['list'] = [];
     for (const npc of npcArtisansIn(this.capitalOf(c))) {
       const prof = getProfession(npc.professionId);
@@ -479,7 +491,7 @@ export class CityService {
         professionName: prof.name,
         rank,
         rankName: rankName(rank),
-        busy: await this.npcBusy(db, npc.id),
+        busy: await this.npcBusy(db, npc.id, c.id),
         queue: NPC_CRAFT_RULES.queue,
         recipes: prof.activities
           .filter((a) => npcCanMake(a, rank))
@@ -494,8 +506,15 @@ export class CityService {
               name: name(i.item),
               qty: i.qty,
               have: have(i.item),
+              item: this.catalogueItem(i.item, base),
             })),
-            outputs: a.outputs.map((o) => ({ defId: o.item, name: name(o.item), ...o })),
+            outputs: a.outputs.map((o) => ({
+              defId: o.item,
+              name: name(o.item),
+              min: o.min,
+              max: o.max,
+              item: this.catalogueItem(o.item, base),
+            })),
           })),
       });
     }
@@ -515,6 +534,10 @@ export class CityService {
           npcName: npc?.name ?? o.npcId,
           capital: npc?.capital ?? '',
           recipeName: (prof && findActivity(prof, o.activityId)?.name) ?? o.activityId,
+          item: (() => {
+            const out = prof && findActivity(prof, o.activityId)?.outputs[0]?.item;
+            return out ? this.catalogueItem(out, base) : null;
+          })(),
           readyAt: o.readyAt.toISOString(),
           ready: o.readyAt.getTime() <= now,
           here: !!npc && npc.capital === this.capitalOf(c),
@@ -534,8 +557,10 @@ export class CityService {
       const state = await this.npcState(tx, npc.id);
       if (!activity || !npcCanMake(activity, state.rank))
         throw errors.validation(`${npc.name} cannot make that.`);
-      if ((await this.npcBusy(tx, npc.id)) >= NPC_CRAFT_RULES.queue)
-        throw errors.validation(`${npc.name} is busy. Come back later.`);
+      if ((await this.npcBusy(tx, npc.id, c.id)) >= NPC_CRAFT_RULES.queue)
+        throw errors.validation(
+          `${npc.name} is already working on ${NPC_CRAFT_RULES.queue} of your orders. Collect one first.`,
+        );
       for (const i of activity.inputs) await this.consume(tx, c, i.item, i.qty);
       const gold = npcOrderGold(activity);
       await this.spendGold(tx, c, gold);

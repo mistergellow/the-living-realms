@@ -96,9 +96,9 @@ const minutes = (s: number) =>
     : `${Math.round(s / 60)} min`;
 
 /**
- * Request #105 (D151): NPC craftsmen. They make what players make — worse,
- * dearer and slower: you hand over the materials and the gold, wait in real
- * time and collect the work here. A player with the profession does better.
+ * Request #105 (D151): NPC craftsmen — worse, dearer and slower than a
+ * player. Request #107: icons instead of text (tap one to see what it takes),
+ * and every player has their own queue with each craftsman.
  */
 function Artisans({ city, busy, run }: Props) {
   const { list, orders } = city.artisans;
@@ -108,91 +108,106 @@ function Artisans({ city, busy, run }: Props) {
     const t = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(t);
   }, []);
+  /** Selected recipe per craftsman. */
+  const [pick, setPick] = useState<Record<string, string>>({});
   return (
     <div className="stack" data-testid="artisans">
-      <p className="muted small" style={{ margin: 0 }}>
-        Craftsmen make what players make — for your materials and gold, in real time, and never as
-        well as a player who has raised the profession (they stop at Expert).
-      </p>
       {orders.length > 0 && (
-        <section className="panel stack" data-testid="npc-orders">
-          <h3 style={{ margin: 0 }}>Your orders</h3>
-          <ul className="city-list">
-            {orders.map((o) => (
-              <li key={o.id} className="city-row">
-                <span className="city-name">
-                  {o.recipeName} · {o.npcName} ({o.capital})
-                </span>
-                <span className="muted small">
-                  {o.ready
-                    ? 'Ready'
-                    : `Ready in ${minutes(Math.max(0, (Date.parse(o.readyAt) - now) / 1000))}`}
-                </span>
-                <button
-                  className="btn btn-sm btn-primary"
-                  disabled={busy || !o.ready || !o.here}
-                  title={o.here ? undefined : `Collect it in ${o.capital}`}
-                  onClick={() => run('artisans/collect', { orderId: o.id })}
-                >
-                  Collect
-                </button>
-              </li>
-            ))}
-          </ul>
+        <section className="panel npc-orders" data-testid="npc-orders">
+          {orders.map((o) => (
+            <div
+              key={o.id}
+              className="npc-order"
+              title={`${o.recipeName} · ${o.npcName} (${o.capital})`}
+            >
+              {o.item && <ItemIcon item={o.item} />}
+              <span className="npc-order-time">
+                {o.ready ? '✓' : minutes(Math.max(0, (Date.parse(o.readyAt) - now) / 1000))}
+              </span>
+              <button
+                className="btn btn-sm btn-primary"
+                disabled={busy || !o.ready || !o.here}
+                title={o.here ? undefined : `Collect it in ${o.capital}`}
+                onClick={() => run('artisans/collect', { orderId: o.id })}
+              >
+                Collect
+              </button>
+            </div>
+          ))}
         </section>
       )}
       {!city.capital && <p className="muted">Craftsmen work in the capitals.</p>}
-      {list.map((npc) => (
-        <section key={npc.id} className="panel stack npc-artisan" data-testid="npc-artisan">
-          <header className="npc-head">
-            <strong>{npc.name}</strong>
-            <span className="muted small">
-              {npc.professionName} · {npc.rankName} · {npc.busy}/{npc.queue} orders
-            </span>
-          </header>
-          {npc.recipes.length === 0 ? (
-            <p className="muted small">Nothing to make at this rank yet.</p>
-          ) : (
-            <ul className="city-list">
-              {npc.recipes.map((r) => {
-                const missing = r.inputs.some((i) => i.have < i.qty);
-                return (
-                  <li key={r.activityId} className="city-row">
-                    <span className="city-name">
-                      {r.name}
-                      <span className="muted small">
-                        {' '}
-                        →{' '}
-                        {r.outputs
-                          .map(
-                            (o) => `${o.min === o.max ? o.min : `${o.min}–${o.max}`} × ${o.name}`,
-                          )
-                          .join(', ')}
-                      </span>
-                    </span>
-                    <span className="muted small">
-                      {r.inputs.map((i) => `${i.qty} × ${i.name} (${i.have})`).join(', ') ||
-                        'no materials'}{' '}
-                      · {r.gold} gold · {minutes(r.seconds)} · {r.chance}%
-                    </span>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      disabled={
-                        busy || missing || city.sheet.gold < r.gold || npc.busy >= npc.queue
-                      }
-                      onClick={() =>
-                        run('artisans/order', { npcId: npc.id, activityId: r.activityId })
-                      }
+      {list.map((npc) => {
+        const r = npc.recipes.find((x) => x.activityId === pick[npc.id]);
+        const missing = r ? r.inputs.some((i) => i.have < i.qty) : true;
+        const full = npc.busy >= npc.queue;
+        return (
+          <section key={npc.id} className="panel stack npc-artisan" data-testid="npc-artisan">
+            <header className="npc-head">
+              <strong>{npc.name}</strong>
+              <span className="muted small">
+                {npc.rankName} · your orders {npc.busy}/{npc.queue}
+              </span>
+            </header>
+            <div className="npc-grid" role="listbox" aria-label={`${npc.name} can make`}>
+              {npc.recipes.map((x) => (
+                <button
+                  key={x.activityId}
+                  type="button"
+                  role="option"
+                  aria-selected={pick[npc.id] === x.activityId}
+                  className="npc-recipe"
+                  title={x.name}
+                  onClick={() =>
+                    setPick((p) => ({
+                      ...p,
+                      [npc.id]: p[npc.id] === x.activityId ? '' : x.activityId,
+                    }))
+                  }
+                >
+                  <ItemIcon item={x.outputs[0]!.item} />
+                  {x.outputs[0]!.max > 1 && <b className="npc-qty">×{x.outputs[0]!.max}</b>}
+                </button>
+              ))}
+            </div>
+            {r && (
+              <div className="npc-detail" data-testid="npc-recipe">
+                <strong>{r.name}</strong>
+                <span className="npc-inputs">
+                  {r.inputs.map((i) => (
+                    <span
+                      key={i.defId}
+                      className="npc-input"
+                      data-missing={i.have < i.qty}
+                      title={`${i.name}: you have ${i.have}`}
                     >
-                      Order
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      ))}
+                      <ItemIcon item={i.item} />
+                      <b>
+                        {i.have}/{i.qty}
+                      </b>
+                    </span>
+                  ))}
+                </span>
+                <span className="npc-facts">
+                  <span title="Gold">
+                    <Icon name="coin" /> {r.gold}
+                  </span>
+                  <span title="Time">⏳ {minutes(r.seconds)}</span>
+                  <span title="Chance of success">{r.chance}%</span>
+                </span>
+                <button
+                  className="btn btn-sm btn-primary"
+                  disabled={busy || missing || city.sheet.gold < r.gold || full}
+                  title={full ? 'Collect one of your orders first' : undefined}
+                  onClick={() => run('artisans/order', { npcId: npc.id, activityId: r.activityId })}
+                >
+                  Order
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

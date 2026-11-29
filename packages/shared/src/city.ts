@@ -76,7 +76,7 @@ export interface NpcArtisansDto {
     professionName: string;
     rank: number;
     rankName: string;
-    /** Orders they are working on (everyone's) and how many they take at once. */
+    /** Request #107: YOUR orders they are working on, and how many of yours they take at once. */
     busy: number;
     queue: number;
     recipes: Array<{
@@ -86,8 +86,8 @@ export interface NpcArtisansDto {
       chance: number;
       gold: number;
       seconds: number;
-      inputs: Array<{ defId: string; name: string; qty: number; have: number }>;
-      outputs: Array<{ defId: string; name: string; min: number; max: number }>;
+      inputs: Array<{ defId: string; name: string; qty: number; have: number; item: ItemDto }>;
+      outputs: Array<{ defId: string; name: string; min: number; max: number; item: ItemDto }>;
     }>;
   }>;
   /** Your orders not yet collected (in any capital). */
@@ -96,6 +96,8 @@ export interface NpcArtisansDto {
     npcName: string;
     capital: string;
     recipeName: string;
+    /** What it makes (icon). */
+    item: ItemDto | null;
     readyAt: string;
     ready: boolean;
     /** You are in the capital where it can be collected. */

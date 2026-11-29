@@ -227,3 +227,98 @@
 .city-healer {
   flex: none;
 }
+
+/* Request #107: craftsmen as icon grids; tap one to see what it takes. */
+.npc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.npc-recipe {
+  position: relative;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 1px solid #3a3027;
+  border-radius: 0.35rem;
+  background: #120e0b;
+  cursor: pointer;
+}
+.npc-recipe[aria-selected='true'] {
+  border-color: #e0b85a;
+  box-shadow: 0 0 0 2px rgb(224 184 90 / 0.4);
+}
+.npc-recipe .item-icon,
+.npc-input .item-icon,
+.npc-order .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.npc-qty {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 0.7rem;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+}
+.npc-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #2c251e;
+}
+.npc-inputs {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+.npc-input {
+  position: relative;
+  display: inline-block;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.npc-input b {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  background: rgb(0 0 0 / 0.85);
+  color: #cfe8c8;
+}
+.npc-input[data-missing='true'] b {
+  color: #ff8f8f;
+}
+.npc-facts {
+  display: inline-flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+.npc-orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.npc-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.npc-order > .item-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.npc-order-time {
+  font-size: 0.8rem;
+  min-width: 2.5rem;
+}
+.npc-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}

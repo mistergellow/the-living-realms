@@ -25,7 +25,7 @@ export const NPC_CRAFT_RULES = {
   /** Gold per order: base + perComplexity2 × complexity². */
   goldBase: 5,
   goldPerComplexity2: 5,
-  /** Orders one NPC works on at once (for every player together). */
+  /** Request #107: orders one NPC works on at once FOR EACH PLAYER (no shared queue). */
   queue: 3,
   /** Share of the Mastery a player would earn that the NPC earns per order. */
   masteryShare: 0.5,
