@@ -159,6 +159,8 @@ export interface RunState {
   lootRoll?: LootRollState;
   /** Gold found on the way per character (request #50), kept only on victory. */
   gold?: Record<string, number>;
+  /** Request #110: enemies the party killed, by family (hunting contracts). */
+  kills?: Record<string, number>;
 }
 
 export type RunResult =
@@ -805,12 +807,18 @@ function rollMonsterDrops(s: RunState): void {
   const c = s.combat;
   if (!c || (s.mode && s.mode !== 'rift')) return;
   const table = monsterDropTable(getRift(s.riftId)?.theme?.id);
-  if (!table.length) return;
   const done = new Set(c.dropsRolled ?? []);
   const fallen = c.combatants.filter(
     (u) => u.side === 'enemies' && u.downed && !done.has(u.id) && !u.id.includes(':s'),
   );
   if (!fallen.length) return;
+  // Request #110: kills by family, for the hunting contracts (once per enemy).
+  s.kills ??= {};
+  for (const u of fallen) if (u.family) s.kills[u.family] = (s.kills[u.family] ?? 0) + 1;
+  if (!table.length) {
+    c.dropsRolled = [...done, ...fallen.map((u) => u.id)];
+    return;
+  }
   const rng = new Rng(s.rng);
   const total = table.reduce((n, l) => n + l.weight, 0);
   for (const u of fallen) {

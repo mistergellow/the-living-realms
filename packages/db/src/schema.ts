@@ -736,6 +736,36 @@ export const npcOrders = pgTable(
 
 export type NpcOrder = typeof npcOrders.$inferSelect;
 
+// Request #110: a point of interest used today (one action per player and day).
+export const poiVisits = pgTable(
+  'poi_visits',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    poiId: text('poi_id').notNull(),
+    day: text('day').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.poiId, t.day] })],
+);
+
+// Request #110: daily contracts (game-core `dailyContracts`): progress of the
+// hunting ones and whether each was handed in / claimed.
+export const contractProgress = pgTable(
+  'contract_progress',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    slot: smallint('slot').notNull(),
+    progress: integer('progress').notNull().default(0),
+    done: boolean('done').notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.day, t.slot] })],
+);
+
 // Request #109: what a player bought from an NPC gatherer (their own stock,
 // refilled over time — game-core `supplyLeft`). One row per offer.
 export const npcSupply = pgTable(

@@ -25,7 +25,21 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
     <div className="stack locals" data-testid="locals">
       <FormError error={locals.error ?? action.error} />
       {d.message && <p className="city-message">{d.message}</p>}
-      {d.suppliers.length === 0 && !d.merchant.here && (
+      {d.poi && (
+        // Request #110: a point of interest — one action per day ([story] texts).
+        <section className="local local-poi" data-testid="poi" data-kind={d.poi.kind}>
+          <strong>{d.poi.name}</strong>
+          <span className="muted small">{d.poi.text}</span>
+          <button
+            className="btn btn-sm btn-primary"
+            disabled={action.isPending || d.poi.usedToday}
+            onClick={() => buy('poi', {})}
+          >
+            {d.poi.usedToday ? 'Done today' : d.poi.action}
+          </button>
+        </section>
+      )}
+      {d.suppliers.length === 0 && !d.merchant.here && !d.poi && (
         <p className="muted small" style={{ margin: 0 }}>
           Nobody lives here.
         </p>

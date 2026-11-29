@@ -1,6 +1,7 @@
 import { healthOf, saveHpLost } from '../characters/health.js';
 import {
   characters,
+  contractProgress,
   items,
   riftLobbies,
   riftLobbyMembers,
@@ -63,6 +64,8 @@ import {
   type RunMember,
   type RunResult,
   type RunState,
+  dailyContracts,
+  dayKey,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -87,6 +90,27 @@ import { settleWorldBossFight } from '../worldboss/worldboss.repository.js';
 import { AppError, errors } from '../../lib/errors.js';
 import type { CharacterSheetService } from '../characters/sheet.service.js';
 import { riftsRepository as repo } from './rifts.repository.js';
+
+/** Request #110: add kills (by family) to today's hunting contracts of these characters. */
+async function addHuntProgress(
+  tx: DbOrTx,
+  characterIds: string[],
+  kills: Record<string, number>,
+): Promise<void> {
+  const day = dayKey();
+  for (const id of characterIds)
+    for (const k of dailyContracts(id, day)) {
+      const n = k.kind === 'hunt' && k.family ? (kills[k.family] ?? 0) : 0;
+      if (n <= 0) continue;
+      await tx
+        .insert(contractProgress)
+        .values({ characterId: id, day, slot: k.slot, progress: n })
+        .onConflictDoUpdate({
+          target: [contractProgress.characterId, contractProgress.day, contractProgress.slot],
+          set: { progress: sql`${contractProgress.progress} + ${n}` },
+        });
+    }
+}
 
 type ParticipantResult = { rewards?: RunRewardsDto; penalty?: RunPenaltyDto };
 
@@ -653,6 +677,8 @@ export class RiftsService {
       )
       .map((p) => p.characterId);
     const pooled = status === 'victory' && stayers.length >= LOOT_ROLL_RULES.minPlayers;
+    // Request #110: the party's kills count for each stayer's hunting contract today.
+    if (runState.kills) await addHuntProgress(tx, stayers, runState.kills);
     const pool: NonNullable<RunState['lootRoll']>['items'] = [];
     for (const p of await repo.participants(tx, run.id)) {
       if (p.leftAt) continue; // already penalised when they left

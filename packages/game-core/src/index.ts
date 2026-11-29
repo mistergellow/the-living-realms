@@ -45,3 +45,4 @@ export * from './reputation.js';
 export * from './content/economy.js';
 export * from './npc-artisans.js';
 export * from './npc-locals.js';
+export * from './world-life.js';

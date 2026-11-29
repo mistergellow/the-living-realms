@@ -1,6 +1,8 @@
 import {
   healerPrice,
   INVENTORY_RULES,
+  poiAt,
+  worldMapHexes,
   REGIONS,
   SHOP_STOCK,
   STARTER_TOOLS,
@@ -116,6 +118,38 @@ describe('city services (request #50)', () => {
     expect(there.merchant.here).toBe(true);
     expect(there.merchant.offers[0]!.bought).toBe(true);
     expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
+  });
+
+  it('points of interest and daily contracts (request #110)', async () => {
+    const h = await hero(0);
+    // A point of interest: once a day.
+    const poiHex = worldMapHexes().find((x) => poiAt(x))!;
+    await t.dbHandle
+      .sql`update characters set hex_q = ${poiHex.q}, hex_r = ${poiHex.r} where id = ${h.id}`;
+    const use = () =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/characters/${h.id}/locals/poi`,
+        headers: { cookie: h.cookie },
+      });
+    const first = (await use()).json() as LocalsDto;
+    expect(first.poi!.usedToday).toBe(true);
+    expect((await use()).statusCode).toBe(400);
+    // Back to the capital: today's contracts.
+    const west = REGIONS.west.capital!.hex;
+    await t.dbHandle
+      .sql`update characters set hex_q = ${west.q}, hex_r = ${west.r} where id = ${h.id}`;
+    const city = (await get(h)).json() as CityDto;
+    expect(city.contracts).toHaveLength(3);
+    const deliver = city.contracts.find((k) => k.kind === 'deliver')!;
+    expect((await post(h, 'contracts/turn-in', { slot: deliver.slot })).statusCode).toBe(400);
+    await give(h, deliver.item!.defId, deliver.qty);
+    const done = (await post(h, 'contracts/turn-in', { slot: deliver.slot })).json() as CityDto;
+    expect(done.contracts.find((k) => k.slot === deliver.slot)!.done).toBe(true);
+    expect(done.sheet.gold).toBe(deliver.gold);
+    // A hunt needs kills from Rifts.
+    const hunt = city.contracts.find((k) => k.kind === 'hunt')!;
+    expect((await post(h, 'contracts/turn-in', { slot: hunt.slot })).statusCode).toBe(400);
   });
 
   it('NPC craftsmen: materials + gold + time, collected where ordered (request #105)', async () => {

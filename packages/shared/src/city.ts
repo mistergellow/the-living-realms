@@ -9,6 +9,8 @@ export interface CityDto {
   healer: { price: number; lost: number };
   /** Request #105: NPC craftsmen here, and your orders with NPCs anywhere. */
   artisans: NpcArtisansDto;
+  /** Request #110: today's contracts on the board (3 per day). */
+  contracts: ContractDto[];
   sheet: CharacterSheetDto;
   storage: ItemDto[];
   bag: { used: number; slots: number };
@@ -117,6 +119,15 @@ export interface LocalsDto {
     role: string;
     offers: Array<{ defId: string; item: ItemDto; price: number; left: number; max: number }>;
   }>;
+  /** Request #110: the point of interest on this hex ([story] placeholder texts). */
+  poi: {
+    id: string;
+    kind: 'shrine' | 'camp' | 'ruins' | 'village';
+    name: string;
+    text: string;
+    action: string;
+    usedToday: boolean;
+  } | null;
   merchant: {
     name: string;
     here: boolean;
@@ -133,3 +144,22 @@ export const supplyBuySchema = z.object({
   qty: z.number().int().min(1).max(10).default(1),
 });
 export const merchantBuySchema = z.object({ index: z.number().int().min(0).max(10) });
+
+/** Request #110: a daily contract on a capital's board. */
+export interface ContractDto {
+  slot: number;
+  kind: 'deliver' | 'hunt';
+  /** What it asks, in words ("Deliver 6 × Log", "Kill 5 hollow monsters in Rifts"). */
+  title: string;
+  from: string;
+  item: ItemDto | null;
+  family: string | null;
+  qty: number;
+  /** deliver: how many you carry; hunt: kills counted today. */
+  progress: number;
+  gold: number;
+  reputation: number;
+  done: boolean;
+}
+
+export const contractTurnInSchema = z.object({ slot: z.number().int().min(0).max(5) });

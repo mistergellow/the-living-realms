@@ -1,6 +1,7 @@
 import {
   buySchema,
   itemActionSchema,
+  contractTurnInSchema,
   itemsActionSchema,
   merchantBuySchema,
   supplyBuySchema,
@@ -76,6 +77,18 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     const { id } = parse(params, request.params);
     const { supplierId, defId, qty } = parse(supplyBuySchema, request.body);
     return city.supplyBuy(account(request), id, supplierId, defId, qty);
+  });
+
+  app.post('/:id/locals/poi', async (request) => {
+    const { id } = parse(params, request.params);
+    return city.poiUse(account(request), id);
+  });
+
+  // Request #110: daily contracts on the capital's board.
+  app.post('/:id/city/contracts/turn-in', async (request) => {
+    const { id } = parse(params, request.params);
+    const { slot } = parse(contractTurnInSchema, request.body);
+    return city.contractTurnIn(account(request), id, slot);
   });
 
   app.post('/:id/locals/merchant/buy', async (request) => {

@@ -336,6 +336,8 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A166 | Artesãos NPC (pedido #106)                                       | um por profissão de crafting em cada capital, começam Apprentice ou Journeyman, **teto Expert**; chance = a de um jogador do mesmo rank **−10 %** (sem atributos nem ferramentas), **sem rendimento extra**; preço 5 + 5 × complexidade² ouro (+ os materiais); tempo 10 × complexidade² minutos; 3 encomendas ao mesmo tempo **por jogador** com cada NPC (pedido #107: sem fila partilhada); aprendem metade da mestria de um jogador por encomenda; sem reparações; levanta-se na capital onde se encomendou                                                                                                                                                                                                                                                                                                                           | `NPC_CRAFT_RULES`, `NPC_ARTISANS` (`game-core/src/npc-artisans.ts`)                                                                               |
 | A167 | NPCs de recolha (pedido #109)                                    | em todas as capitais (lenhador, mineiro, pescador, agricultor) e em ~1 em 8 hexes de terreno (o do terreno); vendem só recursos básicos: tora 4, erva 5, minério 5, gema bruta 14, peixe 3, linho 4, grão 3, carne 4, couro cru 5 ouro; **stock pessoal** de 10 por oferta que repõe 2 por hora (sem disputa entre jogadores)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `NPC_SUPPLY_RULES`, `suppliersAt` (`game-core/src/npc-locals.ts`)                                                                                 |
 | A168 | Mercador errante (pedido #109)                                   | muda de hex a cada **3 h** (hex de terra, nunca capital nem Rift); 4 ofertas do momento: livros de skill 120, materiais temáticos 45, materiais de família 60 ouro; **1 de cada por jogador** e visita; nome provisório "Zarek the Wanderer"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `WANDERING_MERCHANT_RULES`, `wanderingMerchant` (`npc-locals.ts`)                                                                                 |
+| A169 | Pontos de interesse (pedido #110)                                | em ~1 em 10 hexes de terreno (nunca capital nem Rift), pelo terreno: santuário (reza: +25 % vida), acampamento (descanso: +15 %), ruínas (procura: melhor de Agilidade/Precisão BASE + d10 vs 13 → 15–40 ouro; falha −10 % vida), aldeia (ajudar: +10 ouro, +1 reputação); **1 vez por dia** por jogador; nomes e textos `[story]` provisórios                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `POI_RULES`, `poiAt`, `searchRuins` (`game-core/src/world-life.ts`)                                                                               |
+| A170 | Contratos diários (pedido #110)                                  | 3 por dia por jogador no quadro de cada capital: entregar 4–8 recursos básicos (6 ouro cada), entregar 1–3 produtos das profissões (18 cada), matar 4–8 monstros de uma família nas Rifts (8 cada; contam as mortes do grupo para cada um, ao acabar a Rift); +3/+5 reputação; renovam-se à meia-noite UTC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `CONTRACT_RULES`, `dailyContracts` (`world-life.ts`), `RunState.kills` (`rift/run.ts`)                                                            |
 
 ---
 
@@ -2565,3 +2567,25 @@ interesse e contratos diários (D153).
   `city/Locals.tsx` (`LocalsPanel`), `useLocals` (`city/api.ts`), estação
   `people` (`HomePage.tsx`).
 - Testes: `game-core/test/npc-locals.test.ts`, `apps/server/test/city.test.ts`.
+
+### #110 — 2026-11-29 — Pontos de interesse e contratos diários (parte 2 do #109)
+
+**Resultado (A169/A170):**
+
+- **Pontos de interesse** nos hexes de terreno (~1 em 10): santuário,
+  acampamento, ruínas, aldeia — aparecem no painel **People** do hex com a ação
+  do dia (rezar, descansar, procurar com teste BASE, ajudar). Textos
+  `[story]` provisórios.
+- **Contratos diários**: separador **Contracts** na cidade (e estação na
+  capital): 3 por dia — entregar recursos, entregar produtos das profissões
+  (as profissões passam a dar dinheiro todos os dias), caçar uma família de
+  monstros nas Rifts. Ouro + reputação.
+- As Rifts contam as mortes por família (`RunState.kills`) e, ao acabar,
+  somam-nas ao contrato de caça de cada jogador que ficou.
+- Núcleo `game-core/src/world-life.ts`; BD `poi_visits`, `contract_progress`
+  (migração 0025); servidor `poiUse`, `contractsView`, `contractTurnIn`
+  (`city.service.ts`), `addHuntProgress` (`rifts.service.ts`); rotas
+  `POST …/locals/poi`, `POST …/city/contracts/turn-in`; contrato `ContractDto`,
+  `LocalsDto.poi`, `CityDto.contracts`; web `Contracts` (`CityPage.tsx`), POI em
+  `Locals.tsx`, ação `contracts` da capital.
+- Testes: `world-life.test.ts`, `themed-drops.test.ts` (mortes), `city.test.ts`.

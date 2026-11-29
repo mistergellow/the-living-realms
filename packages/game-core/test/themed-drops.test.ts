@@ -74,6 +74,8 @@ describe('themed drops', () => {
     expect(monster).toHaveLength(1);
     expect(['bone_dust', 'axe_iron', 'sinew_string']).toContain(monster[0]!.itemDefId);
     expect(s.combat!.log.some((e) => e.t === 'loot' && e.actorId === foe.id)).toBe(true);
+    // Request #110: kills by family, for the hunting contracts.
+    expect(s.kills?.[foe.family!]).toBe(1);
     const again = combatAction(s, 'a', { type: 'plan', abilityId: 'block' });
     if (!again.ok) throw new Error(again.reason);
     expect(again.state.grants.filter((g) => g.source === 'monster')).toHaveLength(1);

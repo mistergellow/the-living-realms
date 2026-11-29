@@ -41,6 +41,7 @@ const ACTION_ICON: Record<LocationActionId, IconName> = {
   storage: 'lock',
   blacksmith: 'sword',
   artisans: 'scroll',
+  contracts: 'scroll',
 };
 const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   rifts: '/rifts',
@@ -51,6 +52,7 @@ const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   storage: '/city/storage',
   blacksmith: '/city/blacksmith',
   artisans: '/city/artisans',
+  contracts: '/city/contracts',
 };
 
 const KIND_LABEL: Record<LocationKind, string> = {

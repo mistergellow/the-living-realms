@@ -26,6 +26,7 @@ export type LocationActionId =
   | 'storage'
   | 'blacksmith'
   | 'artisans'
+  | 'contracts'
   | 'rifts'
   | 'map'
   | 'worldboss';
@@ -91,6 +92,13 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
     description: 'Order crafted goods from NPC craftsmen: your materials, their gold and time.',
     available: true,
   },
+  // Request #110: daily contracts.
+  contracts: {
+    id: 'contracts',
+    label: 'Contracts',
+    description: 'Three jobs a day for gold and reputation: deliver goods, hunt in the Rifts.',
+    available: true,
+  },
   map: {
     id: 'map',
     label: 'Travel',
@@ -145,6 +153,7 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
         ACTION.storage,
         ACTION.blacksmith,
         ACTION.artisans,
+        ACTION.contracts,
         ACTION.npcs,
         ...boss,
         ACTION.map,

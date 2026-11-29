@@ -20,13 +20,14 @@ import '../characters/sheet/sheet.css';
 import { useCity, useCityAction, useInventoryActions, useMarket, useMarketAction } from './api';
 import './city.css';
 
-type Tab = 'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans';
+type Tab = 'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans' | 'contracts';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'shop', label: 'General store' },
   { id: 'market', label: 'Market' },
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'artisans', label: 'Artisans' },
+  { id: 'contracts', label: 'Contracts' },
 ];
 
 /** City services in a capital (request #50): general store, storage, blacksmith. */
@@ -85,6 +86,7 @@ export function CityPage() {
         {c && tab === 'storage' && <Storage city={c} busy={action.isPending} run={run} />}
         {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
         {c && tab === 'artisans' && <Artisans city={c} busy={action.isPending} run={run} />}
+        {c && tab === 'contracts' && <Contracts city={c} busy={action.isPending} run={run} />}
       </div>
     </div>
   );
@@ -205,6 +207,45 @@ function Artisans({ city, busy, run }: Props) {
                 </button>
               </div>
             )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Request #110: today's contracts on the board — three a day, new tomorrow. */
+function Contracts({ city, busy, run }: Props) {
+  if (!city.capital) return <p className="muted">The contract board is in the capitals.</p>;
+  return (
+    <div className="contracts" data-testid="contracts">
+      {city.contracts.map((k) => {
+        const ready = k.progress >= k.qty;
+        return (
+          <section
+            key={k.slot}
+            className="panel contract"
+            data-done={k.done}
+            data-testid="contract"
+          >
+            <span className="contract-icon">
+              {k.item ? <ItemIcon item={k.item} /> : <Icon name="skull" />}
+            </span>
+            <span className="contract-body">
+              <strong>{k.title}</strong>
+              <span className="muted small">{k.from}</span>
+              <span className="small">
+                {Math.min(k.progress, k.qty)}/{k.qty} · <Icon name="coin" /> {k.gold} · +
+                {k.reputation} reputation
+              </span>
+            </span>
+            <button
+              className="btn btn-sm btn-primary"
+              disabled={busy || k.done || !ready}
+              onClick={() => run('contracts/turn-in', { slot: k.slot })}
+            >
+              {k.done ? 'Done' : k.kind === 'deliver' ? 'Hand in' : 'Claim'}
+            </button>
           </section>
         );
       })}

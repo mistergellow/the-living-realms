@@ -1,7 +1,9 @@
 import {
   characters,
   items,
+  contractProgress,
   merchantPurchases,
+  poiVisits,
   npcArtisans,
   npcOrders,
   npcSupply,
@@ -32,6 +34,11 @@ import {
   supplyBoughtNow,
   supplyLeft,
   wanderingMerchant,
+  dailyContracts,
+  dayKey,
+  POI_RULES,
+  poiAt,
+  searchRuins,
   INVENTORY_RULES,
   isStackable,
   mapHexAt,
@@ -43,7 +50,13 @@ import {
   upgradeQuote,
   weaponInfo,
 } from '@realms/game-core';
-import { ErrorCode, type CityDto, type LocalsDto, type NpcArtisansDto } from '@realms/shared';
+import {
+  ErrorCode,
+  type CityDto,
+  type ContractDto,
+  type LocalsDto,
+  type NpcArtisansDto,
+} from '@realms/shared';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
@@ -389,6 +402,7 @@ export class CityService {
       capital: this.capitalOf(c),
       healer: { lost, price: healerPrice(lost, sheet.health.max) },
       artisans: await this.artisansView(db, c),
+      contracts: await this.contractsView(db, c),
       sheet,
       storage: all.filter((i) => i.inStorage).map((i) => toItemDto(i, base)),
       bag: { used: await bagUsed(db, c.id), slots: INVENTORY_RULES.bagSlots },
@@ -646,8 +660,22 @@ export class CityService {
       .select({ gold: characters.gold })
       .from(characters)
       .where(eq(characters.id, c.id));
+    const poi = poiAt(hex);
+    const [used] = poi
+      ? await db
+          .select()
+          .from(poiVisits)
+          .where(
+            and(
+              eq(poiVisits.characterId, c.id),
+              eq(poiVisits.poiId, poi.id),
+              eq(poiVisits.day, dayKey(now)),
+            ),
+          )
+      : [];
     return {
       gold: fresh?.gold ?? c.gold,
+      poi: poi ? { ...poi, usedToday: !!used } : null,
       suppliers: suppliersAt(hex).map((s) => ({
         id: s.id,
         name: s.name,
@@ -741,6 +769,140 @@ export class CityService {
           set: { bought: boughtNow, since: now },
         });
       return `${s.name} sells you ${qty} × ${getItemDef(defId)?.name ?? defId}.`;
+    });
+  }
+
+  /** Request #110: the point of interest's daily action (pray, rest, search, help). */
+  poiUse(accountId: string, characterId: string) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const poi = poiAt({ q: c.hexQ, r: c.hexR });
+      if (!poi) throw errors.validation('There is nothing here.');
+      const inserted = await tx
+        .insert(poiVisits)
+        .values({ characterId: c.id, poiId: poi.id, day: dayKey() })
+        .onConflictDoNothing()
+        .returning();
+      if (!inserted.length)
+        throw errors.validation('You already did that today. Come back tomorrow.');
+      const sheet = await this.sheets.buildSheet(tx, c);
+      const { hp, max } = sheet.health;
+      const lost = max - hp;
+      const heal = async (pct: number) => {
+        const amount = Math.min(lost, Math.round((max * pct) / 100));
+        await saveHpLost(tx, c.id, lost - amount, max);
+        return amount;
+      };
+      switch (poi.kind) {
+        case 'shrine':
+          return `You pray at the shrine: +${await heal(POI_RULES.shrineHealPct)} HP.`;
+        case 'camp':
+          return `You rest by the fire: +${await heal(POI_RULES.campHealPct)} HP.`;
+        case 'ruins': {
+          const r = searchRuins(baseAttributesOf(c), randomInt(1, 2 ** 31 - 1));
+          if (r.success) {
+            await tx
+              .update(characters)
+              .set({ gold: sql`${characters.gold} + ${r.gold}` })
+              .where(eq(characters.id, c.id));
+            return `You search the ruins (${r.attribute} ${r.total} vs ${POI_RULES.ruinsDifficulty}) and find ${r.gold} gold.`;
+          }
+          const hurt = Math.min(hp - 1, Math.round((max * POI_RULES.ruinsHurtPct) / 100));
+          if (hurt > 0) await saveHpLost(tx, c.id, lost + hurt, max);
+          return `A wall gives way (${r.attribute} ${r.total} vs ${POI_RULES.ruinsDifficulty}): −${Math.max(0, hurt)} HP and nothing found.`;
+        }
+        case 'village':
+          await tx
+            .update(characters)
+            .set({
+              gold: sql`${characters.gold} + 10`,
+              reputation: sql`${characters.reputation} + 1`,
+            })
+            .where(eq(characters.id, c.id));
+          return 'You lend the villagers a hand: +10 gold, +1 reputation.';
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Request #110: daily contracts on the capital's board.
+  // ---------------------------------------------------------------------------
+
+  private async contractsView(db: DbOrTx, c: Character): Promise<ContractDto[]> {
+    if (!this.capitalOf(c)) return [];
+    const day = dayKey();
+    const base = baseAttributesOf(c);
+    const rows = await db
+      .select()
+      .from(contractProgress)
+      .where(and(eq(contractProgress.characterId, c.id), eq(contractProgress.day, day)));
+    const bag = await db
+      .select()
+      .from(items)
+      .where(
+        and(eq(items.characterId, c.id), isNull(items.equippedSlot), eq(items.inStorage, false)),
+      );
+    return dailyContracts(c.id, day).map((k) => {
+      const row = rows.find((r) => r.slot === k.slot);
+      const carried = k.item
+        ? bag.filter((i) => i.itemDefId === k.item).reduce((n, i) => n + i.quantity, 0)
+        : 0;
+      return {
+        slot: k.slot,
+        kind: k.kind,
+        title:
+          k.kind === 'deliver'
+            ? `Deliver ${k.qty} × ${getItemDef(k.item!)?.name ?? k.item}`
+            : `Kill ${k.qty} ${k.family} monsters in Rifts`,
+        from: k.from,
+        item: k.item ? this.catalogueItem(k.item, base) : null,
+        family: k.family ?? null,
+        qty: k.qty,
+        progress: k.kind === 'deliver' ? carried : (row?.progress ?? 0),
+        gold: k.gold,
+        reputation: k.reputation,
+        done: row?.done ?? false,
+      };
+    });
+  }
+
+  /** Hand in a contract (deliveries give the items; hunts need the kills). */
+  contractTurnIn(accountId: string, characterId: string, slot: number) {
+    return this.act(accountId, characterId, async (tx, c) => {
+      const day = dayKey();
+      const k = dailyContracts(c.id, day).find((x) => x.slot === slot);
+      if (!k) throw errors.notFound('Contract');
+      const [row] = await tx
+        .select()
+        .from(contractProgress)
+        .where(
+          and(
+            eq(contractProgress.characterId, c.id),
+            eq(contractProgress.day, day),
+            eq(contractProgress.slot, slot),
+          ),
+        );
+      if (row?.done) throw errors.validation('You already finished that contract today.');
+      if (k.kind === 'deliver') await this.consume(tx, c, k.item!, k.qty);
+      else if ((row?.progress ?? 0) < k.qty)
+        throw errors.validation(`Not yet: ${row?.progress ?? 0}/${k.qty} kills.`);
+      await tx
+        .insert(contractProgress)
+        .values({ characterId: c.id, day, slot, progress: row?.progress ?? 0, done: true })
+        .onConflictDoUpdate({
+          target: [contractProgress.characterId, contractProgress.day, contractProgress.slot],
+          set: { done: true },
+        });
+      await tx
+        .update(characters)
+        .set({
+          gold: sql`${characters.gold} + ${k.gold}`,
+          reputation: sql`${characters.reputation} + ${k.reputation}`,
+        })
+        .where(eq(characters.id, c.id));
+      return {
+        message: `Contract done: +${k.gold} gold, +${k.reputation} reputation.`,
+        upgrade: null,
+      };
     });
   }
 
