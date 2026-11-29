@@ -2527,3 +2527,12 @@ que os artesãos fazem — demasiado texto.
   **Collect**.
 - Servidor: `catalogueItem` (cartão de item para coisas que não tens — loja e
   artesãos), `ItemDto` nas receitas e nas encomendas (`NpcArtisansDto`).
+
+### #108 — 2026-11-29 — Deploy de tudo
+
+**Pedido:** "Dá deploy a tudo então."
+
+**Resultado:** `main` avançado (fast-forward) até ao commit do pedido #107 —
+inclui C7, poderes únicos com níveis, curandeiro, tipos de dano por arma,
+armaduras por tabela, artesãos NPC (migração 0023, só tabelas novas: corre
+sozinha no arranque do Railway com `db:migrate`).

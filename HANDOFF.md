@@ -5,7 +5,7 @@ Ficheiro para retomar o trabalho numa sessão nova. Ler primeiro `CLAUDE.md`
 
 ## Estado
 
-- Branch de trabalho: `ccr-37e09673-n8g7mr` (não está no `main`; o Railway
+- Branch de trabalho: `ccr-37e09673-n8g7mr` (igual ao `main` desde o pedido #108; o Railway
   faz deploy a partir do `main` — só fazer merge quando o dono pedir).
 - Verificado: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`
   (pedido #97: game-core 216, server 120, web 23, e2e 14 — tudo verde).
