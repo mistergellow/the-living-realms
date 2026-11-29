@@ -183,6 +183,31 @@ test('face-to-face trade on the same hex (request #127)', async ({ browser }) =>
   await b.context().close();
 });
 
+test('a house: buy a finished one, buy furniture, place it (requests #128, #129)', async ({
+  page,
+}) => {
+  await register(page, `e2e-house-${unique()}@example.com`);
+  const name = randomName('Homer');
+  await createCharacter(page, name);
+  const { sql, close } = createDb(
+    process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
+  );
+  await sql`update characters set gold = 2000 where name = ${name}`;
+  await close();
+  await page.goto('/house');
+  await expect(page.getByTestId('buy-lot')).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/house-district.png' });
+  await page.getByTestId('buy-ready-house').click();
+  await page.getByRole('tab', { name: 'Buy' }).click();
+  await page.locator('.house-offer').filter({ hasText: 'Plain Table' }).getByRole('button').click();
+  await page.getByRole('tab', { name: /Your furniture/ }).click();
+  await page.getByRole('button', { name: 'Place Plain Table' }).click();
+  await page.getByTestId('tile-2-2').hover({ force: true });
+  await page.getByTestId('tile-2-2').click({ force: true });
+  await expect(page.getByTestId('piece-plain_table')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/screens/house-room.png' });
+});
+
 test('one active character per account: a second tab takes over', async ({ browser }) => {
   const context = await browser.newContext();
   const first = await context.newPage();

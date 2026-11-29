@@ -1,3 +1,4 @@
+import { FurnitureIcon } from '../../housing/IsoRoom';
 import { getItemDef } from '@realms/game-core';
 import { ITEM_ICON, WEAPON_ICON } from '../../items/art';
 import type { EquipSlot, ItemDto } from '@realms/shared';
@@ -211,6 +212,9 @@ export function ItemIcon({ item }: { item: ItemDto }) {
     >
       {painted ? (
         <img className="item-art" src={painted} alt="" draggable={false} />
+      ) : item.kind === 'furniture' ? (
+        // Request #128: furniture shows a small drawing of itself.
+        <FurnitureIcon defId={item.defId} />
       ) : (
         <GlyphSvg glyph={glyphFor(item)} />
       )}

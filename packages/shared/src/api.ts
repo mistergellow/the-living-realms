@@ -274,7 +274,9 @@ export type ItemKind =
   | 'material'
   | 'consumable'
   // request #51: profession tools (carried, not equipped)
-  | 'tool';
+  | 'tool'
+  // request #128: furniture for houses (placed in a room, Habbo style)
+  | 'furniture';
 
 /** Skills prepared for combat (request #39): 8, plus weapon abilities, Block and Swap. */
 export const MAX_PREPARED_SKILLS = 8;

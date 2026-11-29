@@ -12,6 +12,7 @@ import { RunPage } from '../features/rifts/RunPage';
 import { ProfessionsPage } from '../features/professions/ProfessionsPage';
 import { InspectPage } from '../features/professions/InspectPage';
 import { WorldBossPage } from '../features/worldboss/WorldBossPage';
+import { HousePage } from '../features/housing/HousePage';
 import { CityPage } from '../features/city/CityPage';
 import { LobbyPage } from '../features/rifts/LobbyPage';
 import { FriendsPage } from '../features/social/FriendsPage';
@@ -67,6 +68,9 @@ export const router = createBrowserRouter([
           { path: '/professions/inspect/:name', element: <InspectPage /> },
           { path: '/world-boss', element: <WorldBossPage /> },
           { path: '/city/:tab', element: <CityPage /> },
+          // Request #128: houses (yours, and visits).
+          { path: '/house', element: <HousePage /> },
+          { path: '/house/:owner', element: <HousePage /> },
         ],
       },
       { path: '/rifts/runs/:runId', element: <RunPage /> },

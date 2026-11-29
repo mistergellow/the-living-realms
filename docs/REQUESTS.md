@@ -164,6 +164,8 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D152 | Respostas à proposta dos NPCs (pedido #106): regras "NPC pior do que jogador" **aprovadas**; encomendas **levantam-se no sítio** (interpretação de "sim"; correio pago no passo 4); NPCs **sobem com o uso, mas nunca ficam melhores do que os jogadores**; caravanas **também podem ser atacadas por jogadores** de nações inimigas; **ordem da §7 aprovada**. O **machado duplo pode ser mau contra vários monstros** e fica assim | 2026-11-29 | `docs/NPC_TRADES.md`, `npc-artisans.ts`                                                                                                          |
 | D153 | Pedido #109: avançar com NPCs de recolha, mercador errante, pontos de interesse e contratos diários; **a história fica para depois — textos provisórios (placeholders)**                                                                                                                                                                                                                                                             | 2026-11-29 | `npc-locals.ts`, `docs/WORLD_VISION.md`                                                                                                          |
 | D154 | Pedido #124: avançar com o passo seguinte da economia viva — **caravanas, correio pago, quadro de encomendas, selo do artesão e o começo da ligação à guerra (preços por região)**; escoltas e raids às caravanas esperam pelas regras da guerra                                                                                                                                                                                     | 2026-11-29 | `caravans.ts`, `trade-services.ts`, `modules/trade/`                                                                                             |
+| D155 | Pedido #128: **casas e terrenos** — lote num **bairro de cada capital**; construção **por fases com materiais das profissões** + ouro; mobília **da loja (básica) e das profissões/Rifts (a boa)**; decorar **estilo Habbo**; **decoração primeiro**, salas com bónus depois                                                                                                                                                         | 2026-11-29 | `housing.ts`, `furniture.ts`, `modules/housing/`, `features/housing/`                                                                            |
+| D156 | Pedido #129: **há casas à venda logo** (uma casa acabada comprada aos construtores, só com ouro) e **os jogadores podem vender as suas casas**                                                                                                                                                                                                                                                                                       | 2026-11-29 | `housing.ts`, `modules/housing/`                                                                                                                 |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -344,6 +346,9 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A173 | Correio (pedido #124)                                            | Só nas capitais; até 4 itens + ouro por carta; taxa 5 + 1 ouro por hex até à capital da nação de quem recebe; demora 2 min por hex (mínimo 5); levanta-se em qualquer capital; até 30 cartas à espera por pessoa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `MAIL_RULES` (`trade-services.ts`)                                                                                                                |
 | A174 | Quadro de encomendas (pedido #124)                               | Pede-se qualquer coisa que as profissões de crafting façam; a recompensa fica retida até alguém entregar (ou cancelares); até 5 pedidos abertos, até 20 unidades; o preço do NPC aparece como guia (sem teto obrigatório); o que se entrega chega logo por correio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `BOARD_RULES`, `boardCatalogue` (`trade-services.ts`)                                                                                             |
 | A175 | Preços por região (pedido #124)                                  | NPCs (artesãos, recolhedores, caravanas a vender, mercador errante) cobram −10 % na terra da tua nação, +10 % numa nação estrangeira, preço normal nas Riftlands                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `REGIONAL_PRICE_RULES` (`trade-services.ts`)                                                                                                      |
+| A176 | Casas (pedido #128)                                              | Lote 150 ouro; fases: fundações (10 troncos + 40 ouro), paredes (16 tábuas + 80), telhado (10 tábuas + 4 lingotes de ferro + 2 linho + 120); sala 6×6, depois 8×8 (20 tábuas + 6 lingotes + 250) e 10×10 (30 tábuas + 10 lingotes + 2 gemas lapidadas + 500); até 40 peças por sala; uma casa por personagem; mexer na casa só na capital dela; visitas: estar na capital da casa                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `HOUSE_RULES`, `BUILD_STAGES`, `ROOM_SIZES` (`housing.ts`)                                                                                        |
+| A177 | Mobília (pedido #128)                                            | 24 peças (nomes, tamanhos e cores placeholder, desenho gerado); loja: banco 12, mesa 20, cama de palha 25, caixote 10, vaso 15, castiçal 18, tapete 22; profissões: cadeira/mesa/cama/estante/arca de carvalho (Carpentry), tapete e estandarte (Tailoring), poltrona (Leatherworking), braseiro e suporte de armadura (Blacksmithing), candeeiro de cristal (Jewelcrafting); troféu do tema de cada Rift: 20 % por herói quando o boss cai                                                                                                                                                                                                                                                                                                                                                                                               | `furniture.ts`, `FURNITURE_SHOP`, `TROPHY_RULES`, receitas em `professions.ts`                                                                    |
+| A178 | Casas à venda (pedido #129)                                      | Casa acabada (sala 6×6) aos construtores: 1200 ouro; um jogador põe a casa à venda pelo preço que quiser (até 1 000 000) e **a mobília lá dentro vai com a casa**; só compra quem não tem casa e está nessa capital                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `HOUSE_RULES.readyHousePrice`, `housing.service.ts` (`sell`, `buyHouse`)                                                                          |
 
 ---
 
@@ -2806,3 +2811,39 @@ MMORPG).
   `exchange.updated`). Tabela `exchanges` (migração 0028); módulo
   `apps/server/src/modules/exchange/`; web `features/exchange/`
   (`TradeWindow` em `GameShell.tsx`), botão em `HomePage.tsx`.
+
+### #128–#129 — 2026-11-29 — Casas e terrenos (estilo Habbo); casas à venda
+
+**Pedidos:** começar pelas casas e terrenos — dar mesmo para construir casas e
+depois decorar estilo Habbo. Também casas à venda logo, e os jogadores podem
+vender as suas casas.
+
+**Decisões do dono (D155):** bairro em cada capital; construção por fases com
+materiais das profissões + ouro; mobília da loja e das profissões/Rifts;
+decoração primeiro. **D156:** casas acabadas à venda e venda entre jogadores.
+
+**Resultado (valores provisórios A176–A178):**
+
+- **Bairro (Houses, nas estações da capital):** comprar um lote (150) e
+  construir, ou comprar logo uma casa acabada (1200). Lista das casas da
+  capital (★ amigos, "à venda") para visitar.
+- **Obra:** fundações → paredes → telhado, cada uma com materiais no saco
+  (ícones com tens/precisas) e ouro.
+- **Sala estilo Habbo:** sala isométrica com chão em losangos e duas paredes;
+  escolhes uma peça da tua mobília, passas o rato pelo chão (fantasma verde /
+  vermelho se não cabe), clicas para pousar; **R** roda. Clicar numa peça:
+  rodar, mudar de sítio, apanhar. Tapetes ficam por baixo das outras peças.
+  Separadores: a tua mobília, comprar, estilo (5 chãos e 5 paredes), sala
+  (aumentar 6×6 → 8×8 → 10×10 com materiais) e vender a casa.
+- **Mobília:** 24 peças desenhadas pelo jogo (placeholder); o ícone de cada
+  peça é o próprio desenho. Loja de mobília básica; peças melhores nas
+  profissões (receitas novas); **troféus** dos bosses das Rifts (20 %). A
+  mobília é um item: troca-se, vende-se no mercado, leva o selo do artesão.
+- **Visitas:** abre a casa de qualquer jogador da capital onde estás.
+- **Vender casas (#129):** na sala, "Sell your house" com o preço; aparece no
+  bairro como à venda; quem não tem casa entra, vê e compra (o ouro vai para
+  o vendedor e a mobília vai com a casa).
+
+Tabelas `houses`, `house_furniture` (migração 0029); módulo
+`apps/server/src/modules/housing/`; web `features/housing/` (`HousePage`,
+`IsoRoom`, rotas `/house` e `/house/:owner`).

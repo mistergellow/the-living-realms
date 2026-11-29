@@ -66,6 +66,8 @@ import {
   type RunState,
   dailyContracts,
   dayKey,
+  trophyFor,
+  TROPHY_RULES,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -724,6 +726,13 @@ export class RiftsService {
         // Request #50: a full bag sends the drop to the city storage.
         const given = await giveItem(tx, p.characterId, entry.item, { source: 'drop', specials });
         dropped.push(dropView(given.id, entry.item, given.specials, given.inStorage));
+      }
+      // Request #128: a trophy of the Rift's theme for the house (each hero
+      // rolls for their own, never shared out). PROVISIONAL (A177).
+      const trophy = rift.theme ? trophyFor(rift.theme.id) : null;
+      if (trophy && rng.chance(TROPHY_RULES.chancePct)) {
+        const given = await giveItem(tx, p.characterId, trophy, { source: 'trophy' });
+        dropped.push(dropView(given.id, trophy, given.specials, given.inStorage));
       }
       // Items found on the way (Loot/Secret rooms, events) are only kept on
       // victory, by those still in the party (request #33).

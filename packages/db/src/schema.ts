@@ -894,6 +894,48 @@ export const exchanges = pgTable(
   ],
 );
 
+// Request #128 (D155): a character's house in a capital's residential
+// district. `stage` = build stages done (0 = only the lot); `room_level` =
+// index in game-core ROOM_SIZES.
+export const houses = pgTable('houses', {
+  characterId: uuid('character_id')
+    .primaryKey()
+    .references(() => characters.id, { onDelete: 'cascade' }),
+  worldId: uuid('world_id')
+    .notNull()
+    .references(() => worlds.id, { onDelete: 'cascade' }),
+  /** Name of the capital where the lot is. */
+  capital: text('capital').notNull(),
+  stage: smallint('stage').notNull().default(0),
+  roomLevel: smallint('room_level').notNull().default(0),
+  floor: text('floor').notNull().default('planks'),
+  wall: text('wall').notNull().default('plaster'),
+  /** Request #129: asking price when the owner put it up for sale (null = not for sale). */
+  salePrice: integer('sale_price'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// Request #128: furniture placed in a house (the item left the bag; picking
+// it up turns it back into an item).
+export const houseFurniture = pgTable(
+  'house_furniture',
+  {
+    id: id(),
+    houseCharacterId: uuid('house_character_id')
+      .notNull()
+      .references(() => houses.characterId, { onDelete: 'cascade' }),
+    itemDefId: text('item_def_id').notNull(),
+    quality: smallint('quality').notNull().default(100),
+    craftedBy: text('crafted_by'),
+    x: smallint('x').notNull(),
+    y: smallint('y').notNull(),
+    rot: smallint('rot').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('house_furniture_house_idx').on(t.houseCharacterId)],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type World = typeof worlds.$inferSelect;

@@ -782,3 +782,11 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - BD `exchanges` (migração 0028; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); servidor `apps/server/src/modules/exchange/` (registado em `app.ts`)
 - Web `features/exchange/` (`api.ts`, `TradeWindow.tsx`, `exchange.css`), montado em `GameShell.tsx`; botão "Trade" no chat do hex (`HomePage.tsx`)
 - Testes `apps/server/test/exchange.test.ts`, e2e "face-to-face trade"
+
+## Casas e mobília (pedidos #128, #129, D155/D156)
+
+- Regras `packages/game-core/src/housing.ts` (`HOUSE_RULES`, `BUILD_STAGES`, `ROOM_SIZES`, `FLOORS`, `WALLS`, `FURNITURE_SHOP`, `TROPHY_RULES`, `canPlace`, `footprint`); mobília `content/furniture.ts` (itens `kind: 'furniture'` com `ItemDef.furniture`, juntos a `ITEMS` em `items.ts`; `ItemKind` em `packages/shared/src/api.ts`); receitas em `professions.ts`; troféus no fim da Rift (`rifts.service.ts`, `trophyFor`)
+- Contrato `packages/shared/src/housing.ts`; BD `houses`, `house_furniture` (migração 0029; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); servidor `apps/server/src/modules/housing/` (registado em `app.ts`)
+- Web `features/housing/` (`HousePage.tsx`, `IsoRoom.tsx` com `Piece`/`FurnitureIcon`, `api.ts`, `housing.css`); rotas em `router.tsx`; ícone da mobília em `ItemIcon.tsx` (`.furniture-icon` em `global.css`); ação `house` em `locations.ts` e `HomePage.tsx`
+- **Peça nova:** uma linha em `FURNITURE` (+ loja ou receita); **arte nova:** um `case` em `drawArt` (`IsoRoom.tsx`) e o tipo em `FurnitureArt`
+- Testes `game-core/test/housing.test.ts`, `apps/server/test/housing.test.ts`, e2e "a house"

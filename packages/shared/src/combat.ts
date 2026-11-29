@@ -7,6 +7,7 @@ import type {
   DerivedStatsDto,
   EnemyFamily,
   GearCombatEffects,
+  ItemDto,
   ItemRarity,
 } from './api.js';
 

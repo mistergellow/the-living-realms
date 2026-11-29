@@ -46,6 +46,7 @@ const ACTION_ICON: Record<LocationActionId, IconName> = {
   contracts: 'scroll',
   mail: 'scroll',
   board: 'scroll',
+  house: 'home',
 };
 const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   rifts: '/rifts',
@@ -59,6 +60,7 @@ const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   contracts: '/city/contracts',
   mail: '/city/mail',
   board: '/city/board',
+  house: '/house',
 };
 
 const KIND_LABEL: Record<LocationKind, string> = {

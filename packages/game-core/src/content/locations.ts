@@ -29,6 +29,7 @@ export type LocationActionId =
   | 'contracts'
   | 'mail'
   | 'board'
+  | 'house'
   | 'rifts'
   | 'map'
   | 'worldboss';
@@ -114,6 +115,13 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
     description: 'Ask artisans for crafted goods, or deliver what others ask for.',
     available: true,
   },
+  // Request #128: the residential district.
+  house: {
+    id: 'house',
+    label: 'Houses',
+    description: 'Your house in the residential district — build it, decorate it, visit others.',
+    available: true,
+  },
   map: {
     id: 'map',
     label: 'Travel',
@@ -171,6 +179,7 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
         ACTION.contracts,
         ACTION.mail,
         ACTION.board,
+        ACTION.house,
         ACTION.npcs,
         ...boss,
         ACTION.map,

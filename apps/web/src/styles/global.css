@@ -1756,3 +1756,11 @@ fieldset.field {
   align-items: center;
   min-width: 0;
 }
+
+/* Request #128: furniture items show a small drawing of themselves. */
+.furniture-icon {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+}

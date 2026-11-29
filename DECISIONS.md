@@ -1000,3 +1000,21 @@ you stand in), the hook where territory control will plug in.
 **Consequences.** Moving caravans cost nothing to run; escorts and raids
 (PvP on caravans) will need state of their own when the war rules exist.
 Every place that moves items between owners must copy `crafted_by`.
+
+## ADR-057 — Houses: furniture is an item; the room is SVG drawn from data
+
+**Status:** accepted (requests #128, #129)
+
+**Decision.** Furniture is a normal item (`kind: 'furniture'`) so it trades,
+sells and keeps the artisan's seal; placing it removes the item row and adds
+a `house_furniture` row, picking it up does the reverse. The room is a
+Habbo-style isometric SVG drawn from each piece's data (`footprint`, `art`,
+colours) — no art assets needed yet, and the same drawing is the item icon.
+Placement rules (`canPlace`: inside the room, no overlap except flat pieces
+under solid ones) live in game-core and run on both sides. A house sold to
+another player moves to a new `houses` row with its furniture (the primary key
+is the owner).
+
+**Consequences.** Real furniture art can replace `drawArt` per piece later.
+Rooms with bonuses (workshop, storage, garden) and several rooms per house are
+the next step.

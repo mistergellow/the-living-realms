@@ -11,3 +11,4 @@ export * from './guilds.js';
 export * from './market.js';
 export * from './trade.js';
 export * from './exchange.js';
+export * from './housing.js';

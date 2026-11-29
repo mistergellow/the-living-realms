@@ -7,6 +7,7 @@ import type { ToolType } from './professions.js';
 import { buildNamedItems } from './named.js';
 import CONSUMABLES from './items/consumables/index.js';
 import MATERIAL_ITEMS from './items/materials/index.js';
+import { FURNITURE, type FurnitureId } from './furniture.js';
 import TOOL_ITEMS from './items/tools/index.js';
 
 export type { WeaponType } from './weapons.js';
@@ -55,6 +56,39 @@ export interface ItemDef {
    * (from the affix catalogue) that grow with its upgrade level.
    */
   named?: { base: string; fixed: Array<{ id: string; value: number }> };
+  /**
+   * Request #128: furniture — its footprint on the room grid (tiles, before
+   * rotation), how it is drawn (placeholder isometric art) and its colour.
+   */
+  furniture?: FurnitureDef;
+}
+
+export type FurnitureArt =
+  | 'box'
+  | 'table'
+  | 'chair'
+  | 'bed'
+  | 'shelf'
+  | 'rug'
+  | 'plant'
+  | 'lamp'
+  | 'banner'
+  | 'trophy'
+  | 'fire';
+
+export interface FurnitureDef {
+  /** Tiles along x and y (unrotated). */
+  w: number;
+  d: number;
+  /** Height in tiles (for drawing). */
+  h: number;
+  art: FurnitureArt;
+  /** Main colour (hex number, e.g. 0x8b5a2b). */
+  color: number;
+  /** A second colour (cloth, flame, leaves…). */
+  accent?: number;
+  /** Flat things (rugs) can have other furniture on top. */
+  flat?: boolean;
 }
 
 export type ArmorClass = 'light' | 'medium' | 'heavy';
@@ -580,7 +614,7 @@ export const ITEMS = {
   }),
 } satisfies Record<string, ItemDef>;
 
-export type ItemDefId = keyof typeof ITEMS | MaterialId | ToolItemId;
+export type ItemDefId = keyof typeof ITEMS | MaterialId | ToolItemId | FurnitureId;
 
 export function getItemDef(id: string): ItemDef | undefined {
   // Built-in content first; then admin-made items (request #41).
@@ -679,6 +713,9 @@ export const SKILL_BOOKS: Record<string, ItemDef> = Object.fromEntries(
   }),
 );
 Object.assign(ITEMS, SKILL_BOOKS);
+
+// Request #128: furniture for houses.
+Object.assign(ITEMS, FURNITURE);
 
 /** Materials and consumables stack in the inventory. */
 export const isStackable = (def: ItemDef | undefined) =>

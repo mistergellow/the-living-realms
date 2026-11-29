@@ -204,6 +204,13 @@
       "when": 1795985286627,
       "tag": "0028_exchanges",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795987198316,
+      "tag": "0029_houses",
+      "breakpoints": true
     }
   ]
 }
