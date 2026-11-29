@@ -181,6 +181,8 @@ export type CombatLogEntry =
       blocked: number;
       /** Request #99 (C3): the hit struck a weakness or a resistance. */
       hit?: 'weak' | 'resist';
+      /** Request #120: damage sent back by the target's Thorns or Riposte. */
+      source?: 'thorns' | 'counter';
     }
   | { t: 'block'; targetId: string; amount: number }
   | { t: 'status'; targetId: string; status: StatusId; turns: number }

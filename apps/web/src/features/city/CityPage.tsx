@@ -115,27 +115,47 @@ function Artisans({ city, busy, run }: Props) {
   return (
     <div className="stack" data-testid="artisans">
       {orders.length > 0 && (
-        <section className="panel npc-orders" data-testid="npc-orders">
-          {orders.map((o) => (
-            <div
-              key={o.id}
-              className="npc-order"
-              title={`${o.recipeName} · ${o.npcName} (${o.capital})`}
-            >
-              {o.item && <ItemIcon item={o.item} />}
-              <span className="npc-order-time">
-                {o.ready ? '✓' : minutes(Math.max(0, (Date.parse(o.readyAt) - now) / 1000))}
-              </span>
-              <button
-                className="btn btn-sm btn-primary"
-                disabled={busy || !o.ready || !o.here}
-                title={o.here ? undefined : `Collect it in ${o.capital}`}
-                onClick={() => run('artisans/collect', { orderId: o.id })}
+        // Request #118: your orders as cards — who makes it, a time bar, Collect.
+        <section className="npc-orders" data-testid="npc-orders">
+          {orders.map((o) => {
+            const start = Date.parse(o.startedAt);
+            const end = Date.parse(o.readyAt);
+            const pct = o.ready
+              ? 100
+              : Math.max(0, Math.min(100, ((now - start) / Math.max(1, end - start)) * 100));
+            return (
+              <div
+                key={o.id}
+                className="panel npc-order"
+                data-ready={o.ready}
+                title={`${o.recipeName} · ${o.npcName} (${o.capital})`}
               >
-                Collect
-              </button>
-            </div>
-          ))}
+                <NpcPortrait name={o.npcName} professionId={o.professionId} />
+                <span className="npc-order-item">{o.item && <ItemIcon item={o.item} />}</span>
+                <span className="npc-order-body">
+                  <strong>{o.recipeName}</strong>
+                  <span className="muted small">
+                    {o.npcName}
+                    {o.here ? '' : ` · in ${o.capital}`}
+                  </span>
+                  <span className="npc-order-bar">
+                    <i style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="small">
+                    {o.ready ? 'Ready!' : `Ready in ${minutes(Math.max(0, (end - now) / 1000))}`}
+                  </span>
+                </span>
+                <button
+                  className="btn btn-primary npc-collect"
+                  disabled={busy || !o.ready || !o.here}
+                  title={o.here ? undefined : `Collect it in ${o.capital}`}
+                  onClick={() => run('artisans/collect', { orderId: o.id })}
+                >
+                  Collect
+                </button>
+              </div>
+            );
+          })}
         </section>
       )}
       {!city.capital && <p className="muted">Craftsmen work in the capitals.</p>}
@@ -146,6 +166,7 @@ function Artisans({ city, busy, run }: Props) {
         return (
           <section key={npc.id} className="panel stack npc-artisan" data-testid="npc-artisan">
             <header className="npc-head">
+              <NpcPortrait name={npc.name} professionId={npc.professionId} />
               <strong>{npc.name}</strong>
               <span className="muted small">
                 {npc.rankName} · your orders {npc.busy}/{npc.queue}
@@ -250,6 +271,31 @@ function Contracts({ city, busy, run }: Props) {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Request #118: an NPC's portrait — a PLACEHOLDER (initial and the tool of the
+ * trade) until the art exists.
+ */
+const TRADE_GLYPH: Record<string, string> = {
+  crafter: '🔧',
+  blacksmith: '⚒',
+  runecrafter: 'ᚱ',
+  carpentry: '🪚',
+  leatherworking: '🧵',
+  tailoring: '🧶',
+  jewelcrafting: '💎',
+  alchemy: '⚗',
+  cooking: '🍲',
+  scribing: '✒',
+};
+function NpcPortrait({ name, professionId }: { name: string; professionId: string }) {
+  return (
+    <span className="npc-portrait" aria-hidden title={name}>
+      <span className="npc-portrait-initial">{name.charAt(0)}</span>
+      <span className="npc-portrait-trade">{TRADE_GLYPH[professionId] ?? '⚒'}</span>
+    </span>
   );
 }
 

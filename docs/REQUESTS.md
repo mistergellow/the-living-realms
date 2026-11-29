@@ -338,6 +338,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A168 | Mercador errante (pedido #109)                                   | muda de hex a cada **3 h** (hex de terra, nunca capital nem Rift); 4 ofertas do momento: livros de skill 120, materiais temáticos 45, materiais de família 60 ouro; **1 de cada por jogador** e visita; nome provisório "Zarek the Wanderer"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `WANDERING_MERCHANT_RULES`, `wanderingMerchant` (`npc-locals.ts`)                                                                                 |
 | A169 | Pontos de interesse (pedido #110)                                | em ~1 em 10 hexes de terreno (nunca capital nem Rift), pelo terreno: santuário (reza: +25 % vida), acampamento (descanso: +15 %), ruínas (procura: melhor de Agilidade/Precisão BASE + d10 vs 13 → 15–40 ouro; falha −10 % vida), aldeia (ajudar: +10 ouro, +1 reputação); **1 vez por dia** por jogador; nomes e textos `[story]` provisórios                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `POI_RULES`, `poiAt`, `searchRuins` (`game-core/src/world-life.ts`)                                                                               |
 | A170 | Contratos diários (pedido #110)                                  | 3 por dia por jogador no quadro de cada capital: entregar 4–8 recursos básicos (6 ouro cada), entregar 1–3 produtos das profissões (18 cada), matar 4–8 monstros de uma família nas Rifts (8 cada; contam as mortes do grupo para cada um, ao acabar a Rift); +3/+5 reputação; renovam-se à meia-noite UTC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `CONTRACT_RULES`, `dailyContracts` (`world-life.ts`), `RunState.kills` (`rift/run.ts`)                                                            |
+| A171 | Bandeiras das nações (pedido #123)                               | PLACEHOLDER: West carmesim com sol dourado, East azul com lua prateada, North verde com estrela branca                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `NationFlag.tsx` (`FLAGS`)                                                                                                                        |
 
 ---
 
@@ -2647,3 +2648,71 @@ loja, mercado, guild). `ItemTooltipBody`/`useCompareHeld` (`ItemTooltip.tsx`),
 defeito da coluna `characters.storage_slots` passa a 200 e a migração 0026
 sobe todas as personagens existentes para 200. O armazém da guild (40) fica
 igual.
+
+### #115–#118 — 2026-11-29 — Cartão do item, tooltips por baixo das janelas, Professions, encomendas
+
+**Pedidos:** a tooltip do item tem de estar bem mais organizada (está uma
+confusão); algumas tooltips ficam por baixo das janelas; a página de
+Professions está uma confusão; o "Collect" dos artesãos pode ser melhor e ter
+a imagem do NPC (placeholder por agora).
+
+**Resultado:**
+
+- **Cartão do item (#115):** uma linha curta por baixo do nome ("Two-handed
+  scythe · +3", "Light body armor"); **um número grande** — o teu dano com a
+  arma (com tipo, Focus e atributos em etiquetas pequenas; o dano base numa
+  nota) ou a armadura/resistência mágica; os requisitos numa só linha no
+  fundo, a vermelho se não cumpres. `ItemTooltip.tsx`, `.tip-hero`,
+  `.tip-chip`, `.tip-reqs` (`sheet.css`).
+- **Tooltips dos ícones (#116):** abrem numa camada por cima de tudo
+  (portal, posição fixa), nunca cortadas por painéis. `EffectIcon.tsx`,
+  `.fx-tip-floating`.
+- **Professions (#117):** factos numa linha; **receitas como grelha de
+  ícones** (as bloqueadas apagadas com 🔒 e o rank numa linha); ao tocar,
+  o detalhe: materiais em ícones com tens/precisas → produto, chance e
+  mestria em etiquetas, **Make 1** e as tentativas (AP ou tempo); histórico
+  numa linha; saiu o "Commissions" vazio. `ProfessionsPage.tsx`,
+  `professions.css`.
+- **Encomendas dos artesãos (#118):** cartões com **retrato do NPC**
+  (placeholder: inicial e símbolo do ofício), ícone do item, barra de tempo e
+  **Collect** que brilha quando está pronto; o retrato também no cabeçalho de
+  cada artesão. `CityPage.tsx` (`NpcPortrait`), `city.css`; `startedAt` e
+  `professionId` nas encomendas (`NpcArtisansDto`).
+
+### #119–#123 — 2026-11-29 — Erros junto ao clique, Thorns no combate, cartão dos spells, página dos Rifts, bandeiras
+
+**Pedidos:** (#119) a informação de quando algo falha devia aparecer ao pé do
+sítio de onde vem e não no topo; (#120) o equipamento dá Thorns mas o combate
+não o mostra — os inimigos perdem vida sem se perceber porquê; (#121) as
+tooltips dos spells têm de ser uniformes e mais óbvias; (#122) a página dos
+Rifts só devia falar do Rift do hex, não de todos nem do world boss; (#123) uma
+bandeirinha com a nacionalidade do personagem (útil nas parties).
+
+**Resultado:**
+
+- **#119:** os erros (e o resultado de ler livros) aparecem numa bolha **junto
+  ao botão ou item clicado**, somem ao fim de 6 s ou com um toque; sem clique
+  recente ficam no sítio de antes. `FormError.tsx` (`NearMessage`),
+  `.error-bubble`/`.alert-ok` (`global.css`); `EquipmentTab.tsx`.
+- **#120:** o dano devolvido diz de onde vem: no combate aparece "Thorns" (ou
+  "Riposte") junto ao número e o registo diz "takes N damage from Thorns"
+  (`source` nas entradas `damage`: `engine.ts` `hurt`, `combat.ts`,
+  `combat-timeline.ts`, `combat-text.ts`, `combat-scene.ts`). O Thorns do
+  equipamento aparece nos ícones e no cartão do herói como estado que dura a
+  luta toda (`shownStatuses` em `UnitChips.tsx`, `CombatPage.tsx`).
+- **#121:** um único cartão para todos os spells (barra de combate, página de
+  abilities, livros): ícone, nome e tipo/nível; custo e alvo em etiquetas; **o
+  que faz**, uma linha por efeito com o seu ícone e **em quem cai** (ENEMY, YOU,
+  ALL ALLIES…); posição, bónus de nível e atributos; o texto de ambiente no fim.
+  `shared/ui/AbilityCard.tsx`, `ability-card.css`; `describeEffects`: "Heals
+  X–Y HP" e "Dodge X–Y: avoids that much damage".
+- **#122:** a página dos Rifts mostra só o Rift deste hex e os lobbies abertos
+  **desse** Rift (sem hex com Rift: diz qual é o mais perto e a quantos AP). A
+  lista de todas as entradas saiu (estão no mapa); o world boss e a arena PvP
+  passaram para o painel "Beyond the Rifts" do mapa do mundo. `RiftsPage.tsx`,
+  `WorldPage.tsx` (`WorldExtras`), `riftId` em `LobbySummaryDto`.
+- **#123:** bandeira da nação (placeholder, **A171**) junto ao nome na barra de
+  cima, na ficha, no lobby (membros e amigos a convidar), nos amigos e na lista
+  de jogadores do mundo. `NationFlag.tsx`; `nation` em `CharacterRefDto`,
+  `LobbyMemberDto` e `PresencePlayer` (`friends.service.ts`,
+  `lobbies.service.ts`, `gateway.ts`).

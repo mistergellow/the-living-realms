@@ -1536,9 +1536,10 @@ export function describeEffects(a: AbilityDef): string[] {
             (e.bonusVsBlock ? ` (×${e.bonusVsBlock} vs Dodge)` : ''),
         ];
       case 'heal':
-        return [`Heal ${e.min}–${e.max}`];
+        return [`Heals ${e.min}–${e.max} HP`];
       case 'block':
-        return [`Dodge ${e.min}–${e.max}`];
+        // Request #121: say what Dodge does.
+        return [`Dodge ${e.min}–${e.max}: avoids that much damage`];
       case 'status':
         return [statusEffectText(e)];
       case 'swap':

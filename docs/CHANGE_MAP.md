@@ -710,6 +710,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Aspeto único: `theme.css` (`.game-tooltip`, `.ability-tooltip`, `.attr-tip`, `.city-tip`, `.fx-tip`, `.v`, `.kw-*`); texto colorido com `Rich` (`shared/ui/Rich.tsx`: palavras-chave de `ATTRIBUTE_NAMES`, `STATUS_NAMES`, tipos de dano, recursos)
 - Usado em `ItemTooltip.tsx`, `AbilitiesTab.tsx`, `AbilityBar.tsx`, `EquipmentTab.tsx` (atributos), `EffectIcon.tsx` (cartão `.fx-hover`/`.fx-tip` em vez de `title`)
 - **Atributo/estado novo:** entra sozinho em `Rich`; **tooltip nova:** usar estas classes e `Rich`
+- **Spells (pedido #121):** um só cartão `shared/ui/AbilityCard.tsx` (+ `ability-card.css`) usado em `AbilityBar.tsx`, `AbilitiesTab.tsx` (`AbilityTooltipBody`) e `ItemTooltip.tsx` (livros); texto dos efeitos em `describeEffects`/`statusEffectText` (`abilities.ts`)
+- **Erros (pedido #119):** `FormError`/`NearMessage` (`shared/ui/FormError.tsx`) mostram a mensagem junto ao último clique (`.error-bubble` em `global.css`)
 
 ## Tema visual (pedido #58, D113)
 
@@ -740,3 +742,21 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Docs: `DATABASE.md` (custom_content, eventos `admin.*`), `DECISIONS.md` ADR-044, `ARCHITECTURE.md` §9
 - **Tipo de arma novo / espaço novo / tipo de item novo:** rever `validateCustomItem` (`SLOTS_BY_KIND`, `OFFHAND_TYPES`) e os selects de `ItemEditor.tsx`
 - **Estado novo (`STATUS_IDS`):** aparece sozinho nos formulários (vêm de `STATUS_IDS`/`STATUS_NAMES`)
+
+## Nacionalidade / bandeira (pedido #123)
+
+- Dados: `characters.nation` (BD) → `CharacterDto.nation`, `CharacterRefDto.nation`/`LobbyMemberDto` (`social.ts`), `PresencePlayer.nation` (`protocol.ts`)
+- Servidor: `friends.service.ts`, `lobbies.service.ts` (`toDto`), `realtime/gateway.ts` (presença)
+- Web: `shared/ui/NationFlag.tsx` (cores PLACEHOLDER, A171) usado em `HudTop.tsx` (via `GameShell.tsx`), `CharacterSheetPage.tsx`, `LobbyPage.tsx`, `FriendsPage.tsx`, `WorldPage.tsx`
+- **Nação nova:** acrescentar a `FLAGS` em `NationFlag.tsx`
+
+## Dano devolvido no combate (pedido #120)
+
+- `source: 'thorns' | 'counter'` nas entradas `damage` (`packages/shared/src/combat.ts`) ← `hurt` em `engine.ts`; mostrado em `combat-timeline.ts`, `combat-text.ts`, `combat-scene.ts`
+- Thorns do equipamento como estado visível: `shownStatuses` (`UnitChips.tsx`), usado em `StatusChips` e no cartão (`CombatPage.tsx`)
+- Testes: `game-core/test/affixes.test.ts` ("thorns hurt whoever hits the wearer")
+
+## Página dos Rifts (pedido #122)
+
+- `RiftsPage.tsx`: só o Rift do hex + lobbies desse Rift (`LobbySummaryDto.riftId`, `lobbies.service.ts`); world boss e arena PvP em `WorldPage.tsx` (`WorldExtras`)
+- e2e: `foundation.spec.ts` (ecrã "rifts" espera `no-rift-here`)

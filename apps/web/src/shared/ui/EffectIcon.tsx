@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   getAbility,
   STATUS_DESCRIPTIONS,
@@ -197,6 +199,17 @@ export function EffectIcon({
   polarity?: 'buff' | 'debuff';
 }) {
   const icon = ICONS[kind];
+  // Request #116: the card opens in a layer above everything (panels clipped it).
+  const [at, setAt] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  const show = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const below = r.top < 140;
+    setAt({
+      x: Math.min(window.innerWidth - 140, Math.max(140, r.left + r.width / 2)),
+      y: below ? r.bottom + 8 : r.top - 8,
+      below,
+    });
+  };
   const label = title ?? icon.label;
   // Request #59: a card like every other tooltip ("Name 3: what it does").
   const cut = label.indexOf(': ');
@@ -204,7 +217,14 @@ export function EffectIcon({
   const body = cut > 0 ? label.slice(cut + 2) : null;
   return (
     // Request #97: focusable, so a tap (phones, tablets) opens the card too.
-    <span className="fx-hover" tabIndex={0}>
+    <span
+      className="fx-hover"
+      tabIndex={0}
+      onPointerEnter={(e) => show(e.currentTarget)}
+      onPointerLeave={() => setAt(null)}
+      onFocus={(e) => show(e.currentTarget)}
+      onBlur={() => setAt(null)}
+    >
       <span
         className={`fx-icon fx-${size}`}
         style={{ ['--fx' as string]: icon.color }}
@@ -223,17 +243,27 @@ export function EffectIcon({
           <i className="fx-turns">{turns}</i>
         )}
       </span>
-      <span className="fx-tip" role="tooltip" data-polarity={polarity}>
-        {polarity && <em className="fx-tip-kind">{polarity === 'buff' ? 'Buff' : 'Debuff'}</em>}
-        <strong>
-          <Rich text={head} />
-        </strong>
-        {body && (
-          <span>
-            <Rich text={body} />
-          </span>
+      {at &&
+        createPortal(
+          <span
+            className="fx-tip fx-tip-floating"
+            role="tooltip"
+            data-polarity={polarity}
+            data-below={at.below || undefined}
+            style={{ left: at.x, top: at.y }}
+          >
+            {polarity && <em className="fx-tip-kind">{polarity === 'buff' ? 'Buff' : 'Debuff'}</em>}
+            <strong>
+              <Rich text={head} />
+            </strong>
+            {body && (
+              <span>
+                <Rich text={body} />
+              </span>
+            )}
+          </span>,
+          document.body,
         )}
-      </span>
     </span>
   );
 }

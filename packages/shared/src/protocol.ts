@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CharacterAppearance, CharacterDto, HexCoord, WorldDto } from './api.js';
+import type { CharacterAppearance, CharacterDto, HexCoord, NationId, WorldDto } from './api.js';
 
 /* ---------------------------------------------------------------------------
  * Real-time protocol (WebSocket).
@@ -53,6 +53,8 @@ export interface PresencePlayer {
   name: string;
   appearance: CharacterAppearance;
   position: HexCoord;
+  /** Request #123: nation of origin (flag). */
+  nation?: NationId | null;
 }
 
 export type ServerMessage =

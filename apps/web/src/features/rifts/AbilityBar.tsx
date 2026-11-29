@@ -1,15 +1,5 @@
-import {
-  describeEffects,
-  describeScaling,
-  describeTargeting,
-  abilityElement,
-  ELEMENT_NAMES,
-  getAbility,
-  POSITION_RULES,
-  positionRule,
-  skillPerks,
-} from '@realms/game-core';
-import { Rich } from '../../shared/ui/Rich';
+import { getAbility } from '@realms/game-core';
+import { AbilityCard } from '../../shared/ui/AbilityCard';
 import { AbilityEffects } from '../../shared/ui/EffectIcon';
 import { useEffect, useId, useRef } from 'react';
 import { AbilityIcon, abilitySchool } from './AbilityIcon';
@@ -102,7 +92,6 @@ function AbilitySlot(props: {
   onPick: () => void;
   onHover?: (on: boolean) => void;
 }) {
-  const rule = positionRule(getAbility(props.abilityId)!);
   const a = getAbility(props.abilityId)!;
   const tipId = useId();
   const cost = `${a.focusCost} Focus${a.manaCost ? ` + ${a.manaCost} Mana` : ''}`;
@@ -147,58 +136,10 @@ function AbilitySlot(props: {
         </span>
       </button>
       <div className="ability-tooltip" role="tooltip" id={tipId}>
-        <div className={`tip-name school-${abilitySchool(a.id)}`}>{a.name}</div>
-        <div className="tip-cost">
-          <span className="tip-focus">{a.focusCost} Focus</span>
-          {a.manaCost > 0 && <span className="tip-mana">{a.manaCost} Mana</span>}
-          <span className="tip-target">{describeTargeting(a.targeting)}</span>
-          {abilityElement(a.id) && (
-            <span className="tip-element" data-element={abilityElement(a.id)}>
-              {ELEMENT_NAMES[abilityElement(a.id)!]}
-            </span>
-          )}
-        </div>
-        {/* Request #97 (C2): where it can be used from. */}
-        {rule.from.length < 4 && (
-          <p className="tip-position" data-out={props.position === 'out'}>
-            Use from: {rule.from.join(', ')} position
-            {props.position === 'out' ? ' — move first (Swap Position).' : ''}
-          </p>
-        )}
-        {rule.weakFrom.length > 0 && (
-          <p className="tip-position" data-out={props.position === 'weak'}>
-            −{POSITION_RULES.weakFrontPct}% damage from the {rule.weakFrom.join(', ')} position
-            (point blank).
-          </p>
-        )}
-        <AbilityEffects abilityId={a.id} />
-        <ul className="tip-effects">
-          {describeEffects(a).map((e) => (
-            <li key={e}>
-              <Rich text={e} />
-            </li>
-          ))}
-        </ul>
-        {skillPerks(a.id).length > 0 && (
-          // Request #104: level bonuses, ✓ when unlocked.
-          <ul className="tip-perks">
-            {skillPerks(a.id).map((p) => (
-              <li key={p.at} data-unlocked={(props.level ?? 1) >= p.at}>
-                {p.text}
-                {(props.level ?? 1) >= p.at ? ' ✓' : ''}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="tip-desc">
-          <Rich text={a.description} />
-        </p>
-        {Object.keys(a.scaling).length > 0 && (
-          <div className="tip-scaling">
-            Scales with <Rich text={describeScaling(a.scaling)} />
-          </div>
-        )}
-        {!props.affordable && <div className="tip-warn">Not enough Focus or Mana</div>}
+        {/* Request #121: the same card as everywhere else. */}
+        <AbilityCard abilityId={a.id} level={props.level} position={props.position}>
+          {!props.affordable && <div className="tip-warn">Not enough Focus or Mana</div>}
+        </AbilityCard>
       </div>
     </div>
   );

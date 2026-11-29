@@ -68,6 +68,7 @@ export function GameShell() {
         status={status}
         statusLabel={STATUS_LABEL[status]}
         name={self?.name ?? null}
+        nation={self?.nation ?? null}
         appearance={self?.appearance ?? null}
         worldName={world?.name ?? 'The Living Realms'}
         tick={tick}

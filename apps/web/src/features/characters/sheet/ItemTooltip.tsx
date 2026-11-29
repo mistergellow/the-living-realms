@@ -1,11 +1,5 @@
 import { useSyncExternalStore } from 'react';
 import {
-  abilityElement,
-  describeEffects,
-  describeTargeting,
-  positionRule,
-  skillAtLevel,
-  skillPerks,
   ARMOR_RESIST_RULES,
   ELEMENT_NAMES,
   getAbility,
@@ -21,7 +15,7 @@ import {
   RARITY_NAMES,
 } from '@realms/game-core';
 import { Rich } from '../../../shared/ui/Rich';
-import { AbilityEffects, StatusHelp } from '../../../shared/ui/EffectIcon';
+import { AbilityCard } from '../../../shared/ui/AbilityCard';
 import type { AttributeKey, EquipSlot, ItemDto } from '@realms/shared';
 import { SLOT_LABELS } from './slots';
 import { useActiveCharacter } from '../active-character';
@@ -100,11 +94,13 @@ function ItemCard({ item }: { item: ItemDto }) {
             {item.quantity > 1 && <span className="muted"> ×{item.quantity}</span>}
           </strong>
           <span className="tip-sub">
+            {/* Request #115: one short line — "Two-handed scythe", "Light body armor". */}
             {w
-              ? `${w.typeName} · ${w.hands === 2 ? 'Two-handed' : 'One-handed'}`
-              : KIND_LABEL[item.kind]}
-            {item.armorClass && ` · ${ARMOR_CLASS_NAMES[item.armorClass]}`}
-            {item.slots.length > 0 && ` · ${slotsText(item.slots)}`}
+              ? `${w.hands === 2 ? 'Two-handed' : 'One-handed'} ${w.typeName.toLowerCase()}`
+              : item.armorClass
+                ? `${ARMOR_CLASS_NAMES[item.armorClass]} ${slotsText(item.slots).toLowerCase()} armor`
+                : `${KIND_LABEL[item.kind]}${item.slots.length > 0 ? ` · ${slotsText(item.slots)}` : ''}`}
+            {w && w.upgradeLevel > 0 ? ` · +${w.upgradeLevel}` : ''}
           </span>
           {item.named && (
             <span className="tip-named" data-testid="item-named">
@@ -118,49 +114,29 @@ function ItemCard({ item }: { item: ItemDto }) {
       </header>
 
       {w && (
-        // Request #65: the weapon's own damage, and what it does in your hands.
-        <div className="tip-block" data-testid="weapon-damage">
-          <div className="tip-row">
-            <span>Damage type</span>
-            <b className={`kw kw-${w.attackType === 'magic' ? 'magic' : 'physical'}`}>
+        // Request #115: one big number (your damage) and small chips — not a list of rows.
+        <div className="tip-hero" data-testid="weapon-damage">
+          <div className="tip-hero-main">
+            <b className="tip-yours" data-testid="your-damage">
+              {(yours ?? w.baseDamage).min}–{(yours ?? w.baseDamage).max}
+            </b>
+            <span>damage</span>
+          </div>
+          <div className="tip-chips">
+            <span className={`tip-chip kw-${w.attackType === 'magic' ? 'magic' : 'physical'}`}>
               {DAMAGE_TYPE_NAMES[w.attackType]}
               {w.element ? ` · ${ELEMENT_NAMES[w.element]}` : ''}
-              {w.attackType === 'ranged' ? ' · ranged attack' : ''}
-            </b>
-          </div>
-          <div className="tip-row">
-            <span>Base damage</span>
-            <b className="v">
-              {w.baseDamage.min}–{w.baseDamage.max}
-            </b>
+            </span>
+            <span className="tip-chip">{w.basicAttackCost} Focus</span>
+            <span className="tip-chip" title="Your damage grows with these attributes">
+              {ATTRIBUTE_NAMES[w.primaryAttribute]}
+              {w.secondaryAttribute ? ` · ${ATTRIBUTE_NAMES[w.secondaryAttribute]}` : ''}
+            </span>
           </div>
           {yours && (
-            <div className="tip-row" data-testid="your-damage">
-              <span>With your attributes</span>
-              <b className="v tip-yours">
-                {yours.min}–{yours.max}
-              </b>
-            </div>
-          )}
-          <div className="tip-row">
-            <span>Scales with</span>
-            <b>
-              <Rich
-                text={`${ATTRIBUTE_NAMES[w.primaryAttribute]}${w.secondaryAttribute ? ` · ${ATTRIBUTE_NAMES[w.secondaryAttribute]}` : ''}`}
-              />
-            </b>
-          </div>
-          <div className="tip-row">
-            <span>Basic attack</span>
-            <b>
-              <Rich text={`${w.basicAttackCost} Focus`} />
-            </b>
-          </div>
-          {w.upgradeLevel > 0 && (
-            <div className="tip-row">
-              <span>Upgrade</span>
-              <b className="v">+{w.upgradeLevel}</b>
-            </div>
+            <span className="tip-note">
+              Base {w.baseDamage.min}–{w.baseDamage.max}, more with your attributes
+            </span>
           )}
         </div>
       )}
@@ -194,10 +170,29 @@ function ItemCard({ item }: { item: ItemDto }) {
         </div>
       )}
 
-      {(item.armor > 0 || item.magicResist > 0 || bonuses.length > 0 || !!item.resists) && (
+      {!w && (item.armor > 0 || item.magicResist > 0) && (
+        // Request #115: armor's main numbers, big.
+        <div className="tip-hero tip-hero-armor">
+          {item.armor > 0 && (
+            <div className="tip-hero-main">
+              <b>{item.armor}</b>
+              <span>armor</span>
+            </div>
+          )}
+          {item.magicResist > 0 && (
+            <div className="tip-hero-main">
+              <b>{item.magicResist}</b>
+              <span>magic resist</span>
+            </div>
+          )}
+        </div>
+      )}
+      {((w && (item.armor > 0 || item.magicResist > 0)) ||
+        bonuses.length > 0 ||
+        !!item.resists) && (
         <ul className="tip-stats">
-          {item.armor > 0 && <li>+{item.armor} Armor</li>}
-          {item.magicResist > 0 && <li>+{item.magicResist} Magic resist</li>}
+          {w && item.armor > 0 && <li>+{item.armor} Armor</li>}
+          {w && item.magicResist > 0 && <li>+{item.magicResist} Magic resist</li>}
           {item.resists && (
             // Request #100: armor that resists a basic attack type.
             <li className="tip-resists">
@@ -211,18 +206,6 @@ function ItemCard({ item }: { item: ItemDto }) {
             </li>
           ))}
         </ul>
-      )}
-
-      {item.requirements.length > 0 && (
-        <div className="tip-block">
-          <span className="tip-label">Requires</span>
-          {item.requirements.map((r) => (
-            <div key={r.attribute} className="tip-row" data-met={r.met}>
-              <span>{ATTRIBUTE_NAMES[r.attribute]}</span>
-              <b>{r.value}</b>
-            </div>
-          ))}
-        </div>
       )}
 
       {item.named && item.named.effects.length > 0 && (
@@ -275,44 +258,16 @@ function ItemCard({ item }: { item: ItemDto }) {
         if (!sk) return null;
         return (
           <div className="tip-block" data-testid="book-skill">
-            <span className="tip-label">Teaches {sk.name}</span>
-            <AbilityEffects abilityId={sk.id} />
-            <span className="muted">
-              {sk.focusCost} Focus{sk.manaCost ? ` + ${sk.manaCost} Mana` : ''} ·{' '}
-              {describeTargeting(sk.targeting)}
-              {abilityElement(sk.id) ? ` · ${ELEMENT_NAMES[abilityElement(sk.id)!]}` : ''}
-            </span>
-            {/* Request #111: what it does, in words (at the level you would have). */}
-            <ul className="tip-effects" data-testid="book-effects">
-              {describeEffects(
-                skillAtLevel(
-                  sk,
-                  Math.min(
-                    21,
-                    (sheet.data?.learnedSkills.find((x) => x.id === sk.id)?.level ?? 0) + 1,
-                  ),
-                ),
-              ).map((e) => (
-                <li key={e}>
-                  <Rich text={e} />
-                </li>
-              ))}
-            </ul>
-            <StatusHelp abilityId={sk.id} />
-            {positionRule(sk).from.length < 4 && (
-              <span className="muted small">
-                Use from: {positionRule(sk).from.join(', ')} position
-              </span>
-            )}
-            {skillPerks(sk.id).length > 0 && (
-              <ul className="tip-effects tip-perks">
-                {skillPerks(sk.id).map((p) => (
-                  <li key={p.at}>
-                    <Rich text={p.text} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            {/* Request #121: the shared ability card, at the level you would reach. */}
+            <AbilityCard
+              abilityId={sk.id}
+              level={Math.min(
+                21,
+                (sheet.data?.learnedSkills.find((x) => x.id === sk.id)?.level ?? 0) + 1,
+              )}
+              kind="Teaches this skill"
+              testId="book-effects"
+            />
             {Object.entries(sk.requirements ?? {}).map(([k, v]) => (
               <div key={k} className="tip-row">
                 <span>Requires {ATTRIBUTE_NAMES[k as AttributeKey]}</span>
@@ -370,6 +325,18 @@ function ItemCard({ item }: { item: ItemDto }) {
         </p>
       )}
 
+      {item.requirements.length > 0 && (
+        // Request #115: requirements in one line (red when you do not meet them).
+        <p className="tip-reqs" data-testid="item-requirements">
+          Requires{' '}
+          {item.requirements.map((r, i) => (
+            <span key={r.attribute} data-met={r.met}>
+              {i > 0 ? ', ' : ''}
+              {ATTRIBUTE_NAMES[r.attribute]} {r.value}
+            </span>
+          ))}
+        </p>
+      )}
       {item.slots.length > 0 && (
         <div className="tip-quality">
           <span>Quality</span>

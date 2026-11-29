@@ -11,6 +11,8 @@ import { fullIn, liveAp } from '../../world/ap';
 import { useWorldStore } from '../../world/world-store';
 import './hud.css';
 import { VIEW_TRANSITIONS } from '../../../lib/view-transitions';
+import { NationFlag } from '../../../shared/ui/NationFlag';
+import type { NationId } from '@realms/shared';
 
 /*
  * Request #84: the top HUD. A big portrait in an ornate gilded frame in the
@@ -325,6 +327,8 @@ export function HudTop(props: {
   status: string;
   statusLabel: string;
   name: string | null;
+  /** Request #123: nation flag next to the name. */
+  nation?: NationId | null;
   appearance: Parameters<typeof CharacterToken>[0]['appearance'] | null;
   worldName: string;
   tick: number | null;
@@ -359,8 +363,11 @@ export function HudTop(props: {
         </span>
         <Floater f={rep.float} />
         <div className="tb-hero-side">
-          <span className="tb-name" data-testid="self-name">
-            {props.name ?? '…'}
+          <span className="tb-name-row">
+            <span className="tb-name" data-testid="self-name">
+              {props.name ?? '…'}
+            </span>
+            <NationFlag nation={props.nation} size={15} />
           </span>
           {/* Request #84: being online is the normal state — only problems are shown. */}
           <span

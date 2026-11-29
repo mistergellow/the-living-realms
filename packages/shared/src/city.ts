@@ -100,7 +100,11 @@ export interface NpcArtisansDto {
     recipeName: string;
     /** What it makes (icon). */
     item: ItemDto | null;
+    /** When it was ordered (for the progress bar). */
+    startedAt: string;
     readyAt: string;
+    /** The craftsman's profession (portrait placeholder). */
+    professionId: string;
     ready: boolean;
     /** You are in the capital where it can be collected. */
     here: boolean;

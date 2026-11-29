@@ -5,7 +5,7 @@ import {
   getAbility,
   statusPolarity,
 } from '@realms/game-core';
-import type { CombatantView, IntentView } from '@realms/shared';
+import type { CombatantView, IntentView, StatusView } from '@realms/shared';
 import { EffectIcon, StatusIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 
 /*
@@ -132,8 +132,19 @@ export function AffixChips({ unit }: { unit: CombatantView }) {
   );
 }
 
+/**
+ * Request #120: what a hero's gear gives for the whole fight (Thorns), shown
+ * like a status that lasts until the fight ends.
+ */
+export function shownStatuses(unit: CombatantView): StatusView[] {
+  const thorns = unit.gear?.thorns ?? 0;
+  if (thorns <= 0 || unit.statuses.some((s) => s.id === 'thorns')) return unit.statuses;
+  return [...unit.statuses, { id: 'thorns', value: thorns, turns: 99 }];
+}
+
 export function StatusChips({ unit }: { unit: CombatantView }) {
-  if (unit.downed || (unit.statuses.length === 0 && unit.block === 0)) return null;
+  const statuses = shownStatuses(unit);
+  if (unit.downed || (statuses.length === 0 && unit.block === 0)) return null;
   return (
     <span className="statuses" data-testid="statuses">
       {unit.block > 0 && (
@@ -143,7 +154,7 @@ export function StatusChips({ unit }: { unit: CombatantView }) {
           title={`Dodge ${unit.block}: avoids that much damage until this unit's next turn`}
         />
       )}
-      {unit.statuses.map((st) => (
+      {statuses.map((st) => (
         <StatusIcon key={st.id} id={st.id} value={st.value} turns={st.turns} />
       ))}
     </span>

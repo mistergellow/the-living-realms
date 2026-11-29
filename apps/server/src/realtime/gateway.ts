@@ -14,6 +14,7 @@ import {
   PROTOCOL_VERSION,
   WsCloseCode,
   type CharacterAppearance,
+  type NationId,
   type ChatMessage,
   type ClientMessage,
 } from '@realms/shared';
@@ -188,6 +189,7 @@ export class RealtimeGateway {
       name: character.name,
       appearance: character.appearance as CharacterAppearance,
       position: { q: character.hexQ, r: character.hexR },
+      nation: (character.nation as NationId | null) ?? null,
     };
     conn.presence = {
       player,

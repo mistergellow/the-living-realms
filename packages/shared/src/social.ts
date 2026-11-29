@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CharacterAppearance } from './api.js';
+import type { CharacterAppearance, NationId } from './api.js';
 
 /* ---------------------------------------------------------------------------
  * Friends (A25: between characters) and Rift lobbies (up to 6 players).
@@ -10,6 +10,8 @@ export interface CharacterRefDto {
   characterId: string;
   name: string;
   appearance: CharacterAppearance;
+  /** Request #123: nation of origin (flag); null for characters made before nations. */
+  nation?: NationId | null;
   /** In the world right now. */
   online: boolean;
 }
@@ -68,6 +70,8 @@ export interface LobbyDto {
 
 export interface LobbySummaryDto {
   id: string;
+  /** Request #122: which Rift (the Rifts page lists only the lobbies of the hex's Rift). */
+  riftId: string;
   riftName: string;
   leaderName: string;
   memberCount: number;

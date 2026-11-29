@@ -399,3 +399,98 @@
 .local-poi button {
   align-self: flex-start;
 }
+
+/* Request #118: NPC portraits (placeholder) and order cards. */
+.npc-portrait {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #5b4a37, #1b140e 75%);
+  border: 2px solid #9c7c46;
+  box-shadow:
+    0 0 0 1px #000,
+    0 2px 6px rgb(0 0 0 / 0.6);
+}
+.npc-portrait-initial {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: #f3ead6;
+}
+.npc-portrait-trade {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 50%;
+  background: #120e0b;
+  border: 1px solid #9c7c46;
+}
+.npc-head {
+  align-items: center;
+}
+.npc-orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: 0.6rem;
+}
+.npc-order {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  flex: none;
+}
+.npc-order[data-ready='true'] {
+  border-color: #c9b45a;
+  box-shadow: 0 0 12px rgb(201 180 90 / 0.25);
+}
+.npc-order-item {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: none;
+}
+.npc-order-item .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.npc-order-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.npc-order-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.npc-order-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9c7c46, #e0b85a);
+}
+.npc-collect {
+  flex: none;
+}
+.npc-order[data-ready='true'] .npc-collect:not(:disabled) {
+  animation: npc-ready 1.6s ease-in-out infinite;
+}
+@keyframes npc-ready {
+  50% {
+    box-shadow: 0 0 14px rgb(224 184 90 / 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .npc-order[data-ready='true'] .npc-collect {
+    animation: none;
+  }
+}

@@ -19,6 +19,7 @@ export type FxEvent =
       crit: boolean;
       blocked: number;
       hit?: 'weak' | 'resist';
+      source?: 'thorns' | 'counter';
     }
   | { t: 'block'; targetId: string; amount: number }
   | { t: 'status'; targetId: string; status: StatusId; turns: number }
@@ -111,6 +112,7 @@ export function buildTimeline(entries: ReadonlyArray<CombatLogEntry & { seq?: nu
           crit: e.crit,
           blocked: e.blocked ?? 0,
           ...(e.hit ? { hit: e.hit } : {}),
+          ...(e.source ? { source: e.source } : {}),
         });
         break;
       case 'block':

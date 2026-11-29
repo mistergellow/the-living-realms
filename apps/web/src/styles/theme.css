@@ -1041,3 +1041,19 @@
   flex-direction: column;
   min-width: 0;
 }
+
+/* Request #122: the Rifts page is about this hex only. */
+:root .rifts-layout.rifts-single {
+  grid-template-columns: minmax(0, 56rem);
+}
+.rift-lobbies {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.world-extras .row {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}

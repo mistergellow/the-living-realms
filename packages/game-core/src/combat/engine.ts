@@ -607,11 +607,19 @@ const heal = (state: CombatState, u: Combatant, n: number) => {
   }
 };
 
-const hurt = (state: CombatState, u: Combatant, n: number) => {
+/** Request #120: `source` says where reflected damage came from (Thorns, Riposte). */
+const hurt = (state: CombatState, u: Combatant, n: number, source?: 'thorns' | 'counter') => {
   if (u.downed) return;
   const amount = Math.min(u.hp, Math.round(n));
   u.hp -= amount;
-  pushLog(state, { t: 'damage', targetId: u.id, amount, crit: false, blocked: 0 });
+  pushLog(state, {
+    t: 'damage',
+    targetId: u.id,
+    amount,
+    crit: false,
+    blocked: 0,
+    ...(source ? { source } : {}),
+  });
   if (u.hp <= 0) knockDown(state, u);
 };
 
@@ -662,7 +670,7 @@ function gearOnHit(
   }
   const thorns = target.gear?.thorns ?? 0;
   if (thorns > 0 && actor !== target && actor.side !== target.side && !actor.downed)
-    hurt(state, actor, thorns);
+    hurt(state, actor, thorns, 'thorns');
 }
 
 /** Request #67: +% damage multiplier from the attacker's gear for this hit. */
@@ -888,7 +896,7 @@ function applyEffect(
         }
       // Thorns (request #44): hitting it hurts.
       const thorns = statusValue(target, 'thorns');
-      if (thorns > 0 && foe && !actor.downed) hurt(state, actor, thorns);
+      if (thorns > 0 && foe && !actor.downed) hurt(state, actor, thorns, 'thorns');
       // Request #97 (C4): Riposte — strikes back at melee attackers.
       const counter = statusValue(target, 'counter');
       if (
@@ -899,7 +907,7 @@ function applyEffect(
         !target.downed
       ) {
         note(state, target.id, `${target.name} ripostes!`);
-        hurt(state, actor, counter);
+        hurt(state, actor, counter, 'counter');
       }
       // Request #97 (C4): Shock — the hit jumps to a neighbour (half damage).
       if (foe && amount > 0 && hasStatus(target, 'shock')) {

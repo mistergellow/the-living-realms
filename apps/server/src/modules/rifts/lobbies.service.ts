@@ -24,6 +24,7 @@ import {
   PVP_MAX_MEMBERS,
   PVP_TEAM_B_OFFSET,
   type CharacterAppearance,
+  type NationId,
   type LobbyDto,
   type LobbyOverviewDto,
   type LobbyVisibility,
@@ -114,6 +115,7 @@ export class LobbiesService {
         .filter((l) => l.id !== mineId && (counts.get(l.id) ?? 0) < maxMembers(l.riftId))
         .map((l) => ({
           id: l.id,
+          riftId: l.riftId,
           riftName: lobbyName(l.riftId),
           leaderName: l.leader,
           memberCount: counts.get(l.id) ?? 0,
@@ -465,7 +467,12 @@ export class LobbiesService {
     const ids = members.map((m) => m.characterId);
     const chars = ids.length
       ? await db
-          .select({ id: characters.id, name: characters.name, appearance: characters.appearance })
+          .select({
+            id: characters.id,
+            name: characters.name,
+            appearance: characters.appearance,
+            nation: characters.nation,
+          })
           .from(characters)
           .where(inArray(characters.id, ids))
       : [];
@@ -502,6 +509,7 @@ export class LobbiesService {
           characterId: m.characterId,
           name: c.name,
           appearance: c.appearance as CharacterAppearance,
+          nation: (c.nation as NationId | null) ?? null,
           slot: m.slot,
           ready: m.ready,
           isLeader: m.characterId === lobby.leaderCharacterId,

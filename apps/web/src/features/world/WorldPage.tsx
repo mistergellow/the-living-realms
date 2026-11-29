@@ -15,6 +15,11 @@ import { useTravel, useWorldBoss } from './api';
 import { HexMap } from './HexMap';
 import { useWorldStore } from './world-store';
 import { useAmbience } from '../../lib/audio';
+import { Link, useNavigate } from 'react-router';
+import { PVP_ARENA_ID } from '@realms/shared';
+import { FormError } from '../../shared/ui/FormError';
+import { useLobbyActions } from '../rifts/lobby-api';
+import { NationFlag } from '../../shared/ui/NationFlag';
 
 /**
  * Exploration: the PixiJS hex map with the players online and the Chronicle.
@@ -58,11 +63,14 @@ export function WorldPage() {
                 <li key={p.characterId}>
                   <CharacterToken appearance={p.appearance} size={26} />
                   <span>{p.name}</span>
+                  <NationFlag nation={p.nation} />
                   {p.characterId === self?.id && <span className="muted">(you)</span>}
                 </li>
               ))}
             </ul>
           </section>
+          {/* Request #122: the world boss and the arena (moved from the Rifts page). */}
+          {self && <WorldExtras characterId={self.id} boss={bossAt} from={self.position} />}
           <section className="panel chronicle">
             <div className="panel-title">
               <span>Chronicle</span>
@@ -166,5 +174,51 @@ function HexInfo({
       )}
       {travel.error && <span className="field-error"> {travel.error.message}</span>}
     </span>
+  );
+}
+
+/** Request #122: the world boss (where it is) and the PvP arena. */
+function WorldExtras({
+  characterId,
+  boss,
+  from,
+}: {
+  characterId: string;
+  boss: HexCoord | null;
+  from: HexCoord;
+}) {
+  const lobby = useLobbyActions(characterId);
+  const navigate = useNavigate();
+  return (
+    <section className="panel world-extras" data-testid="world-extras">
+      <div className="panel-title">
+        <span>Beyond the Rifts</span>
+      </div>
+      <p className="muted small" style={{ margin: '0 0 0.4rem' }}>
+        {boss
+          ? `The world boss is ${hexDistance(from, boss)} hexes away (${boss.q}, ${boss.r}).`
+          : 'The world boss is resting until the next season.'}
+      </p>
+      <div className="row">
+        <Link className="btn btn-sm" to="/world-boss" data-testid="world-boss-card">
+          World boss
+        </Link>
+        <button
+          className="btn btn-sm"
+          data-testid="pvp-card"
+          disabled={lobby.create.isPending}
+          title="Two teams of players, same combat rules. A test: no rewards, no equipment damage."
+          onClick={() =>
+            lobby.create.mutate(
+              { riftId: PVP_ARENA_ID, visibility: 'public' },
+              { onSuccess: (l) => navigate(`/rifts/lobbies/${l.id}`) },
+            )
+          }
+        >
+          PvP arena (test)
+        </button>
+      </div>
+      <FormError error={lobby.create.error} />
+    </section>
   );
 }

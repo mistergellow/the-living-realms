@@ -1086,6 +1086,15 @@ export class CombatScene implements PixiScene {
             e.crit ? 30 : 22,
           );
           // Request #99 (C3): a weakness or a resistance, said on the hit.
+          // Request #120: reflected damage says where it came from.
+          if (e.source)
+            this.float(
+              u.x + 30 * u.dir,
+              fy - 14,
+              e.source === 'thorns' ? 'Thorns' : 'Riposte',
+              '#8fd16a',
+              14,
+            );
           if (e.hit === 'weak') this.float(u.x + 30 * u.dir, fy - 14, 'WEAK!', '#ff9b3d', 15);
           else if (e.hit === 'resist')
             this.float(u.x + 30 * u.dir, fy - 14, 'Resisted', '#9aa3b2', 13);

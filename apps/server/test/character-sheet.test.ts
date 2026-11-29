@@ -365,7 +365,7 @@ describe('Skill Books (request #47)', () => {
     const h = dmg('second_wind');
     const m3 = skillLevelMultiplier(3);
     expect(healAt(await sheetOf(cookie, id)).effects[0]).toBe(
-      `Heal ${Math.floor(h.min * m3)}–${Math.floor(h.max * m3)}`,
+      `Heals ${Math.floor(h.min * m3)}–${Math.floor(h.max * m3)} HP`,
     );
     // Request #53: 21 levels, 1 … 10, M1 … M10, P; P takes 21 books.
     await t.dbHandle

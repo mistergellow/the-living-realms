@@ -8,13 +8,15 @@ import { useActiveCharacter } from '../characters/active-character';
 import { CharacterToken } from '../characters/CharacterToken';
 import { useLobbyActions, useLobbyOverview } from '../rifts/lobby-api';
 import { useFriendActions, useFriends } from './api';
+import { NationFlag } from '../../shared/ui/NationFlag';
 
 function Row({ who, children }: { who: CharacterRefDto; children?: React.ReactNode }) {
   return (
     <li className="friend-row" data-testid="friend-row">
       <CharacterToken appearance={who.appearance} size={36} title={who.name} />
       <div style={{ flex: 1 }}>
-        <strong>{who.name}</strong>{' '}
+        <strong>{who.name}</strong>
+        <NationFlag nation={who.nation} />{' '}
         <Link
           className="small"
           to={`/professions/inspect/${encodeURIComponent(who.name)}`}

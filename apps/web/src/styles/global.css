@@ -495,6 +495,11 @@ fieldset.field {
   border-color: color-mix(in srgb, var(--danger) 55%, transparent);
   background: color-mix(in srgb, var(--danger) 14%, rgb(10 8 12 / 0.9));
 }
+.alert-ok {
+  color: #bfe3a8;
+  border-color: color-mix(in srgb, #7fbf5a 50%, transparent);
+  background: color-mix(in srgb, #7fbf5a 12%, rgb(10 8 12 / 0.92));
+}
 .alert-info {
   color: var(--text-muted);
   border-color: var(--border);
@@ -1716,4 +1721,38 @@ fieldset.field {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+}
+
+/* Request #119: an error by the button or item that caused it. */
+.error-bubble {
+  position: fixed;
+  z-index: 1300;
+  max-width: min(22rem, calc(100vw - 2rem));
+  margin: 0;
+  transform: translate(-50%, -100%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  animation: error-bubble-in 160ms ease-out;
+}
+.error-bubble[data-below] {
+  transform: translate(-50%, 0);
+}
+@keyframes error-bubble-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Request #123: nation flag next to a character's name. */
+.nation-flag {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+  margin: 0 0.25em;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5));
+}
+.tb-name-row {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
 }

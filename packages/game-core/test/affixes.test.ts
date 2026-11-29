@@ -245,6 +245,10 @@ describe('gear effects in combat (request #37)', () => {
     s0.combatants.find((c) => c.side === 'enemies')!.gear = { ...noGearEffects(), thorns: 4 };
     const s = stab(s0);
     expect(s.combatants.find((c) => c.id === 'p:a')!.hp).toBe(16);
+    // Request #120: the log says the damage came from Thorns.
+    expect(
+      s.log.some((e) => e.t === 'damage' && e.targetId === 'p:a' && e.source === 'thorns'),
+    ).toBe(true);
   });
 
   it('on-hit statuses can stick to the target', () => {

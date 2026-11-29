@@ -646,3 +646,103 @@
     opacity: 1;
   }
 }
+
+/* Request #117: a calmer professions page — facts as one line, recipes as icons. */
+.prof-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}
+.prof-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+.prof-facts strong {
+  font-size: 0.85rem;
+}
+.recipe-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.recipe-tile {
+  position: relative;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0;
+  border: 1px solid #3a3027;
+  border-radius: 0.35rem;
+  background: #120e0b;
+  cursor: pointer;
+}
+.recipe-tile .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.recipe-tile[aria-selected='true'] {
+  border-color: #e0b85a;
+  box-shadow: 0 0 0 2px rgb(224 184 90 / 0.4);
+}
+.recipe-tile[data-locked] {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.recipe-tile[data-short] {
+  border-color: #5a2a22;
+}
+.recipe-lock {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.7rem;
+}
+.recipe-glyph {
+  font-size: 1.4rem;
+}
+.recipe-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 44rem;
+}
+.recipe-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.recipe-head h3 {
+  margin: 0;
+}
+.recipe-big {
+  width: 3.2rem;
+  height: 3.2rem;
+  flex: none;
+}
+.recipe-big .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.recipe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+}
+.recipe-arrow {
+  font-size: 1.2rem;
+  color: var(--muted, #9a8f7a);
+}
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.recipe-actions .job-controls {
+  margin: 0;
+}

@@ -155,3 +155,19 @@
 .status-help .fx-hover {
   flex: none;
 }
+
+/* Request #116: effect cards float above every panel (no more clipping). */
+.fx-tip.fx-tip-floating {
+  display: flex;
+  position: fixed;
+  bottom: auto;
+  transform: translate(-50%, -100%);
+  z-index: 1200;
+}
+.fx-tip.fx-tip-floating[data-below] {
+  transform: translate(-50%, 0);
+}
+.fx-hover:hover > .fx-tip,
+.fx-hover:focus-within > .fx-tip {
+  display: none;
+}

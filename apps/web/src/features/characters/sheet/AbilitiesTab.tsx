@@ -3,6 +3,7 @@ import { MAX_PREPARED_SKILLS, type AbilityDto, type CharacterSheetDto } from '@r
 import { Rich } from '../../../shared/ui/Rich';
 import { useMemo, useState } from 'react';
 import { FormError } from '../../../shared/ui/FormError';
+import { AbilityCard } from '../../../shared/ui/AbilityCard';
 import { AbilityIcon, abilitySchool, type AbilitySchool } from '../../rifts/AbilityIcon';
 import { useLoadout } from '../api';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
@@ -50,37 +51,15 @@ function Level({ a }: { a: AbilityDto }) {
   );
 }
 
+/** Request #121: the shared ability card, at the skill's level. */
 export function AbilityTooltipBody({ a }: { a: AbilityDto }) {
   return (
-    <div className="item-tip">
-      <header>
-        <strong className="tip-name">{a.name}</strong>
-        <span className="tip-sub">{a.targeting}</span>
-      </header>
-      <div className="row" style={{ gap: '0.35rem' }}>
-        <Costs a={a} />
-      </div>
-      {a.effects.length > 0 && (
-        <ul className="tip-stats">
-          {a.effects.map((e) => (
-            <li key={e}>
-              <Rich text={e} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {a.scaling && (
-        <div className="tip-row">
-          <span className="muted">Scales with</span>
-          <b>
-            <Rich text={a.scaling} />
-          </b>
-        </div>
-      )}
-      <p className="tip-desc">
-        <Rich text={a.description} />
-      </p>
-    </div>
+    <AbilityCard
+      abilityId={a.id}
+      level={a.level}
+      levelLabel={a.levelLabel}
+      kind={a.source === 'weapon' ? `Weapon ability · ${a.grantedBy ?? 'Unarmed'}` : undefined}
+    />
   );
 }
 

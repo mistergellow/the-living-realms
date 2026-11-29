@@ -19,10 +19,12 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
+import { DefIcon } from '../characters/sheet/ItemIcon';
 import { GatherPanel } from './GatherPanel';
 import { LootReveal } from './LootReveal';
 import { useDismissJob, usePerformActivity, useProfessions, useStartJob } from './api';
 import './professions.css';
+import '../city/city.css';
 
 /** The two sections of the profession screen (spec §19). */
 export const PROFESSION_SECTIONS = [
@@ -281,6 +283,7 @@ function ProfessionDetail({
   const busy = useSecondsUntil(p.readyAt);
   const [result, setResult] = useState<ActivityResultDto | null>(null);
   const [target, setTarget] = useState<string>('');
+  const [pick, setPick] = useState<string>('');
   const gear = sheet.data
     ? [
         ...Object.values(sheet.data.equipment).filter((i): i is NonNullable<typeof i> => !!i),
@@ -390,77 +393,115 @@ function ProfessionDetail({
         <GatherPanel p={p} characterId={characterId} jobRunning={jobRunning} />
       ) : (
         <>
-          <h3 className="prof-sub">Recipes ({unlocked.length})</h3>
-          <div className="activities">
-            {unlocked.map((a) => {
-              const missing = a.inputs.some((i) => i.have < i.qty);
-              const needsTarget = !!a.effect && !target;
-              // Request #64: say why a recipe cannot be done right now.
-              const blocked = !p.availableHere
-                ? `Travel to a ${p.terrains?.join(' or ').toLowerCase()} hex first.`
-                : p.node && p.node.amount < 1
-                  ? 'This spot is exhausted for now.'
-                  : p.tool && !p.tool.best
-                    ? `You need a ${p.tool.name} in your bag.`
-                    : missing
-                      ? 'You are missing materials.'
-                      : jobRunning
-                        ? 'A job is running.'
-                        : null;
-              return (
-                <article key={a.id} className="activity" data-testid={`activity-${a.id}`}>
-                  <h3>{a.name}</h3>
-                  <p className="muted small">{a.description}</p>
-                  <p className="small">
-                    {a.chance}% success · {a.apCost ? `${a.apCost} AP` : `${a.cooldownSeconds}s`} ·{' '}
-                    {a.points > 0 ? (
-                      `+${a.points} Mastery`
-                    ) : (
-                      <span className="muted">too simple to teach you more</span>
-                    )}
-                  </p>
-                  {a.inputs.length > 0 && (
-                    <p className="small">
-                      Needs:{' '}
-                      {a.inputs.map((i) => (
-                        <span key={i.itemDefId} data-short={i.have < i.qty}>
-                          {i.qty} × {i.name} ({i.have}){' '}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  {a.outputs.length > 0 && (
-                    <p className="small">
-                      Makes:{' '}
-                      {a.outputs
-                        .map((o) => `${o.min === o.max ? o.min : `${o.min}–${o.max}`} × ${o.name}`)
-                        .join(', ')}
-                    </p>
-                  )}
-                  {blocked && (
-                    <p className="small field-error" data-testid={`blocked-${a.id}`}>
-                      {blocked}
-                    </p>
-                  )}
-                  {a.effect && (
-                    <select
-                      value={target}
-                      onChange={(e) => setTarget(e.target.value)}
-                      aria-label={`Item to ${a.effect}`}
+          {/* Request #117: recipes as icons; tap one to see what it takes. */}
+          <div className="recipe-grid" role="listbox" aria-label="Recipes">
+            {p.activities.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                role="option"
+                className="recipe-tile"
+                aria-selected={pick === a.id}
+                data-locked={a.locked || undefined}
+                data-short={!a.locked && a.inputs.some((i) => i.have < i.qty) ? true : undefined}
+                title={a.locked ? `${a.name} — unlocks at ${a.rankName}` : a.name}
+                onClick={() => setPick(pick === a.id ? '' : a.id)}
+              >
+                {a.outputs[0] ? (
+                  <DefIcon defId={a.outputs[0].itemDefId} />
+                ) : (
+                  <span className="recipe-glyph">⚒</span>
+                )}
+                {a.locked && <span className="recipe-lock">🔒</span>}
+                {(a.outputs[0]?.max ?? 1) > 1 && <b className="npc-qty">×{a.outputs[0]!.max}</b>}
+              </button>
+            ))}
+          </div>
+          {locked.length > 0 && (
+            <p className="muted small" data-testid="locked-recipes" style={{ margin: 0 }}>
+              🔒 {locked.map((a) => `${a.name} (unlocks at ${a.rankName})`).join(' · ')}
+            </p>
+          )}
+          {(() => {
+            const a = unlocked.find((x) => x.id === pick) ?? (pick ? undefined : unlocked[0]);
+            if (!a) return null;
+            const missing = a.inputs.some((i) => i.have < i.qty);
+            const needsTarget = !!a.effect && !target;
+            // Request #64: say why a recipe cannot be done right now.
+            const blocked = !p.availableHere
+              ? `Travel to a ${p.terrains?.join(' or ').toLowerCase()} hex first.`
+              : p.tool && !p.tool.best
+                ? `You need a ${p.tool.name} in your bag.`
+                : missing
+                  ? 'You are missing materials.'
+                  : jobRunning
+                    ? 'A job is running.'
+                    : null;
+            return (
+              <article className="activity recipe-detail" data-testid={`activity-${a.id}`}>
+                <header className="recipe-head">
+                  <span className="recipe-big">
+                    {a.outputs[0] ? <DefIcon defId={a.outputs[0].itemDefId} /> : '⚒'}
+                  </span>
+                  <span>
+                    <h3>{a.name}</h3>
+                    <span className="muted small">{a.description}</span>
+                  </span>
+                </header>
+                <div className="recipe-row">
+                  {a.inputs.map((i) => (
+                    <span
+                      key={i.itemDefId}
+                      className="npc-input"
+                      data-missing={i.have < i.qty}
+                      title={`${i.name}: you have ${i.have}`}
                     >
-                      <option value="">Choose an item…</option>
-                      {gear.map((i) => (
-                        <option key={i.id} value={i.id}>
-                          {i.name} · quality {i.quality}
-                        </option>
-                      ))}
-                    </select>
+                      <DefIcon defId={i.itemDefId} />
+                      <b>
+                        {i.have}/{i.qty}
+                      </b>
+                    </span>
+                  ))}
+                  {a.inputs.length > 0 && a.outputs.length > 0 && (
+                    <span className="recipe-arrow">→</span>
                   )}
+                  {a.outputs.map((o) => (
+                    <span key={o.itemDefId} className="npc-input" title={o.name}>
+                      <DefIcon defId={o.itemDefId} />
+                      <b>{o.min === o.max ? o.min : `${o.min}–${o.max}`}</b>
+                    </span>
+                  ))}
+                  <span className="tip-chips">
+                    <span className="tip-chip">{a.chance}% success</span>
+                    <span className="tip-chip">
+                      {a.points > 0 ? `+${a.points} Mastery` : 'teaches nothing more'}
+                    </span>
+                  </span>
+                </div>
+                {blocked && (
+                  <p className="small field-error" data-testid={`blocked-${a.id}`}>
+                    {blocked}
+                  </p>
+                )}
+                {a.effect && (
+                  <select
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                    aria-label={`Item to ${a.effect}`}
+                  >
+                    <option value="">Choose an item…</option>
+                    {gear.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name} · quality {i.quality}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="recipe-actions">
                   <button
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-primary"
                     disabled={
                       !p.availableHere ||
-                      (!!p.node && p.node.amount < 1) ||
                       (!!p.tool && !p.tool.best) ||
                       missing ||
                       needsTarget ||
@@ -470,7 +511,7 @@ function ProfessionDetail({
                     }
                     onClick={() => run(a)}
                   >
-                    {a.name}
+                    {a.effect ? a.name : 'Make 1'}
                   </button>
                   {!a.effect && (
                     <JobControls
@@ -483,50 +524,21 @@ function ProfessionDetail({
                       onResult={setJobResult}
                     />
                   )}
-                </article>
-              );
-            })}
-          </div>
-
-          {locked.length > 0 && (
-            <>
-              <h3 className="prof-sub">Not unlocked yet ({locked.length})</h3>
-              <ul className="prof-locked" data-testid="locked-recipes">
-                {locked.map((a) => (
-                  <li key={a.id}>
-                    <strong>{a.name}</strong>
-                    <span className="muted small"> · unlocks at {a.rankName}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+                </div>
+              </article>
+            );
+          })()}
         </>
       )}
 
-      <div className="prof-cols">
-        <div>
-          <h3 className="prof-sub">History</h3>
-          {p.history.length === 0 ? (
-            <p className="muted small">No ranks gained yet.</p>
-          ) : (
-            <ul className="prof-history" data-testid="profession-history">
-              {p.history.map((h) => (
-                <li key={h.at}>
-                  <strong>{h.rankName}</strong>{' '}
-                  <span className="muted small">{new Date(h.at).toLocaleString()}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div>
-          <h3 className="prof-sub">Commissions</h3>
-          <p className="muted small">
-            Other players will be able to order work from you when the player economy opens.
-          </p>
-        </div>
-      </div>
+      {p.history.length > 0 && (
+        <p className="muted small" data-testid="profession-history" style={{ margin: 0 }}>
+          Ranks reached:{' '}
+          {p.history
+            .map((h) => `${h.rankName} (${new Date(h.at).toLocaleDateString()})`)
+            .join(' · ')}
+        </p>
+      )}
     </section>
   );
 }

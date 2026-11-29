@@ -2,6 +2,7 @@ import { characters, friendships, type Database } from '@realms/db';
 import {
   ErrorCode,
   type CharacterAppearance,
+  type NationId,
   type CharacterRefDto,
   type FriendsDto,
 } from '@realms/shared';
@@ -34,7 +35,12 @@ export class FriendsService {
     const otherIds = rows.map(otherOf);
     const others = otherIds.length
       ? await this.db
-          .select({ id: characters.id, name: characters.name, appearance: characters.appearance })
+          .select({
+            id: characters.id,
+            name: characters.name,
+            appearance: characters.appearance,
+            nation: characters.nation,
+          })
           .from(characters)
           .where(and(inArray(characters.id, otherIds), isNull(characters.deletedAt)))
       : [];
@@ -50,6 +56,7 @@ export class FriendsService {
             characterId: o.id,
             name: o.name,
             appearance: o.appearance as CharacterAppearance,
+            nation: (o.nation as NationId | null) ?? null,
             online: online.has(o.id),
           }
         : null;

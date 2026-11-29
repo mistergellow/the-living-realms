@@ -560,7 +560,9 @@ export class CityService {
             const out = prof && findActivity(prof, o.activityId)?.outputs[0]?.item;
             return out ? this.catalogueItem(out, base) : null;
           })(),
+          startedAt: o.createdAt.toISOString(),
           readyAt: o.readyAt.toISOString(),
+          professionId: o.professionId,
           ready: o.readyAt.getTime() <= now,
           here: !!npc && npc.capital === this.capitalOf(c),
         };

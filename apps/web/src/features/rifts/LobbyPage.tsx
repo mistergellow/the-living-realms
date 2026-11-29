@@ -10,6 +10,7 @@ import { CharacterToken } from '../characters/CharacterToken';
 import { useFriends } from '../social/api';
 import { useLobby, useLobbyActions } from './lobby-api';
 import './combat.css';
+import { NationFlag } from '../../shared/ui/NationFlag';
 
 /** Party formation as in combat (request #35): one line of 4, back → front. */
 const COLUMNS = [
@@ -73,7 +74,9 @@ export function LobbyPage() {
         <CharacterAvatar appearance={m.appearance} size={96} animated={m.ready} />
         <div className="stack" style={{ gap: 2 }}>
           <strong>
-            {m.name} {m.isLeader && <span title="Leader">♛</span>}
+            {m.name}
+            <NationFlag nation={m.nation} />
+            {m.isLeader && <span title="Leader">♛</span>}
           </strong>
           <span className="field-hint">{m.build}</span>
           <span className={m.ready || m.isLeader ? 'ready-tag on' : 'ready-tag'}>
@@ -206,7 +209,9 @@ export function LobbyPage() {
                   <li key={f.characterId} className="friend-row">
                     <CharacterToken appearance={f.appearance} size={32} />
                     <span style={{ flex: 1 }}>
-                      {f.name} <span className="muted">· {f.online ? 'online' : 'offline'}</span>
+                      {f.name}
+                      <NationFlag nation={f.nation} />
+                      <span className="muted">· {f.online ? 'online' : 'offline'}</span>
                     </span>
                     <button
                       className="btn btn-sm"

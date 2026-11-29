@@ -15,7 +15,7 @@ import {
   type ItemDto,
 } from '@realms/shared';
 import { useState } from 'react';
-import { FormError } from '../../../shared/ui/FormError';
+import { FormError, NearMessage } from '../../../shared/ui/FormError';
 import { CharacterAvatar } from '../../avatar/CharacterAvatar';
 import { offhandArtFor, weaponArtFor } from '../../avatar/weapon-art';
 import { AttributePicker } from '../AttributePicker';
@@ -167,16 +167,12 @@ export function EquipmentTab({
 
   return (
     <div className="equip-tab">
-      {use.data?.notice && (
-        <p
-          className="city-message"
-          data-testid="read-notice"
-          data-ok={use.data.notice.ok}
-          style={{ margin: 0 }}
-        >
-          {use.data.notice.message}
-        </p>
-      )}
+      <NearMessage
+        value={use.data?.notice}
+        message={use.data?.notice?.message ?? ''}
+        tone={use.data?.notice?.ok === false ? 'error' : 'ok'}
+        testId="read-notice"
+      />
       <FormError
         error={
           equip.error ??

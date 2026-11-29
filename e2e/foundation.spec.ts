@@ -211,7 +211,7 @@ test('character system: attributes, starting weapon, sheet and equipment', async
   await expect(page.getByLabel('Main hand: empty')).toBeVisible();
   const bow = page.getByTestId('bag-item-hunting_bow');
   await bow.hover();
-  await expect(page.getByTestId('item-tooltip')).toContainText('Basic attack');
+  await expect(page.getByTestId('item-tooltip')).toContainText('Aimed Shot');
   // Item card parts (request #37): rarity and BASE-attribute requirements.
   await expect(page.getByTestId('item-tooltip')).toHaveAttribute('data-rarity', 'common');
   await expect(page.getByTestId('item-tooltip')).toContainText('Common');
@@ -567,7 +567,7 @@ test('screens fit every screen size', async ({ page }) => {
     ['select', () => expect(page.getByTestId('character-card')).toContainText(name)],
     ['create', () => expect(page.getByLabel('Name')).toBeVisible()],
     ['sheet', () => expect(page.getByTestId('sheet-name')).toHaveText(name)],
-    ['rifts', () => expect(page.getByTestId('rift-sites')).toBeVisible()],
+    ['rifts', () => expect(page.getByTestId('no-rift-here')).toBeVisible()],
     ['worldboss', () => expect(page.getByTestId('world-boss')).toBeVisible()],
     ['professions', () => expect(page.getByTestId('profession-detail')).toBeVisible()],
     ['storage', () => expect(page.getByTestId('storage')).toBeVisible()],

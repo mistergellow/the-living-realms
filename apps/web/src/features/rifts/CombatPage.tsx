@@ -28,6 +28,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { CharacterToken } from '../characters/CharacterToken';
 import { AbilityBar } from './AbilityBar';
+import { shownStatuses } from './UnitChips';
 import { AbilityIcon, abilitySchool } from './AbilityIcon';
 import { Rich } from '../../shared/ui/Rich';
 import { CombatStage } from './CombatStage';
@@ -546,10 +547,10 @@ function UnitCard({ unit }: { unit: CombatantView }) {
             .join(' ')}
         </span>
       )}
-      {unit.statuses.length > 0 && (
+      {shownStatuses(unit).length > 0 && (
         // Request #97: every buff/debuff spelled out, not only as an icon.
         <ul className="unit-card-statuses" data-testid="unit-statuses">
-          {unit.statuses.map((st) => {
+          {shownStatuses(unit).map((st) => {
             const t = statusText(st.id, st.value, st.turns);
             return (
               <li key={st.id} data-polarity={t.polarity}>
