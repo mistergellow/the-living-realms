@@ -211,7 +211,7 @@ export class ProfessionsService {
     count: number,
   ): Promise<JobResponseDto> {
     const prof = getProfession(professionId);
-    const activity = (prof ? findActivity(prof, activityId) : undefined);
+    const activity = prof ? findActivity(prof, activityId) : undefined;
     if (!prof || !activity) throw errors.notFound('Activity');
     if (activity.effect) throw this.invalid('Repairs are done one item at a time.');
     return this.db.transaction(async (tx) => {
@@ -332,7 +332,7 @@ export class ProfessionsService {
     if (!job) return null;
     if (job.status !== 'running' || job.finishesAt.getTime() > Date.now()) return this.jobDto(job);
     const prof = getProfession(job.professionId);
-    const activity = (prof ? findActivity(prof, job.activityId) : undefined);
+    const activity = prof ? findActivity(prof, job.activityId) : undefined;
     if (!prof || !activity) {
       await tx.delete(professionJobs).where(eq(professionJobs.id, job.id));
       return null;
@@ -607,7 +607,7 @@ export class ProfessionsService {
     targetItemId?: string,
   ): Promise<ActivityResultDto> {
     const prof = getProfession(professionId);
-    const activity = (prof ? findActivity(prof, activityId) : undefined);
+    const activity = prof ? findActivity(prof, activityId) : undefined;
     if (!prof || !activity) throw errors.notFound('Activity');
     return this.db.transaction(async (tx) => {
       const c = await this.sheets.getOwnedCharacter(tx, accountId, characterId, true);
@@ -866,7 +866,13 @@ export class ProfessionsService {
       });
       return;
     }
-    for (let i = 0; i < qty; i++) await giveItem(tx, characterId, defId, { source: 'crafted' });
+    // Request #124: gear made by a player carries the artisan's seal (their name).
+    const [maker] = await tx
+      .select({ name: characters.name })
+      .from(characters)
+      .where(eq(characters.id, characterId));
+    for (let i = 0; i < qty; i++)
+      await giveItem(tx, characterId, defId, { source: 'crafted', craftedBy: maker?.name ?? null });
   }
 
   private async consume(

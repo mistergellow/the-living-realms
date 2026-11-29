@@ -19,8 +19,10 @@ import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../characters/sheet/
 import '../characters/sheet/sheet.css';
 import { useCity, useCityAction, useInventoryActions, useMarket, useMarketAction } from './api';
 import './city.css';
+import { BoardTab, MailTab } from './Trade';
 
-type Tab = 'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans' | 'contracts';
+type Tab =
+  'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans' | 'contracts' | 'mail' | 'board';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'shop', label: 'General store' },
   { id: 'market', label: 'Market' },
@@ -28,6 +30,9 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'artisans', label: 'Artisans' },
   { id: 'contracts', label: 'Contracts' },
+  // Request #124: paid mail and the order board.
+  { id: 'mail', label: 'Mail' },
+  { id: 'board', label: 'Order board' },
 ];
 
 /** City services in a capital (request #50): general store, storage, blacksmith. */
@@ -87,6 +92,8 @@ export function CityPage() {
         {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
         {c && tab === 'artisans' && <Artisans city={c} busy={action.isPending} run={run} />}
         {c && tab === 'contracts' && <Contracts city={c} busy={action.isPending} run={run} />}
+        {c?.capital && tab === 'mail' && <MailTab city={c} characterId={characterId} />}
+        {c?.capital && tab === 'board' && <BoardTab characterId={characterId} />}
       </div>
     </div>
   );

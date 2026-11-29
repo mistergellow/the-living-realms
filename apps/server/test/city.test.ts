@@ -1,4 +1,6 @@
 import {
+  CARAVAN_RULES,
+  CARAVANS,
   healerPrice,
   INVENTORY_RULES,
   poiAt,
@@ -118,6 +120,48 @@ describe('city services (request #50)', () => {
     expect(there.merchant.here).toBe(true);
     expect(there.merchant.offers[0]!.bought).toBe(true);
     expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
+  });
+
+  it('trade caravans: buy what they carry, sell what they want (request #124)', async () => {
+    const h = await hero(1000);
+    const postLocals = (path: string, payload: Record<string, unknown>) =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/characters/${h.id}/locals/${path}`,
+        headers: { cookie: h.cookie },
+        payload,
+      });
+    const list = (
+      (
+        await t.app.inject({ url: `/api/characters/${h.id}/locals`, headers: { cookie: h.cookie } })
+      ).json() as LocalsDto
+    ).caravans;
+    expect(list.length).toBe(CARAVANS.length);
+    // Prefer one resting in a capital (it stays put for a while).
+    const k = list.find((c) => c.state === 'resting') ?? list[0]!;
+    await t.dbHandle
+      .sql`update characters set hex_q = ${k.hex.q}, hex_r = ${k.hex.r} where id = ${h.id}`;
+    const bought = (
+      await postLocals('caravan/buy', { caravanId: k.id, index: 0, qty: 2 })
+    ).json() as LocalsDto;
+    const there = bought.caravans.find((c) => c.id === k.id)!;
+    expect(there.here).toBe(true);
+    const offer = there.sells[0]!;
+    expect(bought.gold).toBe(1000 - 2 * offer.price);
+    expect(offer.left).toBe(CARAVAN_RULES.stockPerTrip - 2);
+    // Selling: only what they want, only what you carry, up to the cap.
+    const want = there.buys[0]!;
+    expect(
+      (await postLocals('caravan/sell', { caravanId: k.id, index: 0, qty: 1 })).statusCode,
+    ).toBe(400);
+    await give(h, want.defId, 3);
+    const sold = (
+      await postLocals('caravan/sell', { caravanId: k.id, index: 0, qty: 3 })
+    ).json() as LocalsDto;
+    expect(sold.gold).toBe(bought.gold + 3 * want.price);
+    expect(sold.caravans.find((c) => c.id === k.id)!.buys[0]!.left).toBe(
+      CARAVAN_RULES.wantPerTrip - 3,
+    );
   });
 
   it('points of interest and daily contracts (request #110)', async () => {

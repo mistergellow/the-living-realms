@@ -962,7 +962,7 @@ slot" in `CharacterAvatar`; cut-out sheets need consistent joints per kit.
 
 **Decision.** Where a hero may use an ability from is derived from its data
 (`positionRule`: damage type and reach; an explicit `AbilityDef.from`
-overrides it) and checked against the hero's *rank* among the heroes still
+overrides it) and checked against the hero's _rank_ among the heroes still
 standing (`rankOf`), so a solo hero is always in front. Movement is one effect
 kind (`{ kind: 'move', who, by }`) resolved by swapping slots and logged as the
 existing `swap` entry, so the client animates it without new code. Status
@@ -980,3 +980,23 @@ mid-turn), so an error is reported once and the animation skipped.
 **Consequences.** New positional or status abilities are data; the balance
 budget (`balance.ts`) values movement and the new statuses, and the sim bot
 respects positions. Enemies are not yet restricted by position.
+
+## ADR-056 — Caravans from the clock; mail as item snapshots; the order board holds gold
+
+**Status:** accepted (request #124)
+
+**Decision.** Caravans have no database state: their road is the shortest
+land path between two capitals (BFS, cached) and where they stand, the trip
+number and what they trade come from the clock (`caravanNow`), so server and
+client agree without messages. Per-player caps per trip reuse `npc_supply`
+with a trip-scoped supplier id. Mail moves items as JSON snapshots (all item
+columns that matter, the artisan's seal included) and deletes the rows; the
+receiver turns them back into rows when collecting, under the same bag rules
+as the market. The order board deducts the reward when posted (escrow) and
+pays the artisan on delivery; the items reach the requester as a letter that
+arrives at once. NPC prices go through `regionalPrice` (nation of the land
+you stand in), the hook where territory control will plug in.
+
+**Consequences.** Moving caravans cost nothing to run; escorts and raids
+(PvP on caravans) will need state of their own when the war rules exist.
+Every place that moves items between owners must copy `crafted_by`.

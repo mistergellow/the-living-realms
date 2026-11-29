@@ -208,6 +208,8 @@ export const items = pgTable(
         { unlocked: false, runeId: null },
         { unlocked: false, runeId: null },
       ]),
+    /** Request #124 (artisan's seal): name of the player who crafted it; null otherwise. */
+    craftedBy: text('crafted_by'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -533,6 +535,8 @@ export const guildItems = pgTable(
     specials: jsonb('specials').notNull().default([]),
     runeSlots: jsonb('rune_slots').notNull().default([]),
     source: text('source').notNull().default('guild'),
+    /** Request #124: the artisan's seal travels with the item. */
+    craftedBy: text('crafted_by'),
     depositedBy: uuid('deposited_by').references(() => characters.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
@@ -563,6 +567,8 @@ export const marketListings = pgTable(
     specials: jsonb('specials').notNull().default([]),
     runeSlots: jsonb('rune_slots').notNull().default([]),
     source: text('source').notNull().default('market'),
+    /** Request #124: the artisan's seal travels with the item. */
+    craftedBy: text('crafted_by'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -795,6 +801,65 @@ export const merchantPurchases = pgTable(
   },
   (t) => [primaryKey({ columns: [t.characterId, t.window, t.offerIndex] })],
 );
+// Request #124: paid mail between players. Items travel as snapshots (the
+// rows leave the sender's bag) and become items again when collected in any
+// capital after `arrives_at`.
+export const mail = pgTable(
+  'mail',
+  {
+    id: id(),
+    fromCharacterId: uuid('from_character_id').references(() => characters.id, {
+      onDelete: 'set null',
+    }),
+    /** Kept for when the sender is deleted ("The Order Board" for board deliveries). */
+    fromName: text('from_name').notNull(),
+    toCharacterId: uuid('to_character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    gold: integer('gold').notNull().default(0),
+    /** Item snapshots: { itemDefId, quality, quantity, upgradeLevel, grade, specials, runeSlots, source, craftedBy }. */
+    items: jsonb('items').notNull().default([]),
+    note: text('note'),
+    createdAt: createdAt(),
+    arrivesAt: timestamp('arrives_at', { withTimezone: true }).notNull(),
+    collectedAt: timestamp('collected_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('mail_to_idx').on(t.toCharacterId, t.collectedAt),
+    check('mail_gold_non_negative', sql`${t.gold} >= 0`),
+  ],
+);
+
+// Request #124: the order board — a player asks for an item and pays in
+// advance (the gold is held); an artisan who has it delivers and is paid.
+export const craftRequests = pgTable(
+  'craft_requests',
+  {
+    id: id(),
+    worldId: uuid('world_id')
+      .notNull()
+      .references(() => worlds.id, { onDelete: 'cascade' }),
+    requesterCharacterId: uuid('requester_character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    itemDefId: text('item_def_id').notNull(),
+    quantity: integer('quantity').notNull(),
+    /** Gold for the whole order (held from the requester while open). */
+    reward: integer('reward').notNull(),
+    /** 'open' | 'filled' | 'cancelled'. */
+    status: text('status').notNull().default('open'),
+    filledByName: text('filled_by_name'),
+    createdAt: createdAt(),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('craft_requests_open_idx').on(t.worldId, t.status),
+    index('craft_requests_requester_idx').on(t.requesterCharacterId, t.status),
+    check('craft_requests_reward_positive', sql`${t.reward} > 0`),
+    check('craft_requests_quantity_positive', sql`${t.quantity} > 0`),
+  ],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type World = typeof worlds.$inferSelect;

@@ -24,7 +24,11 @@ export const placeWhere = (characterId: string, place: Place) =>
   place === 'bag' ? inBag(characterId) : inStore(characterId);
 
 /** Request #59: the first free position of the bag or the storage (may pass the size when full). */
-export async function firstFreeSlot(db: DbOrTx, characterId: string, place: Place): Promise<number> {
+export async function firstFreeSlot(
+  db: DbOrTx,
+  characterId: string,
+  place: Place,
+): Promise<number> {
   const rows = await db
     .select({ slot: items.slot })
     .from(items)
@@ -99,6 +103,8 @@ export async function giveItem(
     /** Material grade (request #52); defaults to Common for gatherable materials. */
     grade?: number | null;
     strict?: boolean;
+    /** Request #124: the artisan's seal (gear made by a player). */
+    craftedBy?: string | null;
   },
 ): Promise<{ id: string; inStorage: boolean; specials: unknown }> {
   const qty = opts.qty ?? 1;
@@ -135,6 +141,7 @@ export async function giveItem(
       ...(opts.specials !== undefined ? { specials: opts.specials } : {}),
       ...(opts.upgradeLevel !== undefined ? { upgradeLevel: opts.upgradeLevel } : {}),
       ...(opts.quality !== undefined ? { quality: opts.quality } : {}),
+      ...(opts.craftedBy ? { craftedBy: opts.craftedBy } : {}),
     })
     .returning({ id: items.id, specials: items.specials });
   return { id: row!.id, inStorage: full, specials: row!.specials };

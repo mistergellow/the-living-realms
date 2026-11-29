@@ -1424,3 +1424,10 @@ button.bag-cell:focus-visible {
 .tip-reqs span[data-met='true'] {
   color: #d8cdb4;
 }
+
+/* Request #124: the artisan's seal on player-made gear. */
+.tip-seal {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #d9b26b;
+}

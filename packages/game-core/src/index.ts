@@ -46,3 +46,5 @@ export * from './content/economy.js';
 export * from './npc-artisans.js';
 export * from './npc-locals.js';
 export * from './world-life.js';
+export * from './caravans.js';
+export * from './trade-services.js';

@@ -1057,3 +1057,16 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+/* Request #124: trade caravans. */
+.caravan-list {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.hex-tag.caravan {
+  color: #2a1f14;
+  background: #e8dcc0;
+}

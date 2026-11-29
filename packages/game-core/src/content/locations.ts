@@ -27,6 +27,8 @@ export type LocationActionId =
   | 'blacksmith'
   | 'artisans'
   | 'contracts'
+  | 'mail'
+  | 'board'
   | 'rifts'
   | 'map'
   | 'worldboss';
@@ -99,6 +101,19 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
     description: 'Three jobs a day for gold and reputation: deliver goods, hunt in the Rifts.',
     available: true,
   },
+  // Request #124: paid mail and the order board.
+  mail: {
+    id: 'mail',
+    label: 'Mail',
+    description: 'Send items and gold to other players; collect your letters.',
+    available: true,
+  },
+  board: {
+    id: 'board',
+    label: 'Order board',
+    description: 'Ask artisans for crafted goods, or deliver what others ask for.',
+    available: true,
+  },
   map: {
     id: 'map',
     label: 'Travel',
@@ -154,6 +169,8 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
         ACTION.blacksmith,
         ACTION.artisans,
         ACTION.contracts,
+        ACTION.mail,
+        ACTION.board,
         ACTION.npcs,
         ...boss,
         ACTION.map,

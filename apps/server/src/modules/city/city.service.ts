@@ -34,6 +34,11 @@ import {
   supplyBoughtNow,
   supplyLeft,
   wanderingMerchant,
+  CARAVAN_RULES,
+  caravanNow,
+  caravansNow,
+  getCaravan,
+  regionalPrice,
   dailyContracts,
   dayKey,
   POI_RULES,
@@ -52,9 +57,11 @@ import {
 } from '@realms/game-core';
 import {
   ErrorCode,
+  type CaravanDto,
   type CityDto,
   type ContractDto,
   type LocalsDto,
+  type NationId,
   type NpcArtisansDto,
 } from '@realms/shared';
 import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
@@ -98,6 +105,11 @@ export class CityService {
     private readonly ctx: AppContext,
     private readonly sheets: CharacterSheetService,
   ) {}
+
+  /** Request #124: NPC prices depend on whose land you stand in (A175). */
+  private price(c: Character, base: number): number {
+    return regionalPrice(base, c.nation as NationId | null, { q: c.hexQ, r: c.hexR });
+  }
 
   private capitalOf(c: Character): string | null {
     return mapHexAt({ q: c.hexQ, r: c.hexR })?.capital ?? null;
@@ -521,7 +533,7 @@ export class CityService {
             activityId: a.id,
             name: a.name,
             chance: npcChance(a, rank),
-            gold: npcOrderGold(a),
+            gold: this.price(c, npcOrderGold(a)),
             seconds: npcOrderSeconds(a),
             inputs: a.inputs.map((i) => ({
               defId: i.item,
@@ -586,7 +598,7 @@ export class CityService {
           `${npc.name} is already working on ${NPC_CRAFT_RULES.queue} of your orders. Collect one first.`,
         );
       for (const i of activity.inputs) await this.consume(tx, c, i.item, i.qty);
-      const gold = npcOrderGold(activity);
+      const gold = this.price(c, npcOrderGold(activity));
       await this.spendGold(tx, c, gold);
       const outcome = resolveNpcOrder(activity, state.rank, randomInt(1, 2 ** 31 - 1));
       const readyAt = new Date(Date.now() + npcOrderSeconds(activity) * 1000);
@@ -687,7 +699,7 @@ export class CityService {
           return {
             defId: o.item,
             item: this.catalogueItem(o.item, base),
-            price: o.price,
+            price: this.price(c, o.price),
             left: row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock,
             max: NPC_SUPPLY_RULES.stock,
           };
@@ -702,12 +714,140 @@ export class CityService {
           index: o.index,
           defId: o.item,
           item: this.catalogueItem(o.item, base),
-          price: o.price,
+          price: this.price(c, o.price),
           bought: bought.some((b) => b.offerIndex === o.index),
         })),
       },
+      caravans: await this.caravansView(db, c, now),
       ...(message ? { message } : {}),
     };
+  }
+
+  /** Request #124: npc_supply rows of a caravan trip (bought / sold per item). */
+  private caravanKey = (caravanId: string, trip: number) => `caravan:${caravanId}:${trip}`;
+
+  private async caravansView(db: DbOrTx, c: Character, now: Date): Promise<CaravanDto[]> {
+    const base = baseAttributesOf(c);
+    const hex = { q: c.hexQ, r: c.hexR };
+    const all = caravansNow(now);
+    const here = all.filter((k) => k.hex.q === hex.q && k.hex.r === hex.r);
+    const rows = here.length
+      ? await db.select().from(npcSupply).where(eq(npcSupply.characterId, c.id))
+      : [];
+    const bag = here.length
+      ? await db
+          .select()
+          .from(items)
+          .where(
+            and(
+              eq(items.characterId, c.id),
+              isNull(items.equippedSlot),
+              eq(items.inStorage, false),
+            ),
+          )
+      : [];
+    const used = (k: (typeof all)[number], key: string) =>
+      rows.find((r) => r.supplierId === this.caravanKey(k.def.id, k.trip) && r.itemDefId === key)
+        ?.bought ?? 0;
+    const R = CARAVAN_RULES;
+    return all.map((k) => {
+      const isHere = here.includes(k);
+      return {
+        id: k.def.id,
+        name: k.def.name,
+        here: isHere,
+        hex: k.hex,
+        state: k.state,
+        heading: k.heading,
+        until: k.until.toISOString(),
+        sells: isHere
+          ? k.sells.map((o) => ({
+              index: o.index,
+              defId: o.item,
+              item: this.catalogueItem(o.item, base),
+              price: this.price(c, o.price),
+              left: Math.max(0, R.stockPerTrip - used(k, `buy:${o.item}`)),
+              max: R.stockPerTrip,
+            }))
+          : [],
+        buys: isHere
+          ? k.buys.map((o) => ({
+              index: o.index,
+              defId: o.item,
+              item: this.catalogueItem(o.item, base),
+              price: o.price,
+              left: Math.max(0, R.wantPerTrip - used(k, `sell:${o.item}`)),
+              max: R.wantPerTrip,
+              have: bag.filter((i) => i.itemDefId === o.item).reduce((n, i) => n + i.quantity, 0),
+            }))
+          : [],
+      };
+    });
+  }
+
+  /** Request #124: buy from / sell to a caravan standing on your hex (caps per trip). */
+  caravanTrade(
+    accountId: string,
+    characterId: string,
+    caravanId: string,
+    side: 'buy' | 'sell',
+    index: number,
+    qty: number,
+  ) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const def = getCaravan(caravanId);
+      const k = def ? caravanNow(def) : null;
+      if (!k || k.hex.q !== c.hexQ || k.hex.r !== c.hexR)
+        throw errors.validation('That caravan is not here.');
+      const offer = (side === 'buy' ? k.sells : k.buys).find((o) => o.index === index);
+      if (!offer) throw errors.validation('No such offer.');
+      const key = this.caravanKey(k.def.id, k.trip);
+      const itemKey = `${side}:${offer.item}`;
+      const [row] = await tx
+        .select()
+        .from(npcSupply)
+        .where(
+          and(
+            eq(npcSupply.characterId, c.id),
+            eq(npcSupply.supplierId, key),
+            eq(npcSupply.itemDefId, itemKey),
+          ),
+        );
+      const cap = side === 'buy' ? CARAVAN_RULES.stockPerTrip : CARAVAN_RULES.wantPerTrip;
+      const left = cap - (row?.bought ?? 0);
+      const name = getItemDef(offer.item)?.name ?? offer.item;
+      if (left < qty)
+        throw errors.validation(
+          side === 'buy'
+            ? `They only have ${Math.max(0, left)} left for you this trip.`
+            : `They only want ${Math.max(0, left)} more from you this trip.`,
+        );
+      if (side === 'buy') {
+        await this.spendGold(tx, c, this.price(c, offer.price) * qty);
+        await giveItem(tx, c.id, offer.item, { qty, source: 'caravan', strict: true });
+      } else {
+        await this.consume(tx, c, offer.item, qty);
+        await tx
+          .update(characters)
+          .set({ gold: sql`${characters.gold} + ${offer.price * qty}` })
+          .where(eq(characters.id, c.id));
+      }
+      await tx
+        .insert(npcSupply)
+        .values({
+          characterId: c.id,
+          supplierId: key,
+          itemDefId: itemKey,
+          bought: cap - left + qty,
+        })
+        .onConflictDoUpdate({
+          target: [npcSupply.characterId, npcSupply.supplierId, npcSupply.itemDefId],
+          set: { bought: cap - left + qty },
+        });
+      return side === 'buy'
+        ? `You buy ${qty} × ${name} from the caravan for ${this.price(c, offer.price) * qty} gold.`
+        : `You sell ${qty} × ${name} to the caravan for ${offer.price * qty} gold.`;
+    });
   }
 
   private localsAct(
@@ -754,7 +894,7 @@ export class CityService {
       const left = row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock;
       if (left < qty)
         throw errors.validation(`${s.name} only has ${left} left for you. Come back later.`);
-      await this.spendGold(tx, c, offer.price * qty);
+      await this.spendGold(tx, c, this.price(c, offer.price) * qty);
       await giveItem(tx, c.id, defId, { qty, source: 'npc', strict: true });
       const boughtNow = (row ? supplyBoughtNow(row.bought, row.since, now) : 0) + qty;
       await tx
@@ -922,7 +1062,7 @@ export class CityService {
         .onConflictDoNothing()
         .returning();
       if (!inserted.length) throw errors.validation('You already bought that one.');
-      await this.spendGold(tx, c, offer.price);
+      await this.spendGold(tx, c, this.price(c, offer.price));
       await giveItem(tx, c.id, offer.item, { qty: 1, source: 'merchant', strict: true });
       return `${m.name} sells you ${getItemDef(offer.item)?.name ?? offer.item}.`;
     });

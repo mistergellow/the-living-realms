@@ -494,3 +494,95 @@
     animation: none;
   }
 }
+
+/* Request #124: a trade caravan on your hex. */
+.local-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.local-caravan {
+  border-color: color-mix(in srgb, #e8dcc0 35%, var(--border));
+}
+
+/* Request #124: mail and the order board. */
+.trade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3, 0.75rem);
+  align-items: start;
+}
+.trade > .city-message {
+  grid-column: 1 / -1;
+}
+@media (max-width: 56em) {
+  .trade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.trade-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trade-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.02);
+}
+.trade-row[data-arrived='false'] {
+  opacity: 0.75;
+}
+.trade-row[data-mine='true'] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.trade-body {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.trade-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.trade-item,
+.trade-pick {
+  position: relative;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  display: inline-block;
+}
+.trade-pick {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.trade-pick[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.trade-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+.trade-reward {
+  white-space: nowrap;
+  font-weight: 700;
+  color: #f3c56b;
+}

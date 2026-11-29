@@ -337,6 +337,12 @@ function ItemCard({ item }: { item: ItemDto }) {
           ))}
         </p>
       )}
+      {item.craftedBy && (
+        // Request #124: the artisan's seal.
+        <p className="tip-seal" data-testid="item-seal">
+          ⚒ Made by <strong>{item.craftedBy}</strong>
+        </p>
+      )}
       {item.slots.length > 0 && (
         <div className="tip-quality">
           <span>Quality</span>

@@ -4,6 +4,7 @@ import {
   contractTurnInSchema,
   itemsActionSchema,
   merchantBuySchema,
+  caravanTradeSchema,
   supplyBuySchema,
   npcCollectSchema,
   npcOrderSchema,
@@ -89,6 +90,18 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     const { id } = parse(params, request.params);
     const { slot } = parse(contractTurnInSchema, request.body);
     return city.contractTurnIn(account(request), id, slot);
+  });
+
+  // Request #124: trade caravans on your hex.
+  app.post('/:id/locals/caravan/buy', async (request) => {
+    const { id } = parse(params, request.params);
+    const { caravanId, index, qty } = parse(caravanTradeSchema, request.body);
+    return city.caravanTrade(account(request), id, caravanId, 'buy', index, qty);
+  });
+  app.post('/:id/locals/caravan/sell', async (request) => {
+    const { id } = parse(params, request.params);
+    const { caravanId, index, qty } = parse(caravanTradeSchema, request.body);
+    return city.caravanTrade(account(request), id, caravanId, 'sell', index, qty);
   });
 
   app.post('/:id/locals/merchant/buy', async (request) => {

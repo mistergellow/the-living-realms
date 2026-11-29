@@ -169,6 +169,7 @@ export function toItemDto(i: Item, base?: Attributes): ItemDto {
         }
       : null,
     armorClass: def?.armorClass ?? null,
+    craftedBy: i.craftedBy ?? null,
     grade: i.grade === null ? null : { value: i.grade, name: gradeName(i.grade) },
     tool: def?.tool
       ? {

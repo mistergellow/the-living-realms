@@ -1,4 +1,4 @@
-import type { CityDto, LocalsDto, MarketDto } from '@realms/shared';
+import type { CityDto, LocalsDto, MarketDto, TradeDto } from '@realms/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { sheetQueryKey } from '../characters/api';
@@ -103,5 +103,44 @@ export function useLocalsAction(characterId: string | null, at: string) {
       void qc.invalidateQueries({ queryKey: sheetQueryKey(characterId!) });
       void qc.invalidateQueries({ queryKey: cityKey(characterId) });
     },
+  });
+}
+
+/** Request #124: mail and the order board. */
+export const tradeKey = (characterId: string | null) => ['trade', characterId] as const;
+
+export function useTrade(characterId: string | null) {
+  return useQuery({
+    queryKey: tradeKey(characterId),
+    enabled: !!characterId,
+    queryFn: () => api<TradeDto>('GET', `/characters/${characterId}/trade`),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useTradeAction(characterId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { path: string; body: Record<string, unknown> }) =>
+      api<TradeDto>('POST', `/characters/${characterId}/trade/${v.path}`, v.body),
+    onSuccess: (data) => {
+      qc.setQueryData(tradeKey(characterId), data);
+      // Items and gold changed: the sheet and the city view follow.
+      void qc.invalidateQueries({ queryKey: cityKey(characterId) });
+      void qc.invalidateQueries({ queryKey: sheetQueryKey(characterId!) });
+    },
+  });
+}
+
+export function useMailQuote(characterId: string | null, to: string) {
+  return useQuery({
+    queryKey: ['mail-quote', characterId, to.trim().toLowerCase()],
+    enabled: !!characterId && to.trim().length >= 3,
+    retry: false,
+    queryFn: () =>
+      api<{ to: string; fee: number; minutes: number; hexes: number }>(
+        'GET',
+        `/characters/${characterId}/trade/mail/quote?to=${encodeURIComponent(to.trim())}`,
+      ),
   });
 }

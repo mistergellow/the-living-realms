@@ -78,6 +78,7 @@ phases below absorb it (5 social/guild, 6 nations/war, 7 economy/land/houses,
 
 - [x] **Request #106 (D152):** NPC craftsmen in every capital — materials + gold + real time, never above Expert (A166). Next: NPC gatherers → wandering merchant → caravans and post → player order board → war.
 
+- [x] **Request #124:** trade caravans walking the roads between capitals (buy their goods, sell them crafted goods and Rift materials); paid mail between players; the order board (ask artisans for crafted goods, reward held in advance); the artisan's seal on player-made gear; NPC prices by region (home −10 %, abroad +10 %). Next: escorts and raids on caravans (needs the war rules).
 - [x] **Requests #109/#110:** People on every hex (NPC gatherers with a personal stock, the wandering merchant, points of interest with a daily action); daily contracts in the capitals (deliver goods, hunt in the Rifts). Story texts are `[story]` placeholders.
 
 ## Phase 4 — The world map and movement ⏳ ❓

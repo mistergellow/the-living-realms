@@ -20,6 +20,8 @@ import { PVP_ARENA_ID } from '@realms/shared';
 import { FormError } from '../../shared/ui/FormError';
 import { useLobbyActions } from '../rifts/lobby-api';
 import { NationFlag } from '../../shared/ui/NationFlag';
+import { useCaravans } from './caravans';
+import type { CaravanNow } from '@realms/game-core';
 
 /**
  * Exploration: the PixiJS hex map with the players online and the Chronicle.
@@ -35,6 +37,11 @@ export function WorldPage() {
   const players = useMemo(() => Object.values(playersById), [playersById]);
   const boss = useWorldBoss(self?.id ?? null);
   const bossAt = boss.data && !boss.data.defeatedAt ? boss.data.position : null;
+  const caravans = useCaravans();
+  const caravanSpots = useMemo(
+    () => caravans.map((c) => ({ id: c.def.id, hex: c.hex })),
+    [caravans],
+  );
 
   return (
     <div className="world">
@@ -46,6 +53,7 @@ export function WorldPage() {
             selfId={self.id}
             selected={selected}
             boss={bossAt}
+            caravans={caravanSpots}
             onSelect={setSelected}
             onHover={setHovered}
           />
@@ -70,7 +78,14 @@ export function WorldPage() {
             </ul>
           </section>
           {/* Request #122: the world boss and the arena (moved from the Rifts page). */}
-          {self && <WorldExtras characterId={self.id} boss={bossAt} from={self.position} />}
+          {self && (
+            <WorldExtras
+              characterId={self.id}
+              boss={bossAt}
+              from={self.position}
+              caravans={caravans}
+            />
+          )}
           <section className="panel chronicle">
             <div className="panel-title">
               <span>Chronicle</span>
@@ -104,6 +119,7 @@ export function WorldPage() {
               players={players}
               characterId={self.id}
               boss={bossAt}
+              caravans={caravans}
               ap={liveAp(self.ap)}
             />
           </div>
@@ -123,6 +139,7 @@ function HexInfo({
   players,
   characterId,
   boss,
+  caravans,
   ap,
 }: {
   hex: HexCoord | null;
@@ -130,6 +147,7 @@ function HexInfo({
   players: PresencePlayer[];
   characterId: string;
   boss: HexCoord | null;
+  caravans: CaravanNow[];
   ap: number;
 }) {
   const travel = useTravel(characterId);
@@ -155,7 +173,15 @@ function HexInfo({
           Rift · tier {tile.rift.tier}
         </span>
       )}
-      {bossHere && <span className="hex-tag boss">World boss</span>} · Hex{' '}
+      {bossHere && <span className="hex-tag boss">World boss</span>}
+      {caravans
+        .filter((c) => c.hex.q === hex.q && c.hex.r === hex.r)
+        .map((c) => (
+          <span key={c.def.id} className="hex-tag caravan" title={c.def.name}>
+            Caravan
+          </span>
+        ))}{' '}
+      · Hex{' '}
       <span className="mono">
         ({hex.q}, {hex.r})
       </span>{' '}
@@ -182,10 +208,12 @@ function WorldExtras({
   characterId,
   boss,
   from,
+  caravans,
 }: {
   characterId: string;
   boss: HexCoord | null;
   from: HexCoord;
+  caravans: CaravanNow[];
 }) {
   const lobby = useLobbyActions(characterId);
   const navigate = useNavigate();
@@ -199,6 +227,21 @@ function WorldExtras({
           ? `The world boss is ${hexDistance(from, boss)} hexes away (${boss.q}, ${boss.r}).`
           : 'The world boss is resting until the next season.'}
       </p>
+      {/* Request #124: the trade caravans — trade with them on their hex ("People"). */}
+      <ul className="caravan-list small" data-testid="caravan-list">
+        {caravans.map((c) => {
+          const d = hexDistance(from, c.hex);
+          return (
+            <li key={c.def.id}>
+              <strong>{c.def.name}</strong>{' '}
+              <span className="muted">
+                {d === 0 ? 'here' : `${d} hexes away`} ·{' '}
+                {c.state === 'resting' ? `resting in ${c.heading}` : `on the road to ${c.heading}`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       <div className="row">
         <Link className="btn btn-sm" to="/world-boss" data-testid="world-boss-card">
           World boss

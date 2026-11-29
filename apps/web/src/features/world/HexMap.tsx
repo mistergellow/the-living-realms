@@ -9,6 +9,8 @@ interface HexMapProps {
   selfId: string | null;
   selected: HexCoord | null;
   boss?: HexCoord | null;
+  /** Request #124: trade caravans on the roads. */
+  caravans?: Array<{ id: string; hex: HexCoord }>;
   onSelect: (h: HexCoord) => void;
   onHover?: (h: HexCoord | null) => void;
 }
@@ -24,6 +26,7 @@ export function HexMap({
   selfId,
   selected,
   boss = null,
+  caravans,
   onSelect,
   onHover,
 }: HexMapProps) {
@@ -47,8 +50,8 @@ export function HexMap({
   });
 
   useEffect(() => {
-    scene?.setData({ center, players, selfId, selected, boss });
-  }, [scene, center, players, selfId, selected, boss]);
+    scene?.setData({ center, players, selfId, selected, boss, caravans });
+  }, [scene, center, players, selfId, selected, boss, caravans]);
 
   return (
     <div className="hex-map">

@@ -139,7 +139,42 @@ export interface LocalsDto {
     until: string;
     offers: Array<{ index: number; defId: string; item: ItemDto; price: number; bought: boolean }>;
   };
+  /** Request #124: the trade caravans — where each is, and its trade when it is here. */
+  caravans: CaravanDto[];
   message?: string;
+}
+
+/** Request #124: a trade caravan on the road between two capitals. */
+export interface CaravanDto {
+  id: string;
+  name: string;
+  /** Standing on your hex right now. */
+  here: boolean;
+  hex: { q: number; r: number };
+  state: 'resting' | 'travelling';
+  /** The capital it rests in, or the one it is heading to. */
+  heading: string;
+  /** When it leaves (resting) or arrives (travelling). */
+  until: string;
+  /** What it sells: your stock for this trip (`left` of `max`). */
+  sells: Array<{
+    index: number;
+    defId: string;
+    item: ItemDto;
+    price: number;
+    left: number;
+    max: number;
+  }>;
+  /** What it buys this trip: how many more you may sell (`left`) and how many you carry. */
+  buys: Array<{
+    index: number;
+    defId: string;
+    item: ItemDto;
+    price: number;
+    left: number;
+    max: number;
+    have: number;
+  }>;
 }
 
 export const supplyBuySchema = z.object({
@@ -148,6 +183,12 @@ export const supplyBuySchema = z.object({
   qty: z.number().int().min(1).max(10).default(1),
 });
 export const merchantBuySchema = z.object({ index: z.number().int().min(0).max(10) });
+/** Request #124: buy from / sell to a caravan on your hex. */
+export const caravanTradeSchema = z.object({
+  caravanId: z.string().min(1).max(64),
+  index: z.number().int().min(0).max(10),
+  qty: z.number().int().min(1).max(20).default(1),
+});
 
 /** Request #110: a daily contract on a capital's board. */
 export interface ContractDto {

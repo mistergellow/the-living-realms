@@ -9,3 +9,4 @@ export * from './world-boss.js';
 export * from './city.js';
 export * from './guilds.js';
 export * from './market.js';
+export * from './trade.js';

@@ -190,6 +190,13 @@
       "when": 1795965674038,
       "tag": "0026_storage_200",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795982944393,
+      "tag": "0027_trade_mail_board",
+      "breakpoints": true
     }
   ]
 }

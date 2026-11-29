@@ -66,6 +66,7 @@ export class MarketService {
       grade: l.grade,
       specials: l.specials,
       runeSlots: l.runeSlots,
+      craftedBy: l.craftedBy,
       createdAt: l.createdAt,
       updatedAt: l.createdAt,
     };
@@ -185,6 +186,7 @@ export class MarketService {
         specials: item.specials,
         runeSlots: item.runeSlots,
         source: item.source,
+        craftedBy: item.craftedBy,
       });
       await tx.delete(items).where(eq(items.id, item.id));
       const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
@@ -225,6 +227,7 @@ export class MarketService {
       specials: l.specials,
       runeSlots: l.runeSlots,
       source: l.source,
+      craftedBy: l.craftedBy,
       slot: await firstFreeSlot(tx, characterId, 'bag'),
     });
   }

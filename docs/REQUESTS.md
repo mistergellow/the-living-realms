@@ -163,6 +163,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D151 | **Os Jobs têm de ser importantes** (pedido #105): tudo o que se faz nas profissões também há **NPCs espalhados pelo mundo** que o fazem — pedem os recursos e o dinheiro e **demoram tempo**; os NPCs **têm nível**, mas **é impossível um NPC ser tão bom quanto um jogador** com as profissões upadas; tem de haver **mercadores ambulantes** e muitas coisas mais. Proposta em `docs/NPC_TRADES.md` (por aprovar os detalhes)     | 2026-11-28 | `docs/NPC_TRADES.md`                                                                                                                             |
 | D152 | Respostas à proposta dos NPCs (pedido #106): regras "NPC pior do que jogador" **aprovadas**; encomendas **levantam-se no sítio** (interpretação de "sim"; correio pago no passo 4); NPCs **sobem com o uso, mas nunca ficam melhores do que os jogadores**; caravanas **também podem ser atacadas por jogadores** de nações inimigas; **ordem da §7 aprovada**. O **machado duplo pode ser mau contra vários monstros** e fica assim | 2026-11-29 | `docs/NPC_TRADES.md`, `npc-artisans.ts`                                                                                                          |
 | D153 | Pedido #109: avançar com NPCs de recolha, mercador errante, pontos de interesse e contratos diários; **a história fica para depois — textos provisórios (placeholders)**                                                                                                                                                                                                                                                             | 2026-11-29 | `npc-locals.ts`, `docs/WORLD_VISION.md`                                                                                                          |
+| D154 | Pedido #124: avançar com o passo seguinte da economia viva — **caravanas, correio pago, quadro de encomendas, selo do artesão e o começo da ligação à guerra (preços por região)**; escoltas e raids às caravanas esperam pelas regras da guerra                                                                                                                                                                                     | 2026-11-29 | `caravans.ts`, `trade-services.ts`, `modules/trade/`                                                                                             |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -339,6 +340,10 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A169 | Pontos de interesse (pedido #110)                                | em ~1 em 10 hexes de terreno (nunca capital nem Rift), pelo terreno: santuário (reza: +25 % vida), acampamento (descanso: +15 %), ruínas (procura: melhor de Agilidade/Precisão BASE + d10 vs 13 → 15–40 ouro; falha −10 % vida), aldeia (ajudar: +10 ouro, +1 reputação); **1 vez por dia** por jogador; nomes e textos `[story]` provisórios                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `POI_RULES`, `poiAt`, `searchRuins` (`game-core/src/world-life.ts`)                                                                               |
 | A170 | Contratos diários (pedido #110)                                  | 3 por dia por jogador no quadro de cada capital: entregar 4–8 recursos básicos (6 ouro cada), entregar 1–3 produtos das profissões (18 cada), matar 4–8 monstros de uma família nas Rifts (8 cada; contam as mortes do grupo para cada um, ao acabar a Rift); +3/+5 reputação; renovam-se à meia-noite UTC                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `CONTRACT_RULES`, `dailyContracts` (`world-life.ts`), `RunState.kills` (`rift/run.ts`)                                                            |
 | A171 | Bandeiras das nações (pedido #123)                               | PLACEHOLDER: West carmesim com sol dourado, East azul com lua prateada, North verde com estrela branca                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `NationFlag.tsx` (`FLAGS`)                                                                                                                        |
+| A172 | Caravanas (pedido #124)                                          | 3 caravanas, uma por estrada entre capitais (caminho mais curto por terra); 15 min por hex, 60 min a descansar em cada capital; por viagem e jogador: compra-se até 5 de cada oferta (2 produtos 22 ouro, 1 material temático 40, 1 material de família 55, 1 livro 110) e vende-se até 10 de cada pedido (2 produtos 15, 1 temático 25, 1 de família 35); nomes placeholder                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `CARAVAN_RULES`, `CARAVANS` (`caravans.ts`)                                                                                                       |
+| A173 | Correio (pedido #124)                                            | Só nas capitais; até 4 itens + ouro por carta; taxa 5 + 1 ouro por hex até à capital da nação de quem recebe; demora 2 min por hex (mínimo 5); levanta-se em qualquer capital; até 30 cartas à espera por pessoa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `MAIL_RULES` (`trade-services.ts`)                                                                                                                |
+| A174 | Quadro de encomendas (pedido #124)                               | Pede-se qualquer coisa que as profissões de crafting façam; a recompensa fica retida até alguém entregar (ou cancelares); até 5 pedidos abertos, até 20 unidades; o preço do NPC aparece como guia (sem teto obrigatório); o que se entrega chega logo por correio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `BOARD_RULES`, `boardCatalogue` (`trade-services.ts`)                                                                                             |
+| A175 | Preços por região (pedido #124)                                  | NPCs (artesãos, recolhedores, caravanas a vender, mercador errante) cobram −10 % na terra da tua nação, +10 % numa nação estrangeira, preço normal nas Riftlands                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `REGIONAL_PRICE_RULES` (`trade-services.ts`)                                                                                                      |
 
 ---
 
@@ -2716,3 +2721,45 @@ bandeirinha com a nacionalidade do personagem (útil nas parties).
   de jogadores do mundo. `NationFlag.tsx`; `nation` em `CharacterRefDto`,
   `LobbyMemberDto` e `PresencePlayer` (`friends.service.ts`,
   `lobbies.service.ts`, `gateway.ts`).
+
+### #124 — 2026-11-29 — Caravanas, correio, quadro de encomendas, selo do artesão, preços por região
+
+**Pedido:** "avança com o 1" — o passo seguinte da economia viva
+(`docs/NPC_TRADES.md` §3–§5): caravanas no mapa e correio pago; quadro de
+encomendas entre jogadores e selo do artesão; ligação à guerra.
+
+**Resultado (D154, valores provisórios A172–A175):**
+
+- **Caravanas:** três caravanas andam entre as capitais pelo caminho mais
+  curto por terra (uma estrada pontilhada no mapa, a carroça no hex onde
+  estão). Descansam numa capital e partem para a outra. A posição sai do
+  relógio (igual para todos, sem BD). No hex delas, em **People**: **compras**
+  o que trazem de longe (produtos, materiais das Rifts, um livro — o teu stock
+  por viagem) e **vendes-lhes** o que querem nessa viagem (produtos das
+  profissões e materiais das Rifts, que as lojas não compram). O mapa lista
+  onde está cada uma. `caravans.ts`, `city.service.ts` (`caravansView`,
+  `caravanTrade`), `Locals.tsx`, `map-scene.ts` (`drawRoads`,
+  `placeCaravans`), `WorldPage.tsx`, `world/caravans.ts`.
+- **Correio:** na cidade, separador **Mail**: enviar até 4 itens + ouro a
+  outro jogador pelo nome; custa ouro e demora conforme a distância à capital
+  da nação dele; levanta-se em qualquer capital. Os itens viajam como cópia
+  (saem do saco e voltam a ser itens ao levantar). Tabela `mail`.
+- **Quadro de encomendas:** separador **Order board**: pede-se um produto de
+  crafting com quantidade e recompensa (o ouro fica retido); quem o tiver no
+  saco entrega, recebe o ouro e o item chega ao pedido por correio. Mostra o
+  preço do NPC como guia. Tabela `craft_requests`.
+- **Selo do artesão:** o equipamento feito por um jogador leva o nome de
+  quem o fez ("⚒ Made by …" no cartão do item); o nome viaja pelo mercado,
+  pelo armazém da guilda e pelo correio. Coluna `crafted_by` em `items`,
+  `market_listings`, `guild_items`.
+- **Ligação à guerra (1.º passo):** os NPCs cobram −10 % na terra da tua
+  nação e +10 % numa estrangeira (A175). Quando houver território a mudar de
+  mãos, conta quem controla a região.
+- **Por decidir (pergunta ao dono):** escoltas e raids às caravanas — já
+  aprovaste que jogadores de nações inimigas podem atacá-las (D152), mas
+  faltam as regras: o que se ganha, o que a caravana perde, como se defende,
+  e se só em guerra declarada.
+
+Migração `0027_trade_mail_board`; módulo `apps/server/src/modules/trade/`;
+testes `game-core/test/caravans.test.ts`, `apps/server/test/trade.test.ts`,
+`city.test.ts` (caravanas).

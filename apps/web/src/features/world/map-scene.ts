@@ -1,4 +1,6 @@
 import {
+  CARAVANS,
+  caravanRoute,
   HEX_DIRECTIONS,
   REGIONS,
   REGION_IDS,
@@ -80,6 +82,8 @@ export interface MapSceneData {
   selected: HexCoord | null;
   /** Where the season's world boss stands (request #43), if known. */
   boss: HexCoord | null;
+  /** Request #124: the trade caravans on the roads (worked out from the clock). */
+  caravans?: Array<{ id: string; hex: HexCoord }>;
 }
 
 export interface MapSceneCallbacks {
@@ -207,6 +211,10 @@ export class MapScene implements PixiScene {
   private readonly siteLayer = new Container();
   private readonly bossMarker = new Container();
   private bossKey = '';
+  /** Request #124: the roads between capitals and the caravans on them. */
+  private readonly roadG = new Graphics();
+  private readonly caravanLayer = new Container();
+  private caravanKey = '';
   private readonly regionLabels = new Container();
   private readonly labelAnchors: Array<{ t: Text; y: number; below: boolean }> = [];
   private readonly hoverG = new Graphics();
@@ -259,6 +267,7 @@ export class MapScene implements PixiScene {
       this.hoverG,
       this.hexLines,
       this.terrainG,
+      this.roadG,
       this.borderG,
       this.selectedG,
       this.selfGlow,
@@ -267,6 +276,7 @@ export class MapScene implements PixiScene {
       this.capitalLayer,
       this.siteLayer,
       this.bossMarker,
+      this.caravanLayer,
       this.trailG,
       this.tokenLayer,
       this.regionLabels,
@@ -308,6 +318,7 @@ export class MapScene implements PixiScene {
     }
     if (prev?.players !== d.players || prev?.selfId !== d.selfId) this.buildTokens(d);
     this.placeBoss(d.boss);
+    this.placeCaravans(d.caravans ?? []);
     this.drawSelected();
     this.drawSelf();
   }
@@ -550,6 +561,45 @@ export class MapScene implements PixiScene {
     label.anchor.set(0.5, 0);
     label.position.set(0, 19);
     this.bossMarker.addChild(g, label);
+  }
+
+  /** Request #124: a dotted road per caravan route, drawn once. */
+  private drawRoads() {
+    for (const c of CARAVANS) {
+      const pts = caravanRoute(c).map((h) => hexToPixel(h, HEX_SIZE));
+      pts.forEach((p, i) => {
+        if (i % 2 === 0) this.roadG.circle(p.x, p.y, 2.2);
+      });
+    }
+    this.roadG.fill({ color: 0xc9a46a, alpha: 0.45 });
+  }
+
+  /** Request #124: a covered wagon on each caravan's hex. */
+  private placeCaravans(list: Array<{ id: string; hex: HexCoord }>) {
+    const key = list.map((c) => `${c.id}@${hexKey(c.hex)}`).join('|');
+    if (key === this.caravanKey) return;
+    if (!this.caravanKey) this.drawRoads();
+    this.caravanKey = key || ' ';
+    this.caravanLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    for (const k of list) {
+      const { x, y } = hexToPixel(k.hex, HEX_SIZE);
+      const c = new Container();
+      c.position.set(x + 12, y - 10);
+      const g = new Graphics()
+        // Canvas cover, wagon bed and two wheels.
+        .roundRect(-9, -9, 18, 10, 5)
+        .fill({ color: 0xe8dcc0 })
+        .stroke({ width: 1.5, color: 0x2a1f14 })
+        .rect(-11, 0, 22, 4)
+        .fill({ color: 0x7a5232 })
+        .stroke({ width: 1.2, color: 0x2a1f14 })
+        .circle(-6, 6, 3)
+        .fill({ color: 0x3a2a1c })
+        .circle(6, 6, 3)
+        .fill({ color: 0x3a2a1c });
+      c.addChild(g);
+      this.caravanLayer.addChild(c);
+    }
   }
 
   /** A placeholder capital: a gold keep on its hex with the city name. */
@@ -867,6 +917,7 @@ export class MapScene implements PixiScene {
     const capScale = Math.max(1, 0.7 / this.cam.zoom);
     for (const c of this.capitalLayer.children) c.scale.set(capScale);
     for (const c of this.siteLayer.children) c.scale.set(capScale);
+    for (const c of this.caravanLayer.children) c.scale.set(capScale);
     this.bossMarker.scale.set(capScale * (1 + (reduced ? 0 : 0.06 * Math.sin(this.time / 300))));
     this.terrainG.visible = this.cam.zoom >= 0.4;
     const pulse = 0.5 + 0.5 * Math.sin(this.time / 600);

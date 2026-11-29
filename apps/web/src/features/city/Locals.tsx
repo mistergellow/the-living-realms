@@ -39,11 +39,76 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
           </button>
         </section>
       )}
-      {d.suppliers.length === 0 && !d.merchant.here && !d.poi && (
-        <p className="muted small" style={{ margin: 0 }}>
-          Nobody lives here.
-        </p>
-      )}
+      {d.caravans
+        .filter((k) => k.here)
+        .map((k) => (
+          // Request #124: a trade caravan on this hex — buy what it carries,
+          // sell what it wants (caps per trip).
+          <section key={k.id} className="local local-caravan" data-testid="caravan">
+            <strong>
+              {k.name}{' '}
+              <span className="muted small">
+                · {k.state === 'resting' ? `leaves ${k.heading} at` : `reaches ${k.heading} at`}{' '}
+                {new Date(k.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </strong>
+            <span className="local-label">Sells</span>
+            <div className="local-offers">
+              {k.sells.map((o) => (
+                <div key={o.index} className="local-offer" title={o.item.name}>
+                  <span className="local-icon">
+                    <ItemIcon item={o.item} />
+                  </span>
+                  <span className="small">
+                    <Icon name="coin" /> {o.price} · {o.left}/{o.max}
+                  </span>
+                  <button
+                    className="btn btn-sm"
+                    disabled={action.isPending || o.left < 1 || d.gold < o.price}
+                    onClick={() => buy('caravan/buy', { caravanId: k.id, index: o.index, qty: 1 })}
+                  >
+                    Buy
+                  </button>
+                </div>
+              ))}
+            </div>
+            <span className="local-label">Buys from you</span>
+            <div className="local-offers">
+              {k.buys.map((o) => (
+                <div key={o.index} className="local-offer" title={o.item.name}>
+                  <span className="local-icon">
+                    <ItemIcon item={o.item} />
+                  </span>
+                  <span className="small">
+                    <Icon name="coin" /> {o.price} · you have {o.have}
+                  </span>
+                  <button
+                    className="btn btn-sm btn-primary"
+                    disabled={action.isPending || o.left < 1 || o.have < 1}
+                    title={o.left < 1 ? 'They want no more from you this trip.' : undefined}
+                    onClick={() =>
+                      buy('caravan/sell', {
+                        caravanId: k.id,
+                        index: o.index,
+                        qty: Math.min(o.have, o.left),
+                      })
+                    }
+                  >
+                    Sell {Math.max(1, Math.min(o.have, o.left))}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      {d.suppliers.length === 0 &&
+        !d.merchant.here &&
+        !d.poi &&
+        !d.caravans.some((k) => k.here) && (
+          <p className="muted small" style={{ margin: 0 }}>
+            Nobody lives here.
+          </p>
+        )}
       {d.suppliers.map((s) => (
         <section key={s.id} className="local" data-testid="supplier">
           <strong>

@@ -283,6 +283,8 @@ export interface ItemDto {
   id: string;
   defId: string;
   name: string;
+  /** Request #124 (artisan's seal): the player who crafted it, if any. */
+  craftedBy?: string | null;
   kind: ItemKind;
   description: string;
   /** Item quality/durability, 0–100. At 0 the item is broken and unusable. */

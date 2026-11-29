@@ -495,6 +495,7 @@ export class GuildsService {
           specials: item.specials,
           runeSlots: item.runeSlots,
           source: item.source,
+          craftedBy: item.craftedBy,
           depositedBy: c.id,
         });
       }
@@ -538,6 +539,7 @@ export class GuildsService {
           specials: gi.specials,
           runeSlots: gi.runeSlots,
           source: gi.source,
+          craftedBy: gi.craftedBy,
         });
       }
       await this.event(tx, c, 'guild.item_withdrawn', {
@@ -566,6 +568,7 @@ function asItem(gi: typeof guildItems.$inferSelect): Item {
     grade: gi.grade,
     specials: gi.specials,
     runeSlots: gi.runeSlots,
+    craftedBy: gi.craftedBy,
     createdAt: gi.createdAt,
     updatedAt: gi.createdAt,
   };
