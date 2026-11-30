@@ -2907,3 +2907,11 @@ Ficheiros: `sheet.css`, `EquipmentTab.tsx`, `professions.css`, `theme.css`,
 `rifts.service.ts` (`onSuccess`/`onFailure`/`tester`), `combat.ts`
 (`EventApproachView`), `RunPage.tsx`, `CombatLog.tsx`, `CombatPage.tsx`,
 `combat.css`.
+
+### #135 — 2026-11-30 — Oceano à volta do continente
+
+**Pedido:** no mapa do mundo, oceano à volta (mais tarde haverá mais
+continentes). **Resultado:** o mapa desenha mar até 14 hexes da costa, mais
+escuro ao longe e com ondas; o mar não é viajável ("Open sea"). `map-scene.ts`
+(`SEA_HEXES`, `SEA_MARGIN`). **Continente novo:** o mar já é calculado a partir
+das terras de `worldMapHexes`, basta acrescentar terra.

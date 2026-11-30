@@ -46,6 +46,32 @@ export const HEX_SIZE = 34;
 const VIEW_RADIUS = 5;
 
 const MAP_HEXES: readonly MapHex[] = worldMapHexes();
+
+/**
+ * Request #135: the ocean around the continent (sea hexes up to this many
+ * hexes from the coast). Other continents will come later, across it.
+ */
+const SEA_MARGIN = 14;
+const SEA_HEXES: readonly HexCoord[] = (() => {
+  const land = new Set(MAP_HEXES.map((h) => hexKey(h)));
+  const seen = new Set(land);
+  let frontier: HexCoord[] = [...MAP_HEXES];
+  const out: HexCoord[] = [];
+  for (let d = 0; d < SEA_MARGIN; d++) {
+    const next: HexCoord[] = [];
+    for (const h of frontier)
+      for (const dir of HEX_DIRECTIONS) {
+        const n = hexAdd(h, dir);
+        const k = hexKey(n);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(n);
+        next.push(n);
+      }
+    frontier = next;
+  }
+  return out;
+})();
 /** Centre and radius (world units) of the continent, for the camera and the mist. */
 const MAP_BOUNDS = (() => {
   const pts = MAP_HEXES.map((h) => hexToPixel(h, HEX_SIZE));
@@ -379,6 +405,23 @@ export class MapScene implements PixiScene {
     this.regionLabels.removeChildren().forEach((c) => c.destroy());
     this.labelAnchors.length = 0;
     const corners = hexCorners(HEX_SIZE);
+
+    // Request #135: the sea first (under the land), darker further out, with waves.
+    for (const h of SEA_HEXES) {
+      const { x, y } = hexToPixel(h, HEX_SIZE);
+      const pts = CORNERS.map((v, i) => v + (i % 2 === 0 ? x : y));
+      const n = hexNoise(h);
+      fill.poly(pts).fill(mix(0x13314a, 0x0b1f31, 0.4 + n * 0.4));
+      lines.poly(pts).stroke({ width: 1, color: 0x2b5876, alpha: 0.25 });
+      if (n > 0.72) {
+        const w = HEX_SIZE * 0.28;
+        this.terrainG
+          .moveTo(x - w, y)
+          .quadraticCurveTo(x - w / 2, y - w * 0.45, x, y)
+          .quadraticCurveTo(x + w / 2, y + w * 0.45, x + w, y)
+          .stroke({ width: 1.5, color: 0x6fa3c4, alpha: 0.45 });
+      }
+    }
 
     for (const h of MAP_HEXES) {
       const { x, y } = hexToPixel(h, HEX_SIZE);
