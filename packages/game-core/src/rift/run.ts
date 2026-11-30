@@ -29,6 +29,8 @@ import {
   getRift,
   goldTierMultiplier,
   monsterDropTable,
+  ALL_SKILL_BOOKS,
+  bookDropPct,
   RIFT_GOLD_RULES,
   THEME_DROP_RULES,
   riftTierModifiers,
@@ -836,14 +838,11 @@ function rollMonsterDrops(s: RunState): void {
   // Request #110: kills by family, for the hunting contracts (once per enemy).
   s.kills ??= {};
   for (const u of fallen) if (u.family) s.kills[u.family] = (s.kills[u.family] ?? 0) + 1;
-  if (!table.length) {
-    c.dropsRolled = [...done, ...fallen.map((u) => u.id)];
-    return;
-  }
   const rng = new Rng(s.rng);
   const total = table.reduce((n, l) => n + l.weight, 0);
   for (const u of fallen) {
     done.add(u.id);
+    if (!table.length) continue;
     const { monsterChance } = THEME_DROP_RULES;
     const chance = u.isBoss
       ? monsterChance.boss
@@ -868,6 +867,24 @@ function rollMonsterDrops(s: RunState): void {
         itemName: getItemDef(item)?.name ?? item,
       });
     }
+  }
+  // Request #171: Skill Books — rare, only from Elites and bosses, one roll
+  // for the whole party (a group shares it out with Need/Greed).
+  const tier = getRift(s.riftId)?.tier ?? 1;
+  const books = ALL_SKILL_BOOKS();
+  const holder = activeMembers(s)[0];
+  for (const u of fallen) {
+    if (!holder || !books.length || (!u.isBoss && !u.elite)) continue;
+    if (!rng.chance(bookDropPct(u.isBoss ? 'boss' : 'elite', tier))) continue;
+    const item = books[rng.int(books.length)]!;
+    s.grants.push({ characterId: holder.characterId, itemDefId: item, source: 'monster', affixes: [] });
+    pushLog(c, {
+      t: 'loot',
+      actorId: u.id,
+      characterId: holder.characterId,
+      itemDefId: item,
+      itemName: getItemDef(item)?.name ?? item,
+    });
   }
   c.dropsRolled = [...done];
   s.rng = rng.state;

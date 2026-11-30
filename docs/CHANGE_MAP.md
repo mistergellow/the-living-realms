@@ -233,7 +233,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Skills e livros de skill (pedido #47)
 
 - Dados: `packages/game-core/src/content/skills.ts` (`SKILLS`, `SkillDef.requirements`, `getSkill`, `skillBookId`); `getAbility` procura também aqui (`abilities.ts`)
-- Livros: `SKILL_BOOKS` (`items.ts`, `ItemDef.teaches`), saque em `rifts.ts` (`books()`)
+- Livros: `SKILL_BOOKS` (`items.ts`, `ItemDef.teaches`). **De onde vêm (pedido #171):** só de Elites e bosses — `BOOK_DROP_RULES`, `bookDropPct`, `ALL_SKILL_BOOKS` (`content/rifts.ts`) → um rolo por grupo em `rollMonsterDrops` (`rift/run.ts`; vai para o 1.º membro ativo e, em grupo, para o Need/Greed em `rifts.service.ts`). Não estão nas recompensas do boss, salas de loot/secretas, mercador (`npc-locals.ts`) nem caravanas (`caravans.ts`); teste `game-core/test/book-drops.test.ts`
 - Efeitos/estados: `cleanse` (`AbilityEffect`), estado `regen` (`STATUS_IDS`) → `engine.ts`, `EffectIcon.tsx`, `combat-scene.ts`
 - Servidor: `sheet.service.ts` (`useItem`, `toAbilityDto.requirements`), rota `POST /characters/:id/items/:itemId/use`; contrato `AbilityDto.requirements`
 - Web: `characters/api.ts` (`use`), `sheet/EquipmentTab.tsx` (duplo clique no livro), `sheet/ItemTooltip.tsx` ("Teaches …")

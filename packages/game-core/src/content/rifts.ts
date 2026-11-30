@@ -176,9 +176,25 @@ const armorLoot = (weight: number): LootEntry[] =>
     ] as ItemDefId[]
   ).map((item) => ({ item, weight }));
 
-/** Skill Books in the loot (request #47), with a weight each. */
-const books = (weight: number): LootEntry[] =>
-  Object.keys(SKILLS).map((id) => ({ item: skillBookId(id) as ItemDefId, weight }));
+/**
+ * Request #171: Skill Books are rare and only dropped by Elites and bosses —
+ * one roll for the whole party when one falls (shared out with Need/Greed in
+ * a group). Chance in % by Rift tier (1 … 5). Confirmed by the owner.
+ */
+export const BOOK_DROP_RULES = {
+  elitePctByTier: [2, 4, 6, 8, 10] as readonly number[],
+  bossPctByTier: [1, 2, 3, 4, 5] as readonly number[],
+} as const;
+
+/** Request #171: % chance that a fallen Elite / boss drops a Skill Book. */
+export function bookDropPct(kind: 'elite' | 'boss', tier = 1): number {
+  const t = BOOK_DROP_RULES[kind === 'elite' ? 'elitePctByTier' : 'bossPctByTier'];
+  return t[Math.min(t.length, Math.max(1, tier)) - 1] ?? 0;
+}
+
+/** Every Skill Book, equally likely. */
+export const ALL_SKILL_BOOKS = (): ItemDefId[] =>
+  Object.keys(SKILLS).map((id) => skillBookId(id) as ItemDefId);
 
 /**
  * Request #90: weight of a Campsite among the rooms of a path theme (the
@@ -421,7 +437,6 @@ export const RIFTS = {
         { item: 'rune_chakram', weight: 1 },
         { item: 'reaper_scythe', weight: 1 },
         { item: 'leather_sling', weight: 1 },
-        ...books(0.5),
         ...familyMaterials(1),
         ...armorLoot(1),
         ...namedLoot(0.12),
@@ -455,7 +470,6 @@ export const RIFTS = {
         { item: 'charm_of_focus', weight: 2 },
         { item: 'hawkeye_band', weight: 2 },
         { item: 'brawler_wrap', weight: 2 },
-        ...books(1),
         ...namedLoot(0.3),
       ],
     },

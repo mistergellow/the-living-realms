@@ -2,7 +2,6 @@ import type { HexCoord } from '@realms/shared';
 import { Rng } from './combat/rng.js';
 import { FAMILY_MATERIALS } from './content/rifts.js';
 import { RIFT_THEMES } from './content/themes.js';
-import { SKILLS, skillBookId } from './content/skills.js';
 import { mapHexAt, REGIONS, type RegionId } from './content/world-map.js';
 import { hexEquals, hexKey, hexNeighbors } from './hex.js';
 import { CONTRACT_RULES } from './world-life.js';
@@ -152,7 +151,6 @@ export function caravanTrade(
   const crafted = [...CONTRACT_RULES.craftItems] as string[];
   const themed = Object.values(RIFT_THEMES).map((t) => t.materials.special);
   const family = FAMILY_MATERIALS as string[];
-  const books = Object.keys(SKILLS).map(skillBookId);
   const take = <T>(xs: T[], n: number): T[] => {
     const pool = [...xs];
     const out: T[] = [];
@@ -163,7 +161,7 @@ export function caravanTrade(
     ...take(crafted, 2).map((item) => ({ item, price: S.crafted })),
     ...take(themed, 1).map((item) => ({ item, price: S.themed })),
     ...take(family, 1).map((item) => ({ item, price: S.family })),
-    ...take(books, 1).map((item) => ({ item, price: S.book })),
+    // Request #171: Skill Books are no longer sold (Elites and bosses only).
   ];
   const selling = new Set(sellItems.map((o) => o.item));
   const buyItems: Array<{ item: string; price: number }> = [

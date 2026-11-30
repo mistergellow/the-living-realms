@@ -50,7 +50,9 @@ describe('caravans (request #124)', () => {
     const t = new Date('2026-12-01T10:00:00Z');
     const a = caravanNow(CARAVANS[1]!, t);
     const b = caravanNow(CARAVANS[1]!, new Date(t.getTime() + 60_000));
-    expect(a.sells.length).toBe(5);
+    // Request #171: no Skill Books for sale any more.
+    expect(a.sells.length).toBe(4);
+    expect(a.sells.some((o) => o.item.startsWith('book_'))).toBe(false);
     expect(a.buys.length).toBe(4);
     const sold = new Set(a.sells.map((o) => o.item));
     expect(a.buys.some((o) => sold.has(o.item))).toBe(false);

@@ -2,7 +2,6 @@ import type { HexCoord } from '@realms/shared';
 import { Rng } from './combat/rng.js';
 import { FAMILY_MATERIALS } from './content/rifts.js';
 import { RIFT_THEMES } from './content/themes.js';
-import { SKILLS, skillBookId } from './content/skills.js';
 import { mapHexAt, worldMapHexes, type Terrain } from './content/world-map.js';
 
 /*
@@ -167,10 +166,7 @@ export function wanderingMerchant(now: Date = new Date()): WanderingMerchant {
   const land = worldMapHexes(now).filter((h) => !h.capital && !h.rift && h.terrain !== 'city');
   const hex = land[rng.int(land.length)]!;
   const pool: Array<{ item: string; price: number }> = [
-    ...Object.keys(SKILLS).map((id) => ({
-      item: skillBookId(id),
-      price: WANDERING_MERCHANT_RULES.bookPrice,
-    })),
+    // Request #171: no Skill Books — they only drop from Elites and bosses.
     ...Object.values(RIFT_THEMES).map((t) => ({
       item: t.materials.special,
       price: WANDERING_MERCHANT_RULES.themedMaterialPrice,

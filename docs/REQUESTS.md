@@ -3606,3 +3606,29 @@ People, que também ficava retangular).
 
 Ficheiros: `shared/ui/filters.css` (novo, carregado em `main.tsx` depois do
 tema), `sheet/AbilitiesTab.tsx` (classe `bag-search`).
+
+### #171 — 2026-11-30 — Livros de skills raros: só Elites e bosses
+
+**Pedido:** "os drops dos rifts estão afinados? Os spells/skills têm que ser
+uma coisa rara. Basicamente, só elites podem dropar livros. E mesmo assim,
+são raros. Tipo 10% os elites tier 5. Os bosses 5% tier 5."
+
+**Antes:** o boss dava ~50% de um livro por Rift ganha (2 itens, ~29% cada),
+a sala secreta ~68%, e o mercador ambulante e as caravanas vendiam livros.
+
+**Decisões (confirmadas pelo dono):**
+- Só Elites e bosses deixam livros, quando caem, com chance a subir com o
+  tier: Elite 2 / 4 / 6 / 8 / 10 %; boss 1 / 2 / 3 / 4 / 5 % (tiers 1–5).
+- Um rolo para o grupo (não por jogador): em grupo o livro vai para o
+  Need/Greed; a solo fica para o jogador. Como todo o saque do caminho, só se
+  guarda se a Rift for ganha.
+- Livros tirados das recompensas do boss, da sala secreta, do mercador
+  ambulante e das caravanas (estas passam a vender 4 coisas).
+- Nota: subir uma skill ao nível N continua a pedir N livros (pedido #66);
+  com esta raridade, os níveis altos ficam muito difíceis — a rever se for
+  preciso.
+
+Ficheiros: `game-core/src/content/rifts.ts` (`BOOK_DROP_RULES`,
+`bookDropPct`, `ALL_SKILL_BOOKS`; sem `books()`), `rift/run.ts`
+(`rollMonsterDrops`), `npc-locals.ts`, `caravans.ts`; testes
+`book-drops.test.ts` (novo), `caravans.test.ts`.
