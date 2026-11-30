@@ -890,3 +890,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Regras `packages/game-core/src/npc-friendship.ts` (`FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES`, `friendshipOf`, `friendPrice`); BD `npc_friendship` (migração 0034; **TRUNCATE** em `helpers.ts`/`worker.test.ts`); servidor `friendships`/`befriend` em `city.service.ts` (ids: `<supplierId>`, `caravan:<id>`, `merchant:<nome>`); contrato `FriendshipDto` e `basePrice` (`shared/city.ts`). **NPC novo com loja** = id próprio, `friendship` no DTO, `friendPrice` no preço e `befriend` na compra
 - Página-tipo: `Locals.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/city/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
 
+## Avisos e Back (pedido #165)
+
+- Avisos de sucesso: `shared/ui/toast.ts` (`toast`, `useToastMessage(source, message)`), `Toaster.tsx` (montado em `GameShell.tsx`), `toaster.css`; testid `toast`. **Mensagem nova de sucesso** = `useToastMessage` com a resposta do servidor (nada de `<p className="city-message">`). Erros: `FormError`/`NearMessage` (pedido #119)
+- Back: `shared/ui/BackButton.tsx` + `back-button.css` (placa com ponta); testid `back-button`
+

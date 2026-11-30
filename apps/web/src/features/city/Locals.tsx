@@ -9,12 +9,12 @@ import { useActiveCharacter } from '../characters/active-character';
 import { Tooltip, useHover } from '../characters/sheet/drag';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
-import { ItemText } from '../items/ItemText';
 import { useWorldStore } from '../world/world-store';
 import { useLocals, useLocalsAction } from './api';
 import './city.css';
 import './people.css';
 import placeholderPortrait from './npc/placeholder.png';
+import { useToastMessage } from '../../shared/ui/toast';
 
 /*
  * The people of your hex (requests #109, #147, #162, #163): NPC gatherers who
@@ -76,6 +76,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const [tab, setTab] = useState<string | null>(null);
   const tip = useHover<ItemDto>();
   const d = locals.data;
+  useToastMessage(d, d?.message);
   if (!d) return <p className="muted">…</p>;
   const deal = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
   const busy = action.isPending;
@@ -320,11 +321,6 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   return (
     <div className="locals" data-testid="locals">
       <FormError error={locals.error ?? action.error} />
-      {d.message && (
-        <p className="city-message people-message" key={d.message}>
-          <ItemText text={d.message} />
-        </p>
-      )}
       {people.length === 0 ? (
         <p className="people-empty">Nobody lives here. The wind is your only company.</p>
       ) : (

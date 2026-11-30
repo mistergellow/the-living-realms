@@ -1,5 +1,4 @@
 import { canPlace, furnitureOf, getItemDef } from '@realms/game-core';
-import { ItemText } from '../items/ItemText';
 import type { HouseCostDto, ItemDto } from '@realms/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -13,6 +12,7 @@ import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useHouseVisit, useHousing, useHousingAction } from './api';
 import { IsoRoom, type Ghost } from './IsoRoom';
 import './housing.css';
+import { useToastMessage } from '../../shared/ui/toast';
 
 /*
  * Request #128 (D155): your house in the capital's residential district.
@@ -139,6 +139,7 @@ function MyHouse() {
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<'furniture' | 'shop' | 'style' | 'room'>('furniture');
   const d = housing.data;
+  useToastMessage(d, d?.message);
   const house = d?.house ?? null;
 
   const turn = useCallback(() => setRot((r) => (r + 1) % 4), []);
@@ -214,11 +215,6 @@ function MyHouse() {
           }
         />
         <FormError error={housing.error ?? action.error} />
-        {d.message && (
-          <p className="city-message">
-            <ItemText text={d.message} />
-          </p>
-        )}
 
         {!house && d.capital && (
           <section className="panel stack house-lot" data-testid="buy-lot">

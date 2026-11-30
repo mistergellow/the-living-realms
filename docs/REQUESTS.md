@@ -3456,3 +3456,28 @@ escolha de personagens que se misturava).
 
 Ficheiros: `Locals.tsx`, `people.css`.
 
+### #165 — 2026-11-30 — Aviso geral do que aconteceu; Back mais bonito
+
+**Pedido:** "não gosto do pop que aparece a dizer o que fiz (comprar ou
+vender) porque desformata a página. Vamos criar um geral para todas as coisas,
+incluindo ler livros e isso. Em baixo mas por cima das coisas, de modo a não
+desformatar. O Back também tem de estar mais bonito."
+
+**Resultado:**
+
+- **Avisos** (`Toaster` no `GameShell`, `toast()` / `useToastMessage`): o que
+  acabou de acontecer aparece em baixo, ao centro, por cima da página (nada
+  se mexe), com os ícones dos itens; desaparece sozinho em ~4 s (com uma
+  linha que encolhe) ou com um clique; no máximo três de cada vez. Substitui
+  as mensagens dentro das páginas: capital (loja, armazém, ferreiro…),
+  mercado, correio e quadro de encomendas, guild, casa, People e ler livros /
+  usar itens na ficha. Os **erros** continuam junto ao clique (pedido #119).
+- **Back:** uma pequena placa de madeira escura com ponta para trás, aro
+  dourado, medalhão dourado com a seta e letras gravadas; ao passar o rato
+  recua um pouco e brilha.
+
+Ficheiros: `shared/ui/toast.ts`, `Toaster.tsx`, `toaster.css`,
+`BackButton.tsx`, `back-button.css`, `GameShell.tsx`, `CityPage.tsx`,
+`Trade.tsx`, `GuildPage.tsx`, `HousePage.tsx`, `Locals.tsx`,
+`EquipmentTab.tsx`.
+

@@ -1,0 +1,98 @@
+/* Request #165: notices at the bottom, over everything, never pushing the page. */
+.toaster {
+  position: fixed;
+  left: 50%;
+  bottom: calc(6.8rem + env(safe-area-inset-bottom, 0px));
+  z-index: 2000;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  width: min(34rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.toast {
+  --tone: #e8bd5f;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 100%;
+  padding: 0.55rem 1rem 0.6rem 0.6rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: 0.4rem;
+  background: linear-gradient(180deg, rgb(32 25 18 / 0.97), rgb(12 9 6 / 0.98));
+  box-shadow:
+    0 10px 30px rgb(0 0 0 / 0.6),
+    0 0 1.2rem color-mix(in srgb, var(--tone) 18%, transparent);
+  color: #efe4c8;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  animation:
+    toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    toast-out 300ms ease-in 3.9s forwards;
+}
+.toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--tone);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: toast-timer 4.2s linear forwards;
+}
+.toast[data-tone='info'] {
+  --tone: #8fb7d8;
+}
+.toast[data-tone='warn'] {
+  --tone: #e0913a;
+}
+.toast-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  color: var(--tone);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.toast-text {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+  .toast::after {
+    animation: none;
+  }
+}

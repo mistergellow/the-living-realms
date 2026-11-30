@@ -1,5 +1,6 @@
 import type { CityDto, ItemDto } from '@realms/shared';
-import { ItemName, ItemText } from '../items/ItemText';
+import { ItemName } from '../items/ItemText';
+import { useToastMessage } from '../../shared/ui/toast';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -63,6 +64,8 @@ export function CityPage() {
   const navigate = useNavigate();
   const city = useCity(characterId);
   const action = useCityAction(characterId);
+  // Request #165: what just happened, as a notice at the bottom.
+  useToastMessage(city.data, city.data?.message);
   if (!characterId) return <Navigate to="/" replace />;
   const c = city.data;
   const run = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
@@ -118,11 +121,6 @@ export function CityPage() {
         {/* Request #130: the healer only when you are hurt. */}
         {c?.capital && c.healer.lost >= 1 && <Healer city={c} busy={action.isPending} run={run} />}
         <FormError error={city.error ?? action.error} />
-        {c?.message && (
-          <p className="city-message" data-testid="city-message" data-result={c.upgrade?.result}>
-            <ItemText text={c.message} />
-          </p>
-        )}
         {c && tab === 'shop' && <Shop city={c} busy={action.isPending} run={run} />}
         {c && tab === 'market' && <Market />}
         {c && tab === 'storage' && <Storage city={c} busy={action.isPending} run={run} />}
@@ -1196,6 +1194,7 @@ function Market() {
   const [price, setPrice] = useState(10);
   const tip = useHover<ItemDto>();
   const m = market.data;
+  useToastMessage(m, m?.message);
   if (!m) return <FormError error={market.error} />;
   const busy = action.isPending || !m.capital;
   const listings = m.listings.map((l, i) => ({ ...l, item: { ...l.item, slot: i } }));
@@ -1235,11 +1234,6 @@ function Market() {
         </span>
       </div>
       <FormError error={action.error} />
-      {m.message && (
-        <p className="city-message" data-testid="market-message">
-          <ItemText text={m.message} />
-        </p>
-      )}
       <div className="storage-cols">
         <section className="panel storage-pane">
           <div className="panel-title">

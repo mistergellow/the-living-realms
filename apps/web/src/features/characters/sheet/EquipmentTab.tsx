@@ -29,6 +29,7 @@ import { useInventoryActions } from '../../city/api';
 import { LEFT_SLOTS, RIGHT_SLOTS, SLOT_LABELS } from './slots';
 import { useItemSelection } from './selection';
 import { useWorldStore } from '../../world/world-store';
+import { useToastMessage } from '../../../shared/ui/toast';
 
 type Filter = ItemFilter;
 const FILTERS = ITEM_FILTERS;
@@ -165,12 +166,17 @@ export function EquipmentTab({
     );
   };
 
+  useToastMessage(
+    use.data?.notice,
+    use.data?.notice?.ok === false ? null : use.data?.notice?.message,
+  );
   return (
     <div className="equip-tab">
+      {/* Request #165: a refusal stays by the click; a success is a notice at the bottom. */}
       <NearMessage
-        value={use.data?.notice}
+        value={use.data?.notice?.ok === false ? use.data.notice : null}
         message={use.data?.notice?.message ?? ''}
-        tone={use.data?.notice?.ok === false ? 'error' : 'ok'}
+        tone="error"
         testId="read-notice"
       />
       <FormError

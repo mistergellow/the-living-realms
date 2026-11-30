@@ -1,5 +1,4 @@
 import type { CityDto, ItemDto, TradeDto } from '@realms/shared';
-import { ItemText } from '../items/ItemText';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
@@ -7,6 +6,7 @@ import { Tooltip, useHover } from '../characters/sheet/drag';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useMailQuote, useTrade, useTradeAction } from './api';
+import { useToastMessage } from '../../shared/ui/toast';
 
 /*
  * Request #124: the mail and the order board, in every capital.
@@ -37,6 +37,7 @@ export function MailTab({ city, characterId }: { city: CityDto; characterId: str
   const [note, setNote] = useState('');
   const quote = useMailQuote(characterId, to);
   const d = trade.data;
+  useToastMessage(d, d?.message);
   if (!d) return <FormError error={trade.error} />;
   const run = (path: string, body: Record<string, unknown>, done?: () => void) =>
     action.mutate({ path, body }, { onSuccess: done });
@@ -48,11 +49,6 @@ export function MailTab({ city, characterId }: { city: CityDto; characterId: str
   const fee = quote.data?.fee ?? null;
   return (
     <div className="trade" data-testid="mail">
-      {d.message && (
-        <p className="city-message trade-message" data-testid="trade-message">
-          <ItemText text={d.message} />
-        </p>
-      )}
       <section className="panel stack">
         <div className="panel-title">
           <span>Your letters ({d.inbox.length})</span>
@@ -184,6 +180,7 @@ export function BoardTab({ characterId }: { characterId: string }) {
   const [qty, setQty] = useState(1);
   const [reward, setReward] = useState<number | null>(null);
   const d: TradeDto | undefined = trade.data;
+  useToastMessage(d, d?.message);
   if (!d) return <FormError error={trade.error} />;
   const run = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
   const chosen = d.catalogue.find((c) => c.defId === defId);
@@ -191,11 +188,6 @@ export function BoardTab({ characterId }: { characterId: string }) {
   const offer = reward ?? guide;
   return (
     <div className="trade" data-testid="board">
-      {d.message && (
-        <p className="city-message trade-message" data-testid="trade-message">
-          <ItemText text={d.message} />
-        </p>
-      )}
       <section className="panel stack">
         <div className="panel-title">
           <span>Open orders ({d.board.length})</span>

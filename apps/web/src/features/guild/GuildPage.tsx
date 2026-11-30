@@ -1,5 +1,4 @@
 import type { GuildViewDto, ItemDto } from '@realms/shared';
-import { ItemText } from '../items/ItemText';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -13,6 +12,7 @@ import '../city/city.css';
 import { useGuild, useGuildAction } from './api';
 import { GuildEmblem } from './GuildEmblem';
 import './guild.css';
+import { useToastMessage } from '../../shared/ui/toast';
 
 type Run = (path: string, body?: Record<string, unknown>, method?: 'POST' | 'PATCH') => void;
 
@@ -21,6 +21,7 @@ export function GuildPage() {
   const characterId = useActiveCharacter((s) => s.characterId);
   const guild = useGuild(characterId);
   const action = useGuildAction(characterId);
+  useToastMessage(guild.data, guild.data?.message);
   if (!characterId) return <Navigate to="/" replace />;
   const v = guild.data;
   const run: Run = (path, body, method) => action.mutate({ path, body, method });
@@ -31,11 +32,6 @@ export function GuildPage() {
         data-testid="guild"
       >
         <FormError error={guild.error ?? action.error} />
-        {v?.message && (
-          <p className="city-message" data-testid="guild-message">
-            <ItemText text={v.message} />
-          </p>
-        )}
         {v && !v.guild && <NoGuild v={v} run={run} busy={action.isPending} />}
         {v?.guild && <MyGuild v={v} run={run} busy={action.isPending} />}
       </div>
