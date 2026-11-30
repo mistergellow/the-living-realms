@@ -3315,3 +3315,22 @@ com bom equipamento. Tier 3 muito difícil com bom equipamento (solo). Por aí."
 tier 2 com +5 a +10: 70–84 %; tier 3 com +7 a +10: 10–22 %). Ficou como meta
 para futuras afinações (`SIM=gear`); nenhum número mudou.
 
+### #157 — 2026-11-30 — Escolhas dos eventos mais bonitas; "Safe" só quando é
+
+**Pedido:** "o popup de escolher ações nas dungeons está muito feio. E alguns
+não podem ter a opção 'Safe'."
+
+**Resultado:** cada escolha é um cartão (grelha de duas colunas): nome, selo
+com a probabilidade (verde/amarelo/vermelho), descrição, quem tenta e com
+que valor ("🎲 Ana tries · Might 9 vs 14"), e por baixo os resultados com
+✓ (verde) e ✗ (vermelho). As escolhas **sem teste** só dizem **Safe** quando
+nada nelas magoa; se custam alguma coisa (ex.: "Wait for it to clear" tira
+Mana a todos, "Climb down and around" tira vida) dizem **Sure** a laranja e
+mostram o custo ("− Everyone loses 15% Mana"). As descrições que se diziam
+"safe" foram corrigidas. O evento tem um cabeçalho com símbolo e o texto em
+itálico.
+
+Ficheiros: `content/events.ts` (`eventEffectTone`, descrições),
+`rifts.service.ts` (`costs`), `shared/combat.ts` (`EventApproachView.costs`),
+`RunPage.tsx`, `rift-doors.css`; teste `game-core/test/event-tone.test.ts`.
+

@@ -350,6 +350,11 @@ export interface EventApproachView {
   /** Request #132: what happens if it works / if it fails, in words. */
   onSuccess?: string[];
   onFailure?: string[];
+  /**
+   * Request #157: what a choice costs for sure (choices with no test: e.g.
+   * "Wait for it to clear" drains Mana). A choice is only safe without costs.
+   */
+  costs?: string[];
   /** Request #132: who tries (the best in the party at that attribute) and their chance. */
   tester?: { characterId: string; name: string; value: number; chancePct: number } | null;
 }

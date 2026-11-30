@@ -1,4 +1,5 @@
 import { ATTRIBUTE_NAMES, getCondition } from '@realms/game-core';
+import { ItemText } from '../items/ItemText';
 import { EffectIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 import type { CombatAction, RunDto, TestRollView } from '@realms/shared';
 import { useEffect, useState } from 'react';
@@ -238,62 +239,90 @@ function ExplorationScreen({
           {/* Request #64: rooms (challenges, events, loot, campsites) open in front of everything. */}
           {run.phase === 'event' && run.event && (
             <Modal label={run.event.title}>
-              <div className="panel stack" data-testid="event">
-                <h2>{run.event.title}</h2>
-                <p>{run.event.text}</p>
+              <div className="panel stack event-card" data-testid="event">
+                <header className="event-head">
+                  <span className="event-glyph" aria-hidden>
+                    ❖
+                  </span>
+                  <div>
+                    <h2>{run.event.title}</h2>
+                    <p className="event-text">{run.event.text}</p>
+                  </div>
+                </header>
                 {!run.event.result ? (
                   <>
-                    {/* Request #132: what is at stake in each choice; the best hero tries. */}
+                    {/* Requests #132/#157: what is at stake in each choice; the best hero tries. */}
                     <div className="approaches">
                       {run.event.approaches.map((a) => {
                         const voters = run.votes.filter((v) => v.optionId === a.id);
                         const t = a.tester;
+                        const costs = a.costs ?? [];
+                        const tone =
+                          t && a.attribute
+                            ? t.chancePct >= 60
+                              ? 'good'
+                              : t.chancePct >= 35
+                                ? 'mid'
+                                : 'bad'
+                            : costs.length
+                              ? 'cost'
+                              : 'safe';
                         return (
                           <button
                             key={a.id}
-                            className="btn approach"
+                            className="approach"
                             data-mine={myVote?.optionId === a.id}
-                            data-safe={!a.attribute || undefined}
+                            data-tone={tone}
                             disabled={action.isPending}
                             onClick={() => send({ type: 'vote', optionId: a.id })}
                           >
-                            <span className="approach-head">
-                              <strong>{a.label}</strong>
+                            <span className="approach-top">
+                              <strong className="approach-label">{a.label}</strong>
                               {t && a.attribute ? (
                                 <span
-                                  className="approach-chance"
-                                  data-tone={
-                                    t.chancePct >= 60 ? 'good' : t.chancePct >= 35 ? 'mid' : 'bad'
-                                  }
+                                  className="approach-badge"
+                                  data-tone={tone}
                                   title={`${t.name} tries: ${ATTRIBUTE_NAMES[a.attribute]} ${t.value} (base) + d10 vs ${a.difficulty}`}
                                 >
                                   {t.chancePct}%
                                 </span>
                               ) : (
-                                <span className="approach-chance" data-tone="safe">
-                                  Safe
+                                <span className="approach-badge" data-tone={tone}>
+                                  {costs.length ? 'Sure' : 'Safe'}
                                 </span>
                               )}
                             </span>
-                            <span className="muted small">{a.description}</span>
-                            {t && a.attribute && (
-                              <span className="approach-who small">
-                                {t.name} tries · {ATTRIBUTE_NAMES[a.attribute]} {t.value}
-                              </span>
-                            )}
-                            {(a.onSuccess?.length ?? 0) > 0 && (
-                              <span className="approach-out" data-kind="win">
-                                {a.onFailure?.length ? '✓ ' : ''}
-                                {a.onSuccess!.join(' · ')}
-                              </span>
-                            )}
-                            {(a.onFailure?.length ?? 0) > 0 && (
-                              <span className="approach-out" data-kind="lose">
-                                ✗ {a.onFailure!.join(' · ')}
-                              </span>
+                            <span className="approach-desc">{a.description}</span>
+                            <span className="approach-roll">
+                              {t && a.attribute
+                                ? `🎲 ${t.name} tries · ${ATTRIBUTE_NAMES[a.attribute]} ${t.value} vs ${a.difficulty}`
+                                : costs.length
+                                  ? 'No roll — it always happens, with a cost'
+                                  : 'No roll — nothing can go wrong'}
+                            </span>
+                            {((a.onSuccess?.length ?? 0) > 0 ||
+                              (a.onFailure?.length ?? 0) > 0 ||
+                              costs.length > 0) && (
+                              <ul className="approach-results">
+                                {(a.onSuccess ?? []).map((x) => (
+                                  <li key={`w${x}`} data-kind="win">
+                                    <ItemText text={x} />
+                                  </li>
+                                ))}
+                                {(a.onFailure ?? []).map((x) => (
+                                  <li key={`l${x}`} data-kind="lose">
+                                    <ItemText text={x} />
+                                  </li>
+                                ))}
+                                {costs.map((x) => (
+                                  <li key={`c${x}`} data-kind="cost">
+                                    <ItemText text={x} />
+                                  </li>
+                                ))}
+                              </ul>
                             )}
                             {voters.length > 0 && active.length > 1 && (
-                              <span className="small">
+                              <span className="approach-votes small">
                                 Votes: {voters.map((v) => nameOf(v.characterId)).join(', ')}
                               </span>
                             )}

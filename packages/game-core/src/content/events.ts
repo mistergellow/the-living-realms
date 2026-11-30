@@ -195,7 +195,7 @@ export const EVENTS = {
       {
         id: 'climb',
         label: 'Climb down and around',
-        description: 'Slow and tiring, but safe.',
+        description: 'No fall to risk, but slow and tiring.',
         attribute: null,
         difficulty: null,
         success: {
@@ -243,7 +243,7 @@ export const EVENTS = {
       {
         id: 'wait',
         label: 'Wait for it to clear',
-        description: 'Safe, but the waiting is draining.',
+        description: 'No poison, but the waiting is draining.',
         attribute: null,
         difficulty: null,
         success: {
@@ -434,6 +434,25 @@ export function getEvent(id: string): EventDef | undefined {
  * PROVISIONAL (A179).
  */
 export const EVENT_RULES = { goldPerDifficulty: 3 } as const;
+
+/**
+ * Request #157: whether an effect helps or hurts — a choice with no test is
+ * only "safe" when nothing in it hurts.
+ */
+export function eventEffectTone(
+  e: EventEffect,
+  conditionKind: (id: string) => 'debuff' | 'boon' | undefined,
+): 'good' | 'bad' {
+  switch (e.kind) {
+    case 'hp':
+    case 'mana':
+      return e.percent < 0 ? 'bad' : 'good';
+    case 'condition':
+      return conditionKind(e.condition) === 'debuff' ? 'bad' : 'good';
+    default:
+      return 'good';
+  }
+}
 
 /** Request #132: what an outcome does, in words, for the choice cards. */
 export function describeEventEffects(

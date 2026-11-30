@@ -869,3 +869,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - `ItemText` (nomes de itens num texto → ícone + nome) e `ItemName` em `apps/web/src/features/items/ItemText.tsx` (+ `item-text.css`); ligados em `NearMessage`/`FormError` (todos os erros) e nas mensagens `city-message`. **Texto novo que nomeie itens** = usar `ItemText` ou `ItemName`. Um item novo é reconhecido pelo nome automaticamente (`ITEMS`)
 - Ferreiro (pedidos #152/#153): `Blacksmith` em `CityPage.tsx` — lista `smith-item-<defId>` (Weapons/Armour, pronto/em falta), `smith-detail` com a bigorna (agora → depois, anel da probabilidade), `SmithCompare` (`upgrade-compare`), casas `.smith-slot` de `SmithNeed` (ouro, `upgrade-material-<id>`, essência, scroll; `data-short` = em falta), botão `Upgrade <nome>` que diz o que falta; CSS `.smith-*` em `city.css`
 
+## Escolhas dos eventos das Rifts (pedidos #132, #157)
+
+- `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-doors.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
+

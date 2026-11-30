@@ -72,6 +72,7 @@ import {
   TROPHY_RULES,
   bestTester,
   describeEventEffects,
+  eventEffectTone,
   EVENT_RULES,
   getCondition,
   testChance,
@@ -1125,6 +1126,7 @@ export class RiftsService {
               approaches: event.approaches.map((a) => {
                 // Request #132: what is at stake, and who would try.
                 const cond = (id: string) => getCondition(id)?.name ?? id;
+                const kind = (id: string) => getCondition(id)?.kind;
                 const testerId = a.attribute ? bestTester(state, a.attribute) : undefined;
                 const tm = testerId
                   ? state.party.find((m) => m.characterId === testerId)
@@ -1144,10 +1146,22 @@ export class RiftsService {
                   description: a.description,
                   attribute: a.attribute,
                   difficulty: a.difficulty,
+                  // Request #157: a choice with no test shows what it costs apart.
                   onSuccess: [
-                    ...describeEventEffects(a.success.effects, cond),
+                    ...describeEventEffects(
+                      a.attribute
+                        ? a.success.effects
+                        : a.success.effects.filter((e) => eventEffectTone(e, kind) === 'good'),
+                      cond,
+                    ),
                     ...(gold ? [`Everyone finds ${gold} gold`] : []),
                   ],
+                  costs: a.attribute
+                    ? []
+                    : describeEventEffects(
+                        a.success.effects.filter((e) => eventEffectTone(e, kind) === 'bad'),
+                        cond,
+                      ),
                   onFailure: a.failure
                     ? [...describeEventEffects(a.failure.effects, cond), 'Threat +1']
                     : [],
