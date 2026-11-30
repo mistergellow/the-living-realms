@@ -177,6 +177,15 @@ export interface LocalsDto {
   };
   /** Request #124: the trade caravans — where each is, and its trade when it is here. */
   caravans: CaravanDto[];
+  /** Request #166: the capital's shopkeeper (the general store); null outside capitals. */
+  shop: {
+    id: string;
+    name: string;
+    friendship: FriendshipDto;
+    offers: Array<{ defId: string; item: ItemDto; price: number; basePrice: number }>;
+    /** What of your bag they buy (used gear), and for how much. */
+    buys: Array<{ itemId: string; item: ItemDto; price: number }>;
+  } | null;
   message?: string;
 }
 

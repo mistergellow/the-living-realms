@@ -1,4 +1,5 @@
 import { createBrowserRouter, Link, Navigate } from 'react-router';
+import { MarketPage } from '../features/city/CityPage';
 import { PeoplePage } from '../features/city/Locals';
 import { GuestOnly, RequireAuth } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -67,6 +68,8 @@ export const router = createBrowserRouter([
           { path: '/guild', element: <GuildPage /> },
           // Request #162: the people of your hex, on their own screen.
           { path: '/people', element: <PeoplePage /> },
+          // Request #166: the market on its own page.
+          { path: '/market', element: <MarketPage /> },
           { path: '/professions', element: <ProfessionsPage /> },
           { path: '/professions/inspect/:name', element: <InspectPage /> },
           { path: '/world-boss', element: <WorldBossPage /> },

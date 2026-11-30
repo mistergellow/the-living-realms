@@ -177,6 +177,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D165 | Pedido #158: **para fabricar é preciso uma estação**: na capital usa-se a da cidade **a pagar por tentativa**; com a estação **em casa** (nessa capital) é **grátis**; no campo não se fabrica (a recolha continua no campo). As estações para casa **fabricam-se ou compram-se**. As melhorias do ferreiro ficam como estão (já se pagam) | 2026-11-30 | `STATION_RULES`, `PROFESSION_STATIONS` |
 | D166 | Pedido #161: **todas as capitais têm todas as estações** (forja, bancada…), por isso fabricar numa capital funciona sempre (a pagar). Pedido #162: o People abre **num ecrã próprio**; escolhe-se a pessoa e abrem-se **todas as interações** com ela (comprar, vender, explorar; rumores e quests entram depois como novos separadores) | 2026-11-30 | `PeoplePage` (`Locals.tsx`) |
 | D167 | Pedido #163: **amizade com os NPCs** — quanto mais negócio, mais gostam de nós, **vendem mais e mais barato**; mostrado na interação. A página People é a **página-tipo** (retrato grande em PNG sem moldura, estilo Darkest Dungeon; tooltips nos itens; separadores do tema; Back geral; animações) | 2026-11-30 | `npc-friendship.ts`, `Locals.tsx`, `BackButton.tsx` |
+| D168 | Pedido #166: **a loja geral é uma pessoa** — o lojista de cada capital, no People, com as mesmas ferramentas dos outros NPCs (retrato, separadores Buy/Sell, tooltips, amizade); o People ganha **pesquisa e filtro compacto**; o **mercado tem página própria** (`/market`) | 2026-11-30 | `SHOPKEEPERS`, `Locals.tsx`, `MarketPage` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -374,6 +375,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A190 | Equipamento esperado por tier e força dos tiers (pedido #155) | Esperado: tier 1–2 +0; tier 3 +3 com 1 efeito; tier 4 +5 com 2; tier 5 +7 com 2 (conjunto médio). Inimigos (× sobre `baseHp`/`basePower`): vida 1 · 1,15 · 1,8 · 3,5 · 3,9; força 1 · 1,08 · 1,4 · 2,3 · 2,45 (tiers 1–2 iguais a antes). Com o esperado: solo T1 55 %, T2 21 %, T3 4 %; duo T3 80 %, T4 5 %; trio T3 100 %, T4 93 %, T5 73 % | `RIFT_TIER_RULES.hpByTier/powerByTier` (`content/rifts.ts`), `EXPECTED_GEAR` (`scripts/simulate-balance.ts`) |
 | A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
 | A192 | Amizade com NPCs (pedido #163) | +1 ponto por item comprado ou vendido; +3 por compra ao mercador ambulante. Níveis: Stranger 0, Acquaintance 10 (−5 %, +2 de stock), Friend 30 (−10 %, +4), Close friend 70 (−15 %, +6), Trusted 150 (−20 %, +10). Vale para os recolectores, as caravanas (por caravana; também querem comprar mais) e o mercador | `FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES` (`npc-friendship.ts`) |
+| A193 | Lojistas (pedido #166) | West Capital: Hilde Varn; East Capital: Osric Pell; North Capital: Brannoc the Stout (nomes provisórios); mesmo stock e preços da loja; com amizade (−5 … −20 %); +1 de amizade por item comprado ou vendido | `SHOPKEEPERS` (`economy.ts`) |
 
 ---
 
@@ -3480,4 +3482,33 @@ Ficheiros: `shared/ui/toast.ts`, `Toaster.tsx`, `toaster.css`,
 `BackButton.tsx`, `back-button.css`, `GameShell.tsx`, `CityPage.tsx`,
 `Trade.tsx`, `GuildPage.tsx`, `HousePage.tsx`, `Locals.tsx`,
 `EquipmentTab.tsx`.
+
+### #166 — 2026-11-30 — A loja geral é o lojista do People; mercado à parte
+
+**Pedido:** rework total da loja; não faz sentido estar em separadores com
+as outras coisas: ou uma página de loja amigável com pesquisa decente, ou o
+que se vende na loja passa para um NPC no People, com as mesmas ferramentas —
+e então o People precisa de pesquisa e filtro (melhor aspeto, mais
+condensado). O mercado vai ter uma página só para ele. (D168)
+
+**Resultado (A193):**
+
+- **Lojista** em cada capital, o primeiro da lista do People: retrato, fala,
+  amizade, **Buy** (o stock da loja, com desconto de amigo) e **Sell**
+  (equipamento usado da mochila). Rotas `locals/shop/buy` e
+  `locals/shop/sell`; ganha-se amizade como com os outros NPCs.
+- **Pesquisa e filtro** no People: campo de pesquisa com lupa e um filtro
+  compacto em cápsula (All · Gear · Named · Materials · Consumables · Tools),
+  para qualquer pessoa e separador.
+- O painel da pessoa cabe no ecrã: só a lista de ofertas desliza; cartões
+  mais baixos (botão na mesma linha do item).
+- **Mercado** em `/market` (com Back); a capital ficou sem os separadores
+  "Shops"; a estação da capital "Shops" passou a **Market**.
+
+Ficheiros: `economy.ts` (`SHOPKEEPERS`, `shopkeeperOf`), `locations.ts`,
+`city.service.ts` (`shopView`, `shopkeeperBuy`, `shopkeeperSell`),
+`city.routes.ts`, `shared/city.ts` (`LocalsDto.shop`), `Locals.tsx`,
+`people.css`, `CityPage.tsx` (sem `Shop`; `MarketPage`), `router.tsx`,
+`HomePage.tsx`, `GameShell.tsx`; testes `locations.test.ts`, e2e
+`foundation.spec.ts`.
 

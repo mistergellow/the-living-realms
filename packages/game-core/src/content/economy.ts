@@ -82,6 +82,18 @@ export function compareItemsForSort(a: SortableItem, b: SortableItem): number {
 }
 
 /** What the general store in every capital sells (gold each). */
+/**
+ * Request #166 (A193): the general store is a person — a shopkeeper in each
+ * capital, met in People, with the same friendship as the other NPCs.
+ * Placeholder names until the story is written.
+ */
+export const SHOPKEEPERS: Readonly<Record<string, string>> = {
+  'West Capital': 'Hilde Varn',
+  'East Capital': 'Osric Pell',
+  'North Capital': 'Brannoc the Stout',
+};
+export const shopkeeperOf = (capital: string): string => SHOPKEEPERS[capital] ?? 'The shopkeeper';
+
 export const SHOP_STOCK: ReadonlyArray<{ item: ItemDefId; price: number }> = [
   { item: 'healing_draught', price: 15 },
   { item: 'mana_tonic', price: 15 },

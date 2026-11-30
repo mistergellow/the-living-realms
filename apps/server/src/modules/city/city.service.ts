@@ -66,6 +66,7 @@ import {
   armorValue,
   friendshipOf,
   friendPrice,
+  shopkeeperOf,
   FRIENDSHIP_RULES,
   gradedPrice,
   gradeOf,
@@ -922,8 +923,88 @@ export class CityService {
         })),
       },
       caravans: await this.caravansView(db, c, now),
+      shop: await this.shopView(db, c, friend),
       ...(message ? { message } : {}),
     };
+  }
+
+  /**
+   * Request #166: the general store as a person in People — the shopkeeper of
+   * the capital you stand in (null elsewhere). Friends sell cheaper.
+   */
+  private async shopView(
+    db: DbOrTx,
+    c: Character,
+    friend: (npcId: string) => ReturnType<typeof friendshipOf>,
+  ): Promise<LocalsDto['shop']> {
+    const capital = this.capitalOf(c);
+    if (!capital) return null;
+    const base = baseAttributesOf(c);
+    const f = friend(`shop:${capital}`);
+    const bag = await db.select().from(items).where(placeWhere(c.id, 'bag'));
+    return {
+      id: `shop:${capital}`,
+      name: shopkeeperOf(capital),
+      friendship: f,
+      offers: SHOP_STOCK.map((s) => ({
+        defId: s.item,
+        item: this.catalogueItem(s.item, base),
+        price: friendPrice(s.price, f),
+        basePrice: s.price,
+      })),
+      buys: bag.flatMap((i) => {
+        const price = npcSellPrice(
+          i.itemDefId,
+          normalizeAffixes(i.specials).length,
+          i.upgradeLevel,
+          i.quality,
+        );
+        return price === null ? [] : [{ itemId: i.id, item: toItemDto(i, base), price }];
+      }),
+    };
+  }
+
+  /** Request #166: buy from the shopkeeper (People). */
+  shopkeeperBuy(accountId: string, characterId: string, defId: string, qty: number) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const capital = this.storageCity(c);
+      const entry = SHOP_STOCK.find((s) => s.item === defId);
+      if (!entry) throw errors.validation('The store does not sell that.');
+      const n = isStackable(getItemDef(defId)) ? qty : 1;
+      const f = (await this.friendships(tx, c))(`shop:${capital}`);
+      const total = friendPrice(entry.price, f) * n;
+      await this.spendGold(tx, c, total);
+      await giveItem(tx, c.id, defId, { qty: n, source: 'shop', strict: true });
+      await this.befriend(tx, c, `shop:${capital}`, FRIENDSHIP_RULES.perItem * n);
+      const name = getItemDef(defId)?.name ?? defId;
+      return `${shopkeeperOf(capital)} sells you ${n} × ${name} for ${total} gold.`;
+    });
+  }
+
+  /** Request #166: sell used gear to the shopkeeper (People). */
+  shopkeeperSell(accountId: string, characterId: string, itemId: string) {
+    return this.localsAct(accountId, characterId, async (tx, c) => {
+      const capital = this.storageCity(c);
+      const item = await this.owned(tx, c, itemId);
+      if (item.equippedSlot || item.inStorage)
+        throw errors.validation('Only items in your bag can be sold.');
+      const price = npcSellPrice(
+        item.itemDefId,
+        normalizeAffixes(item.specials).length,
+        item.upgradeLevel,
+        item.quality,
+      );
+      if (price === null)
+        throw errors.validation('The store does not buy that. Trade it with other players.');
+      await tx.delete(items).where(eq(items.id, item.id));
+      await tx
+        .update(characters)
+        .set({ gold: sql`${characters.gold} + ${price}` })
+        .where(eq(characters.id, c.id));
+      await this.befriend(tx, c, `shop:${capital}`, FRIENDSHIP_RULES.perItem);
+      const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
+      return `${shopkeeperOf(capital)} buys your ${name} for ${price} gold.`;
+    });
   }
 
   /** Request #124: npc_supply rows of a caravan trip (bought / sold per item). */

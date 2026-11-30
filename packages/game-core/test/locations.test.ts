@@ -8,7 +8,7 @@ describe('locations (request #43)', () => {
     expect(town.kind).toBe('town');
     expect(town.name).toBe(REGIONS.west.capital!.name);
     expect(town.actions.map((a) => a.id)).toEqual(
-      expect.arrayContaining(['npcs', 'shop', 'map']),
+      expect.arrayContaining(['npcs', 'market', 'map']), // request #166: the shop is a person
     );
   });
 

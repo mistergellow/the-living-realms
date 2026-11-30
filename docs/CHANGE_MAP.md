@@ -895,3 +895,9 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Avisos de sucesso: `shared/ui/toast.ts` (`toast`, `useToastMessage(source, message)`), `Toaster.tsx` (montado em `GameShell.tsx`), `toaster.css`; testid `toast`. **Mensagem nova de sucesso** = `useToastMessage` com a resposta do servidor (nada de `<p className="city-message">`). Erros: `FormError`/`NearMessage` (pedido #119)
 - Back: `shared/ui/BackButton.tsx` + `back-button.css` (placa com ponta); testid `back-button`
 
+## Lojista e mercado (pedido #166, D168, A193)
+
+- Lojista: `SHOPKEEPERS`/`shopkeeperOf` + `SHOP_STOCK`/`npcSellPrice` (`economy.ts`); servidor `shopView`, `shopkeeperBuy`, `shopkeeperSell` (`city.service.ts`; amizade `shop:<capital>`), rotas `locals/shop/buy|sell`; contrato `LocalsDto.shop`; web pessoa "shop" em `Locals.tsx`. As rotas antigas `city/shop/*` continuam no servidor (sem UI)
+- Pesquisa/filtro do People: `people-tools` em `Locals.tsx` (usa `ITEM_FILTERS`/`itemMatches`), CSS em `people.css`
+- Mercado: `MarketPage` (em `CityPage.tsx`), rota `/market`, estação "Market" da capital (`CAPITAL_PLACES.shops` em `locations.ts`, `ACTION_TO` em `HomePage.tsx`)
+

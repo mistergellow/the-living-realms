@@ -110,6 +110,18 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     return city.caravanTrade(account(request), id, caravanId, 'sell', index, qty, grade);
   });
 
+  // Request #166: the shopkeeper of a capital, in People.
+  app.post('/:id/locals/shop/buy', async (request) => {
+    const { id } = parse(params, request.params);
+    const { defId, qty } = parse(buySchema, request.body);
+    return city.shopkeeperBuy(account(request), id, defId, qty);
+  });
+  app.post('/:id/locals/shop/sell', async (request) => {
+    const { id } = parse(params, request.params);
+    const { itemId } = parse(itemActionSchema, request.body);
+    return city.shopkeeperSell(account(request), id, itemId);
+  });
+
   app.post('/:id/locals/merchant/buy', async (request) => {
     const { id } = parse(params, request.params);
     const { index } = parse(merchantBuySchema, request.body);

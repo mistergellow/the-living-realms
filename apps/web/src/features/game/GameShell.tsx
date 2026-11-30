@@ -148,7 +148,7 @@ function BottomNav({ characterId }: { characterId: string }) {
       label: 'Here',
       icon: 'home',
       home: true,
-      also: ['/city', '/rifts', '/world-boss', '/people'],
+      also: ['/city', '/rifts', '/world-boss', '/people', '/market'],
     },
     { to: '/professions', label: 'Crafts', icon: 'gear' },
     { to: '/guild', label: 'Guild', icon: 'banner', badge: invites, testId: 'guild-link' },

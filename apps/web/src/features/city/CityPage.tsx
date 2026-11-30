@@ -28,11 +28,9 @@ import { BoardTab, MailTab } from './Trade';
 /** Request #131: storage slots per page (10 × 5). */
 const STORAGE_PAGE = 50;
 
-type Tab =
-  'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans' | 'contracts' | 'mail' | 'board';
+// Request #166: the general store is a person in People; the market has its own page.
+type Tab = 'storage' | 'blacksmith' | 'artisans' | 'contracts' | 'mail' | 'board';
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'shop', label: 'General store' },
-  { id: 'market', label: 'Market' },
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'artisans', label: 'Artisans' },
@@ -47,7 +45,6 @@ const TABS: Array<{ id: Tab; label: string }> = [
  * each place has its own counters (sub-tabs) when it has more than one.
  */
 const GROUPS: Array<{ id: string; label: string; tabs: Tab[] }> = [
-  { id: 'shops', label: 'Shops', tabs: ['shop', 'market'] },
   { id: 'workshops', label: 'Workshops', tabs: ['blacksmith', 'artisans'] },
   { id: 'missions', label: 'Adventurer missions', tabs: ['contracts'] },
   { id: 'square', label: 'Town square', tabs: ['board', 'mail'] },
@@ -59,7 +56,7 @@ const groupOf = (tab: Tab) => GROUPS.find((g) => g.tabs.includes(tab)) ?? GROUPS
 export function CityPage() {
   const characterId = useActiveCharacter((s) => s.characterId);
   const params = useParams();
-  const tab = (TABS.some((t) => t.id === params.tab) ? params.tab : 'shop') as Tab;
+  const tab = (TABS.some((t) => t.id === params.tab) ? params.tab : 'storage') as Tab;
   const group = groupOf(tab);
   const navigate = useNavigate();
   const city = useCity(characterId);
@@ -121,8 +118,6 @@ export function CityPage() {
         {/* Request #130: the healer only when you are hurt. */}
         {c?.capital && c.healer.lost >= 1 && <Healer city={c} busy={action.isPending} run={run} />}
         <FormError error={city.error ?? action.error} />
-        {c && tab === 'shop' && <Shop city={c} busy={action.isPending} run={run} />}
-        {c && tab === 'market' && <Market />}
         {c && tab === 'storage' && <Storage city={c} busy={action.isPending} run={run} />}
         {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
         {c && tab === 'artisans' && <Artisans city={c} busy={action.isPending} run={run} />}
@@ -428,190 +423,6 @@ type Props = {
   busy: boolean;
   run: (path: string, body: Record<string, unknown>) => void;
 };
-
-/**
- * General store (request #50; grid with search and filters, request #59):
- * the offers and your bag are grids of item tiles. Click a tile to pick it,
- * then buy or sell; double-click buys or sells one at once.
- */
-function Shop({ city, busy, run }: Props) {
-  const [filter, setFilter] = useState<ItemFilter>('all');
-  const [search, setSearch] = useState('');
-  const [pick, setPick] = useState<{ kind: 'buy' | 'sell'; id: string } | null>(null);
-  const [qty, setQty] = useState(1);
-  const tip = useHover<ItemDto>();
-  const offers = city.shop.map((s, i) => ({ ...s, item: { ...s.item, slot: i } }));
-  const dim = (i: ItemDto) => !itemMatches(i, filter, search);
-  const offer = pick?.kind === 'buy' ? offers.find((o) => o.item.id === pick.id) : undefined;
-  const owned =
-    pick?.kind === 'sell' ? city.sheet.inventory.find((i) => i.id === pick.id) : undefined;
-  const sellPrice = owned ? city.sellPrices[owned.id] : undefined;
-  const n = Math.max(1, Math.floor(qty) || 1);
-  const buy = (defId: string, count: number) => run('shop/buy', { defId, qty: count });
-  const sell = (itemId: string) => run('shop/sell', { itemId });
-  const choose = (kind: 'buy' | 'sell', item: ItemDto) => {
-    setPick({ kind, id: item.id });
-    setQty(1);
-  };
-  const hovered = tip.hover?.value;
-  const noop = () => ({});
-  return (
-    <div className="storage-tab">
-      <div className="grid-tools">
-        <input
-          className="bag-search"
-          type="search"
-          placeholder="Search the store and your bag…"
-          aria-label="Search the store"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div className="bag-filters" role="tablist" aria-label="Store filter">
-          {ITEM_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              role="tab"
-              aria-selected={filter === f.id}
-              className="chip-btn"
-              onClick={() => setFilter(f.id)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <span className="muted small">Click to pick · double-click to buy or sell one</span>
-      </div>
-      <div className="storage-cols">
-        <section className="panel storage-pane" data-testid="shop">
-          <div className="panel-title">
-            <span>For sale</span>
-          </div>
-          <div className="pane-fit">
-            <ItemGrid
-              place="storage"
-              items={offers.map((o) => o.item)}
-              size={offers.length}
-              cols={10}
-              over={null}
-              dimmed={dim}
-              bind={noop}
-              tip={(item) => tip.props(item)}
-              selected={offer?.item.id ?? null}
-              onClick={(item) => choose('buy', item)}
-              onDoubleClick={(item) => {
-                const o = offers.find((x) => x.item.id === item.id);
-                if (o && city.capital && city.sheet.gold >= o.price) buy(o.defId, 1);
-              }}
-              badge={(item) => (
-                <span className="price-tag">
-                  {offers.find((o) => o.item.id === item.id)?.price}
-                </span>
-              )}
-              testId="shop-grid"
-            />
-          </div>
-          <div className="pick-bar">
-            {offer ? (
-              <>
-                <strong className="rarity-text" data-rarity={offer.item.rarity}>
-                  {offer.name}
-                </strong>
-                <span className="gold-tag">{offer.price * n} gold</span>
-                {offer.item.quantity >= 1 &&
-                  (offer.item.kind === 'material' || offer.item.kind === 'consumable') && (
-                    <input
-                      type="number"
-                      min={1}
-                      max={99}
-                      value={qty}
-                      onChange={(e) => setQty(Number(e.target.value))}
-                      aria-label="Quantity"
-                      style={{ width: '4.5rem' }}
-                    />
-                  )}
-                <span className="spacer" />
-                <button
-                  className="btn btn-sm btn-primary"
-                  disabled={busy || !city.capital || city.sheet.gold < offer.price * n}
-                  onClick={() => buy(offer.defId, n)}
-                  aria-label={`Buy ${offer.name}`}
-                >
-                  Buy
-                </button>
-              </>
-            ) : (
-              <span className="muted small">Pick something to buy.</span>
-            )}
-          </div>
-        </section>
-        <section className="panel storage-pane bag-pane">
-          <div className="panel-title">
-            <span>Sell from your bag</span>
-          </div>
-          <div className="pane-fit">
-            <ItemGrid
-              place="bag"
-              items={city.sheet.inventory}
-              size={city.bag.slots}
-              cols={5}
-              over={null}
-              dimmed={(i) => dim(i) || city.sellPrices[i.id] === undefined}
-              bind={noop}
-              tip={(item) => tip.props(item)}
-              selected={owned?.id ?? null}
-              onClick={(item) => choose('sell', item)}
-              onDoubleClick={(item) => {
-                if (city.capital && city.sellPrices[item.id] !== undefined) sell(item.id);
-              }}
-              badge={(item) =>
-                city.sellPrices[item.id] !== undefined ? (
-                  <span className="price-tag">{city.sellPrices[item.id]}</span>
-                ) : null
-              }
-              testId="sell-grid"
-            />
-          </div>
-          <div className="pick-bar">
-            {owned ? (
-              sellPrice !== undefined ? (
-                <>
-                  <strong className="rarity-text" data-rarity={owned.rarity}>
-                    {owned.name}
-                  </strong>
-                  <span className="gold-tag">{sellPrice} gold</span>
-                  <span className="spacer" />
-                  <button
-                    className="btn btn-sm"
-                    disabled={busy || !city.capital}
-                    onClick={() => {
-                      sell(owned.id);
-                      setPick(null);
-                    }}
-                    aria-label={`Sell ${owned.name}`}
-                  >
-                    Sell
-                  </button>
-                </>
-              ) : (
-                <span className="muted small">
-                  The store does not buy {owned.name}. Materials and potions are worth more to other
-                  players.
-                </span>
-              )
-            ) : (
-              <span className="muted small">The store buys used gear only.</span>
-            )}
-          </div>
-        </section>
-      </div>
-      {hovered && tip.hover && (
-        <Tooltip anchor={tip.hover.rect}>
-          <ItemTooltipBody item={hovered} />
-        </Tooltip>
-      )}
-    </div>
-  );
-}
 
 /**
  * Storage (requests #50, #52, #59): two grids of fixed positions — the bag
@@ -1183,7 +994,7 @@ function SmithCompare({ item, quote }: { item: ItemDto; quote: CityDto['upgrades
  * stays on sale here until someone buys it (you get the gold) or you take it
  * back. At most 20 items for sale at once.
  */
-function Market() {
+export function Market() {
   const characterId = useActiveCharacter((s) => s.characterId);
   const market = useMarket(characterId);
   const action = useMarketAction(characterId);
@@ -1387,6 +1198,22 @@ function Market() {
           <ItemTooltipBody item={hovered} />
         </Tooltip>
       )}
+    </div>
+  );
+}
+
+/** Request #166: the player market on its own page. */
+export function MarketPage() {
+  return (
+    <div className="screen-body">
+      <div className="contain stack city-page" data-testid="market-page">
+        <PageHeader
+          back="/home"
+          title="Market"
+          lead="Buy what other players sell in this city; put your own items up for sale."
+        />
+        <Market />
+      </div>
     </div>
   );
 }

@@ -138,10 +138,11 @@ const ACTION: Record<Exclude<LocationActionId, 'rifts'>, LocationAction> = {
 
 /** Request #130: the capital's places (ids of the first service each opens). */
 const CAPITAL_PLACES = {
+  // Request #166: the general store is the shopkeeper in People; the market stands alone.
   shops: {
-    id: 'shop',
-    label: 'Shops',
-    description: 'The general store and the player market.',
+    id: 'market',
+    label: 'Market',
+    description: 'Buy what other players sell here; put your own items up for sale.',
     available: true,
   },
   workshops: {

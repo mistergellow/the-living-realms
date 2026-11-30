@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
 import { Tooltip, useHover } from '../characters/sheet/drag';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../characters/sheet/item-filters';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useWorldStore } from '../world/world-store';
 import { useLocals, useLocalsAction } from './api';
@@ -75,6 +76,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const [pick, setPick] = useState<string | null>(null);
   const [tab, setTab] = useState<string | null>(null);
   const tip = useHover<ItemDto>();
+  // Request #166: search and filter what people offer.
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<ItemFilter>('all');
   const d = locals.data;
   useToastMessage(d, d?.message);
   if (!d) return <p className="muted">…</p>;
@@ -90,21 +94,98 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
     note?: string;
     i: number;
     children: ReactNode;
-  }) => (
-    <Offer
-      key={o.key}
-      item={o.item}
-      price={o.price}
-      basePrice={o.basePrice}
-      note={o.note}
-      index={o.i}
-      tip={tip.props(o.item)}
-    >
-      {o.children}
-    </Offer>
-  );
+  }) =>
+    !itemMatches(o.item, filter, search) ? null : (
+      <Offer
+        key={o.key}
+        item={o.item}
+        price={o.price}
+        basePrice={o.basePrice}
+        note={o.note}
+        index={o.i}
+        tip={tip.props(o.item)}
+      >
+        {o.children}
+      </Offer>
+    );
 
   const people: Person[] = [];
+  // Request #166: the general store is the capital's shopkeeper.
+  if (d.shop) {
+    const shop = d.shop;
+    people.push({
+      key: shop.id,
+      name: shop.name,
+      role: 'Shopkeeper · general store',
+      portrait: placeholderPortrait,
+      icon: 'coin',
+      greeting: 'Potions, tools, a sword for the road. And I buy used gear — no questions asked.',
+      friendship: shop.friendship,
+      tabs: [
+        {
+          id: 'buy',
+          label: 'Buy',
+          body: (
+            <div className="people-offers" data-testid="shop">
+              {shop.offers.map((o, i) =>
+                offer({
+                  key: o.defId,
+                  i,
+                  item: o.item,
+                  price: o.price,
+                  basePrice: o.basePrice,
+                  children: (
+                    <button
+                      className="btn btn-sm btn-primary"
+                      disabled={busy || d.gold < o.price}
+                      onClick={() => deal('shop/buy', { defId: o.defId, qty: 1 })}
+                      aria-label={`Buy ${o.item.name}`}
+                    >
+                      Buy
+                    </button>
+                  ),
+                }),
+              )}
+            </div>
+          ),
+        },
+        {
+          id: 'sell',
+          label: 'Sell',
+          body: (
+            <>
+              <p className="people-hint">
+                Used gear from your bag. Materials and potions are worth more to other players.
+              </p>
+              {shop.buys.length === 0 && (
+                <p className="people-hint">You carry nothing the store buys.</p>
+              )}
+              <div className="people-offers" data-testid="shop-sell">
+                {shop.buys.map((o, i) =>
+                  offer({
+                    key: o.itemId,
+                    i,
+                    item: o.item,
+                    price: o.price,
+                    children: (
+                      <button
+                        className="btn btn-sm"
+                        disabled={busy}
+                        onClick={() => deal('shop/sell', { itemId: o.itemId })}
+                        aria-label={`Sell ${o.item.name}`}
+                      >
+                        Sell
+                      </button>
+                    ),
+                  }),
+                )}
+              </div>
+            </>
+          ),
+        },
+      ],
+    });
+  }
   if (d.poi) {
     const poi = d.poi;
     people.push({
@@ -395,6 +476,31 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
                     </button>
                   ))}
                 </nav>
+                {open && open.id !== 'explore' && (
+                  <div className="people-tools">
+                    <input
+                      className="people-search"
+                      type="search"
+                      placeholder="Search…"
+                      aria-label="Search what they offer"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <div className="people-filters" role="radiogroup" aria-label="Filter">
+                      {ITEM_FILTERS.map((f) => (
+                        <button
+                          key={f.id}
+                          role="radio"
+                          aria-checked={filter === f.id}
+                          className="people-filter"
+                          onClick={() => setFilter(f.id)}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="people-body" key={open?.id}>
                   {open?.body}
                 </div>

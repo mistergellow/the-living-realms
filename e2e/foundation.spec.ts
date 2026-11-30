@@ -542,13 +542,13 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.getByRole('button', { name: 'Sort the bag' }).click();
   await expect(bag.getByTestId('bag-cell-12')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/12-storage.png' });
-  // Request #59: the store is a grid too (request #130: under Shops).
-  await page.getByRole('tab', { name: 'Shops', exact: true }).click();
-  await page.getByRole('tab', { name: 'General store' }).click();
-  await expect(page.getByTestId('shop-grid')).toBeVisible();
+  // Request #166: the general store is the capital's shopkeeper, in People.
+  await page.goto('/people');
+  await expect(page.getByTestId('shop')).toBeVisible();
+  await page.getByLabel('Search what they offer').fill('potion');
   await page.screenshot({ path: 'test-results/screens/12b-shop.png' });
-  // Request #63: the player market — put the rod up for sale, then take it back.
-  await page.getByRole('tab', { name: 'Market' }).click();
+  // Request #63: the player market — on its own page (request #166).
+  await page.goto('/market');
   await page.getByTestId('market-bag').getByTestId('bag-item-fishing_rod').click();
   await page.getByLabel('Price in gold').fill('15');
   await page.getByRole('button', { name: 'Put up for sale' }).click();
@@ -558,6 +558,7 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.getByRole('button', { name: 'Take back Fishing Rod' }).click();
   await expect(page.getByTestId('my-listings')).toHaveCount(0);
   // Request #54: the blacksmith shows what an upgrade changes (request #130: under Workshops).
+  await page.goto('/city/storage');
   await page.getByRole('tab', { name: 'Workshops' }).click();
   await page.getByRole('tab', { name: 'Blacksmith' }).click();
   // Request #152: pick an item on the left; the right shows costs as item cards and the comparison.
@@ -638,7 +639,7 @@ test('screens fit every screen size', async ({ page }) => {
     ['worldboss', () => expect(page.getByTestId('world-boss')).toBeVisible()],
     ['professions', () => expect(page.getByTestId('profession-detail')).toBeVisible()],
     ['storage', () => expect(page.getByTestId('storage')).toBeVisible()],
-    ['shop', () => expect(page.getByTestId('shop-grid')).toBeVisible()],
+    ['shop', () => expect(page.getByTestId('shop')).toBeVisible()],
     ['market', () => expect(page.getByTestId('market')).toBeVisible()],
     ['guild', () => expect(page.getByTestId('guild-found')).toBeVisible()],
   ];
@@ -652,8 +653,8 @@ test('screens fit every screen size', async ({ page }) => {
     rifts: '/rifts',
     professions: '/professions',
     storage: '/city/storage',
-    shop: '/city/shop',
-    market: '/city/market',
+    shop: '/people',
+    market: '/market',
     guild: '/guild',
   };
 
