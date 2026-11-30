@@ -15,7 +15,7 @@ import {
   type ItemDto,
 } from '@realms/shared';
 import { useState } from 'react';
-import { FormError, NearMessage } from '../../../shared/ui/FormError';
+import { FormError } from '../../../shared/ui/FormError';
 import { CharacterAvatar } from '../../avatar/CharacterAvatar';
 import { offhandArtFor, weaponArtFor } from '../../avatar/weapon-art';
 import { AttributePicker } from '../AttributePicker';
@@ -166,19 +166,14 @@ export function EquipmentTab({
     );
   };
 
+  // Requests #165/#168: reading a book — learned or refused — is a notice at the bottom.
   useToastMessage(
     use.data?.notice,
-    use.data?.notice?.ok === false ? null : use.data?.notice?.message,
+    use.data?.notice?.message,
+    use.data?.notice?.ok === false ? 'error' : 'ok',
   );
   return (
     <div className="equip-tab">
-      {/* Request #165: a refusal stays by the click; a success is a notice at the bottom. */}
-      <NearMessage
-        value={use.data?.notice?.ok === false ? use.data.notice : null}
-        message={use.data?.notice?.message ?? ''}
-        tone="error"
-        testId="read-notice"
-      />
       <FormError
         error={
           equip.error ??

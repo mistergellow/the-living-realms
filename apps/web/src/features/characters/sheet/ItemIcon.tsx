@@ -227,13 +227,26 @@ export function ItemIcon({ item }: { item: ItemDto }) {
  * of a gathering drop table. Painted icon when its folder has one.
  */
 export function DefIcon({ defId, rarity = 'common' }: { defId: string; rarity?: string }) {
-  const painted = ITEM_ICON[defId];
+  // Request #168: the same picture as the item itself (weapon, armour, book,
+  // furniture…), built from its definition.
+  const def = getItemDef(defId);
+  const like = {
+    defId,
+    kind: def?.kind ?? 'material',
+    slots: def?.slots ?? [],
+    weapon: def?.kind === 'weapon' && def.weaponType ? { type: def.weaponType } : null,
+    tool: def?.tool ?? null,
+    armorClass: def?.armorClass ?? null,
+  } as unknown as ItemDto;
+  const painted = paintedIconFor(like);
   return (
-    <span className="item-icon" data-tone="material" data-rarity={rarity}>
+    <span className="item-icon" data-tone={itemTone(like)} data-rarity={rarity}>
       {painted ? (
         <img className="item-art" src={painted} alt="" draggable={false} />
+      ) : like.kind === 'furniture' ? (
+        <FurnitureIcon defId={defId} />
       ) : (
-        <GlyphSvg glyph={BY_DEF[defId] ?? 'bag'} />
+        <GlyphSvg glyph={glyphFor(like)} />
       )}
     </span>
   );

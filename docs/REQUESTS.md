@@ -3526,3 +3526,28 @@ pessoas, se houver muitas) desliza por dentro.
 
 Ficheiros: `Locals.tsx` (`people-top-row`), `people.css`.
 
+
+### #168 — 2026-11-30 — Notificações: ícones certos e TODAS em baixo
+
+**Pedido:** "a notificação que aparece não tem os ícones certos. E quero
+TODAS as notificações ali. Incluindo quando falha os livros e não dá para ler
+livros."
+
+**Decisões:**
+- Os ícones dos itens nos textos (`DefIcon`) passam a usar o mesmo desenho do
+  próprio item (arma, armadura, livro, ferramenta, mobília…), feito a partir
+  da definição — antes era um glifo genérico por tipo.
+- Todas as mensagens — sucessos **e erros** — vão para a notificação de baixo
+  (substitui a bolha junto ao clique do pedido #119). Erros: vermelho, marca
+  ✕, um pequeno abanão, ficam 6 s (os outros 4,2 s). O mesmo texto repetido
+  seguido aparece uma vez.
+- Livros: aprender ou não conseguir ler (falta de requisitos, já sabe…) é uma
+  notificação (verde ou vermelha).
+- O `Toaster` passou para a raiz da app (`main.tsx`): também no login/registo.
+- Erros de validação de campos de formulário continuam junto ao campo; avisos
+  fixos ("precisa de rank X") continuam no sítio.
+
+Ficheiros: `ItemIcon.tsx` (`DefIcon`), `shared/ui/FormError.tsx`
+(`FormError`/`NearMessage` → notificação), `toast.ts` (tom `error`,
+`TOAST_ERROR_MS`, sem repetidos), `Toaster.tsx`, `toaster.css`, `main.tsx`,
+`GameShell.tsx`, `EquipmentTab.tsx`, `WorldPage.tsx` (erro de viagem).

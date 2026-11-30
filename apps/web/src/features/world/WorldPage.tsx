@@ -217,7 +217,7 @@ function HexInfo({
           Travel here · {cost} AP
         </button>
       )}
-      {travel.error && <span className="field-error"> {travel.error.message}</span>}
+      <FormError error={travel.error} />
     </span>
   );
 }

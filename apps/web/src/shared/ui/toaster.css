@@ -73,6 +73,27 @@
 .toast[data-tone='warn'] {
   --tone: #e0913a;
 }
+/* Request #168: errors in the same place, in red, a little longer. */
+.toast[data-tone='error'] {
+  --tone: #e05a4a;
+  animation:
+    toast-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    toast-shake 320ms ease-out 260ms,
+    toast-out 300ms ease-in 5.7s forwards;
+}
+.toast[data-tone='error']::after {
+  animation-duration: 6s;
+}
+@keyframes toast-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
 .toast-mark {
   flex: none;
   display: grid;

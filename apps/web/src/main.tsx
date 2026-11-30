@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from './shared/ui/Toaster';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -51,6 +52,8 @@ void Promise.race([
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        {/* Requests #165/#168: every notice, success or error, in one place. */}
+        <Toaster />
       </QueryClientProvider>
     </StrictMode>,
   );

@@ -13,12 +13,13 @@ export function Toaster() {
           type="button"
           className="toast"
           data-tone={t.tone}
-          data-testid="toast"
+          data-testid={t.tone === 'error' ? 'toast-error' : 'toast'}
+          role={t.tone === 'error' ? 'alert' : undefined}
           onClick={() => dismiss(t.id)}
           title="Dismiss"
         >
           <span className="toast-mark" aria-hidden>
-            {t.tone === 'warn' ? '!' : '✦'}
+            {t.tone === 'error' ? '✕' : t.tone === 'warn' ? '!' : '✦'}
           </span>
           <span className="toast-text">
             <ItemText text={t.text} />

@@ -13,7 +13,6 @@ import { TradeWindow } from '../exchange/TradeWindow';
 import './game.css';
 import { HudTop } from './hud/HudTop';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
-import { Toaster } from '../../shared/ui/Toaster';
 
 const STATUS_LABEL = {
   idle: 'Idle',
@@ -84,8 +83,6 @@ export function GameShell() {
         <Outlet />
       </main>
       <BottomNav characterId={characterId} />
-      {/* Request #165: "what just happened", over the page. */}
-      <Toaster />
 
       {status === 'replaced' ? (
         <div className="overlay">

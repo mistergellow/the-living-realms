@@ -711,7 +711,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Usado em `ItemTooltip.tsx`, `AbilitiesTab.tsx`, `AbilityBar.tsx`, `EquipmentTab.tsx` (atributos), `EffectIcon.tsx` (cartão `.fx-hover`/`.fx-tip` em vez de `title`)
 - **Atributo/estado novo:** entra sozinho em `Rich`; **tooltip nova:** usar estas classes e `Rich`
 - **Spells (pedido #121):** um só cartão `shared/ui/AbilityCard.tsx` (+ `ability-card.css`) usado em `AbilityBar.tsx`, `AbilitiesTab.tsx` (`AbilityTooltipBody`) e `ItemTooltip.tsx` (livros); texto dos efeitos em `describeEffects`/`statusEffectText` (`abilities.ts`)
-- **Erros (pedido #119):** `FormError`/`NearMessage` (`shared/ui/FormError.tsx`) mostram a mensagem junto ao último clique (`.error-bubble` em `global.css`)
+- **Erros (pedidos #119 → #168):** `FormError`/`NearMessage` (`shared/ui/FormError.tsx`) publicam a mensagem na notificação de baixo (`toast(…, 'error')`, testid `toast-error`); já não há bolha junto ao clique
 
 ## Tema visual (pedido #58, D113)
 
@@ -892,7 +892,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Avisos e Back (pedido #165)
 
-- Avisos de sucesso: `shared/ui/toast.ts` (`toast`, `useToastMessage(source, message)`), `Toaster.tsx` (montado em `GameShell.tsx`), `toaster.css`; testid `toast`. **Mensagem nova de sucesso** = `useToastMessage` com a resposta do servidor (nada de `<p className="city-message">`). Erros: `FormError`/`NearMessage` (pedido #119)
+- Notificações (sucessos e erros, pedido #168): `shared/ui/toast.ts` (`toast`, `useToastMessage(source, message, tone)`), `Toaster.tsx` (montado em `main.tsx`, raiz da app), `toaster.css`; testids `toast` / `toast-error`. **Mensagem nova** = `useToastMessage` com a resposta do servidor (nada de `<p className="city-message">`) ou `FormError` para erros de pedidos. Ícones dos itens nos textos: `DefIcon` em `ItemIcon.tsx` (mesmo desenho do item)
 - Back: `shared/ui/BackButton.tsx` + `back-button.css` (placa com ponta); testid `back-button`
 
 ## Lojista e mercado (pedido #166, D168, A193)
