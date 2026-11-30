@@ -33,20 +33,6 @@
     opacity: 1;
   }
 }
-@keyframes people-glow-pulse {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgb(232 189 95 / 0.55),
-      0 0 1.2rem rgb(232 189 95 / 0.25);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgb(232 189 95 / 0.8),
-      0 0 1.8rem rgb(232 189 95 / 0.4);
-  }
-}
-
 .people-page {
   gap: var(--space-3, 0.75rem);
 }
@@ -67,7 +53,7 @@
 }
 .people-grid {
   display: grid;
-  grid-template-columns: 11.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
   gap: var(--space-4, 1rem);
   align-items: start;
 }
@@ -77,133 +63,141 @@
   }
 }
 
-/* ---- the roster: portraits, the chosen one lit ---- */
+/* ---- the roster: a compact list, the chosen one lit (request #163) ---- */
 .people-roster {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.25rem;
   margin: 0;
   padding: 0.2rem;
   list-style: none;
-  /* Only the roster scrolls when many people stand here (request #59). */
   max-height: calc(100dvh - 15rem);
   overflow-y: auto;
   scrollbar-width: thin;
 }
-@media (max-width: 760px) {
-  .people-roster {
-    grid-auto-flow: column;
-    grid-auto-columns: 8rem;
-    overflow-x: auto;
-  }
-}
 .people-roster li {
-  animation: people-rise 320ms ease-out both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+  animation: people-rise 300ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
 }
-.roster-card {
+.people-who {
   position: relative;
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   width: 100%;
-  padding: 0;
+  padding: 0.45rem 0.6rem 0.45rem 0.45rem;
   border: 0;
-  background: none;
+  border-radius: 999px 0.4rem 0.4rem 999px;
+  background: transparent;
   color: inherit;
+  text-align: left;
   cursor: pointer;
-  text-align: center;
+  transition: background 200ms ease;
 }
-.roster-art {
+.people-who:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.people-who-art {
   position: relative;
+  flex: none;
   display: grid;
-  place-items: end center;
-  height: 6.8rem;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
   overflow: hidden;
-  border-radius: 0.4rem 0.4rem 0 0;
-  background:
-    radial-gradient(ellipse at 50% 100%, rgb(232 189 95 / 0.18), transparent 70%),
-    linear-gradient(180deg, rgb(20 15 11 / 0.6), rgb(8 6 4 / 0.95));
-  transition: background 240ms ease;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #2a1f16, #0c0906);
+  box-shadow:
+    inset 0 0 0 2px #3a2e22,
+    0 0 0 1px rgb(0 0 0 / 0.6);
+  transition: box-shadow 240ms ease;
 }
-.roster-art img {
+.people-who-art img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 15%;
-  filter: grayscale(0.85) brightness(0.45);
-  transform: scale(1.02);
-  transition:
-    filter 260ms ease,
-    transform 320ms ease;
+  object-position: 50% 0%;
+  /* the face sits about a third down the portrait */
+  transform: scale(2.1);
+  transform-origin: 50% 46%;
+  filter: grayscale(0.9) brightness(0.5);
+  transition: filter 260ms ease;
 }
-.roster-emblem {
-  align-self: center;
+.people-who-emblem {
   display: grid;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  color: #8b7b62;
+  color: #7d6f58;
   transition: color 240ms ease;
 }
-.roster-emblem .icon {
-  width: 2.2rem;
-  height: 2.2rem;
+.people-who-emblem .icon {
+  width: 1.4rem;
+  height: 1.4rem;
 }
-.roster-plate {
+.people-who-plate {
   display: grid;
-  padding: 0.35rem 0.4rem 0.45rem;
-  border-radius: 0 0 0.4rem 0.4rem;
-  background: linear-gradient(180deg, #2a2017, #17110c);
-  border-top: 1px solid rgb(201 169 106 / 0.25);
+  min-width: 0;
   line-height: 1.2;
 }
-.roster-plate strong {
+.people-who-plate strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 0.95rem;
-  color: #b9ab90;
+  font-size: 0.98rem;
+  color: #a89a80;
   transition: color 200ms ease;
 }
-.roster-role {
-  font-size: 0.72rem;
+.people-who-role {
+  font-size: 0.74rem;
   color: var(--text-muted);
 }
-.roster-card:hover .roster-art img {
-  filter: grayscale(0.4) brightness(0.75);
-  transform: scale(1.06);
+.people-who-deals {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7d6f58;
+  transition: color 200ms ease;
 }
-.roster-card:hover .roster-plate strong {
+.people-who-mark {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: #e8bd5f;
+  opacity: 0;
+  transform: scale(0.4) rotate(-45deg);
+  transition:
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1.4);
+}
+.people-who:hover .people-who-art img {
+  filter: grayscale(0.4) brightness(0.8);
+}
+.people-who:hover .people-who-plate strong {
   color: #e2d6bb;
 }
-.roster-card[aria-pressed='true'] {
-  border-radius: 0.45rem;
-  animation: people-glow-pulse 3.2s ease-in-out infinite;
+/* the chosen one: lit by a warm light from its portrait */
+.people-who[aria-pressed='true'] {
+  background: radial-gradient(ellipse at 1.6rem 50%, rgb(255 170 70 / 0.22), transparent 70%);
 }
-.roster-card[aria-pressed='true'] .roster-art {
-  background:
-    radial-gradient(ellipse at 50% 100%, rgb(255 170 70 / 0.45), transparent 70%),
-    linear-gradient(180deg, rgb(40 26 14 / 0.6), rgb(12 8 5 / 0.95));
+.people-who[aria-pressed='true'] .people-who-art {
+  box-shadow:
+    inset 0 0 0 2px #e8bd5f,
+    0 0 0.9rem rgb(255 170 70 / 0.55);
+  animation: people-flicker 2.6s ease-in-out infinite;
 }
-.roster-card[aria-pressed='true'] .roster-art img {
+.people-who[aria-pressed='true'] .people-who-art img {
   filter: none;
-  transform: scale(1.08);
 }
-.roster-card[aria-pressed='true'] .roster-emblem {
+.people-who[aria-pressed='true'] .people-who-emblem {
   color: #e8bd5f;
 }
-.roster-card[aria-pressed='true'] .roster-plate strong {
+.people-who[aria-pressed='true'] .people-who-plate strong {
   color: var(--gold-1, #f3dc9a);
 }
-/* the candle under the chosen one */
-.roster-card[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 2.4rem;
-  width: 70%;
-  height: 1.2rem;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse, rgb(255 170 70 / 0.55), transparent 70%);
-  pointer-events: none;
-  animation: people-flicker 2.4s ease-in-out infinite;
+.people-who[aria-pressed='true'] .people-who-deals {
+  color: #c9a96a;
+}
+.people-who[aria-pressed='true'] .people-who-mark {
+  opacity: 1;
+  transform: none;
 }
 
 /* ---- the panel of the chosen one ---- */

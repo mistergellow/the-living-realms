@@ -333,25 +333,31 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
             {people.map((x, i) => (
               <li key={x.key} style={{ '--i': i } as CSSProperties}>
                 <button
-                  className="roster-card"
+                  className="people-who"
                   aria-pressed={x === chosen}
                   onClick={() => {
                     setPick(x.key);
                     setTab(null);
                   }}
                 >
-                  <span className="roster-art">
+                  <span className="people-who-art">
                     {x.portrait ? (
                       <img src={x.portrait} alt="" draggable={false} />
                     ) : (
-                      <span className="roster-emblem">
+                      <span className="people-who-emblem">
                         <Icon name={x.icon} />
                       </span>
                     )}
                   </span>
-                  <span className="roster-plate">
+                  <span className="people-who-plate">
                     <strong>{x.name}</strong>
-                    <span className="roster-role">{x.role}</span>
+                    <span className="people-who-role">{x.role}</span>
+                    <span className="people-who-deals">
+                      {x.tabs.map((t) => t.label).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="people-who-mark" aria-hidden>
+                    ◆
                   </span>
                 </button>
               </li>

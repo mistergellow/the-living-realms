@@ -3441,3 +3441,18 @@ stock), `shared/city.ts` (`FriendshipDto`, `basePrice`),
 `PageHeader.tsx`, `CityPage.tsx`, `RiftsPage.tsx`, `HousePage.tsx`; teste
 `city.test.ts`; TRUNCATE em `helpers.ts` e `worker.test.ts`.
 
+### #164 — 2026-11-30 — People: painel esquerdo compacto
+
+**Pedido:** "agora o painel da esquerda está muito grande. Podia ser uma
+versão melhor do que estava antes."
+
+**Resultado:** a lista voltou a ser compacta (uma linha por pessoa): retrato
+num medalhão redondo (a cara), nome, papel e o que se pode fazer ("BUY ·
+SELL"). Os não escolhidos ficam a preto e branco e apagados; o escolhido
+acende — medalhão a cores com aro dourado e luz quente que tremeluz, nome
+dourado e um losango que aparece a rodar. Sem a faixa de cor à esquerda.
+As classes passaram a `people-who*` (havia uma `.roster-card` antiga na
+escolha de personagens que se misturava).
+
+Ficheiros: `Locals.tsx`, `people.css`.
+
