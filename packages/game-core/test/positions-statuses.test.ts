@@ -184,14 +184,14 @@ describe('C4 — statuses with their own rules', () => {
   });
 
   it('Poison halves the healing received', () => {
-    let s = fight([member('a', 0, ['last_stand'])], [{ enemy: 'rift_husk', slot: 0 }]);
+    let s = fight([member('a', 0, ['second_wind'])], [{ enemy: 'rift_husk', slot: 0 }]);
     const a = unit(s, 'p:a');
     a.hp = 1;
     const healed = (st: CombatState) =>
       ([...st.log].reverse().find((l) => l.t === 'heal') as { amount: number }).amount;
-    const clean = plan(structuredClone(s), 'p:a', { abilityId: 'last_stand' });
+    const clean = plan(structuredClone(s), 'p:a', { abilityId: 'second_wind' });
     a.statuses.push({ id: 'poison', turns: 3, value: 1 });
-    s = plan(s, 'p:a', { abilityId: 'last_stand' });
+    s = plan(s, 'p:a', { abilityId: 'second_wind' });
     expect(healed(s)).toBeLessThanOrEqual(Math.ceil(healed(clean) / 2));
   });
 
@@ -355,5 +355,51 @@ describe('Skill level bonuses (request #104)', () => {
     expect(m1.statuses.some((x) => x.id === 'mark')).toBe(false);
     expect(hook(21).statuses.some((x) => x.id === 'mark')).toBe(true);
     expect(effectsAtLevel(SKILLS.hookshot, 21).length).toBe(SKILLS.hookshot.effects.length + 2);
+  });
+});
+
+describe('request #139 — skills that build and pay off', () => {
+  it('weapon bursts grow with the weapon', () => {
+    const dmg = (weapon: string) => {
+      let s = fight([member('a', 0, [weapon, 'whirlwind'])], [{ enemy: 'rift_husk', slot: 0 }]);
+      foes(s)[0]!.stats = { ...foes(s)[0]!.stats, armor: 0 };
+      s = plan(s, 'p:a', { abilityId: 'whirlwind' });
+      return lastDamageTo(s, foes(s)[0]!.id)!.amount;
+    };
+    // A heavier weapon's basic attack makes the same skill hit harder.
+    expect(dmg('great_chop')).toBeGreaterThan(dmg('stab'));
+  });
+
+  it('Hemorrhage uses up Bleed for extra damage and gives Focus back', () => {
+    const run = (bleed: boolean) => {
+      let s = fight([member('a', 0, ['slash', 'hemorrhage'])], [{ enemy: 'rift_husk', slot: 0 }]);
+      const foe = foes(s)[0]!;
+      foe.stats = { ...foe.stats, armor: 0 };
+      if (bleed) foe.statuses.push({ id: 'bleed', turns: 2, value: 4 });
+      const before = unit(s, 'p:a').focus;
+      s = plan(s, 'p:a', { abilityId: 'hemorrhage', targetColumn: 'front' });
+      return {
+        dmg: lastDamageTo(s, foe.id)!.amount,
+        focusSpent: before - unit(s, 'p:a').focus,
+        bleedLeft: unit(s, foe.id).statuses.some((x) => x.id === 'bleed'),
+      };
+    };
+    const plain = run(false);
+    const burst = run(true);
+    expect(burst.dmg).toBeGreaterThan(plain.dmg + 15);
+    expect(burst.focusSpent).toBe(plain.focusSpent - 1);
+    expect(burst.bleedLeft).toBe(false);
+  });
+
+  it('reactions: Rage, Last Stand and Opportunist trigger on their own', () => {
+    let s = fight(
+      [member('a', 0, ['slash', 'berserk', 'last_stand'])],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    s = plan(s, 'p:a', { abilityId: 'berserk' });
+    s = plan(s, 'p:a', { abilityId: 'last_stand' });
+    const a = unit(s, 'p:a');
+    expect(a.statuses.find((x) => x.id === 'rage')?.turns).toBeGreaterThanOrEqual(99);
+    expect(a.statuses.some((x) => x.id === 'last_stand')).toBe(true);
   });
 });

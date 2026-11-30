@@ -7,7 +7,8 @@ import { defineSkill, ANY_ENEMY } from '../define.js';
 export default defineSkill({
   id: 'headshot',
   name: 'Headshot',
-  description: 'A careful shot at any enemy; double damage if it is Marked.',
+  description:
+    "A heavy shot at any enemy: 140% of your weapon's damage. A Marked target takes a sure critical hit and gives you back 2 Focus.",
   focusCost: 3,
   manaCost: 0,
   targeting: ANY_ENEMY,
@@ -15,9 +16,10 @@ export default defineSkill({
     {
       kind: 'damage',
       damageType: 'ranged',
-      min: 16,
-      max: 20,
-      bonusVs: { status: 'mark', multiplier: 2 },
+      min: 1,
+      max: 1,
+      weaponPct: 140,
+      consume: { status: 'mark', refundFocus: 2 },
     },
   ],
   scaling: {

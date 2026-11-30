@@ -7,11 +7,11 @@ import { defineSkill, NEAREST_TWO } from '../define.js';
 export default defineSkill({
   id: 'whirlwind',
   name: 'Whirlwind',
-  description: 'Spin with your blade: hits the two nearest enemies.',
+  description: "Spin with your weapon: the two nearest enemies take 90% of your weapon's damage.",
   focusCost: 3,
   manaCost: 0,
   targeting: NEAREST_TWO,
-  effects: [{ kind: 'damage', damageType: 'physical', min: 13, max: 17 }],
+  effects: [{ kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 90 }],
   scaling: {
     might: 0.6,
     agility: 0.4,

@@ -37,11 +37,13 @@ describe('skill levels (request #53)', () => {
       skillAtLevel(s, lvl).effects.reduce(
         (n, e) =>
           n +
-          (e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block'
-            ? e.min + e.max
-            : e.kind === 'status'
-              ? (e.value ?? 0) + e.turns
-              : 0),
+          (e.kind === 'damage' && e.weaponPct
+            ? e.weaponPct
+            : e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block'
+              ? e.min + e.max
+              : e.kind === 'status'
+                ? (e.value ?? 0) + e.turns
+                : 0),
         0,
       );
     // Whole numbers rounded down (request #59): never worse, clearly better over a few levels.

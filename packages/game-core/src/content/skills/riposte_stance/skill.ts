@@ -9,13 +9,13 @@ export default defineSkill({
   id: 'riposte_stance',
   name: 'Riposte Stance',
   description:
-    'Take a duelling stance: Dodge, and Riposte 4 (strike back at every melee attacker) for 2 rounds.',
+    'A duelling stance until the fight ends: Riposte 3 (strike back at every melee attacker); Dodge now.',
   focusCost: 2,
   manaCost: 0,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 6, max: 10 },
-    { kind: 'status', status: 'counter', turns: 2, value: 4 },
+    { kind: 'block', min: 4, max: 5 },
+    { kind: 'status', status: 'counter', turns: 99, value: 3 },
   ],
   scaling: { agility: 1 },
   requirements: { agility: 8 },

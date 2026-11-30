@@ -822,3 +822,10 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Servidor: `city.service.ts` (`contractsView`, `contractTurnIn`, `adventurerView` → `CityDto.adventurer`), `rifts.service.ts` (`addHuntProgress` com missões de Rift, exame no fim da Rift → `RunRewardsDto.rankUp`, `assertAtRift` → erro `RANK_TOO_LOW`)
 - Web: `shared/ui/RankBadge.tsx` (ao lado de `NationFlag` em `HudTop`, ficha, lobby, amigos, mundo), cartão em `CityPage.tsx` (`Contracts`), aviso em `RiftsPage.tsx`; estação `guild` em `locations.ts`
 - Testes `world-life.test.ts`, `rifts.test.ts` ("higher tiers need a higher adventurer rank"), `city.test.ts`
+
+## Skills: burst, rebentar, posturas, reações (pedido #139)
+
+- Efeito de dano: `weaponPct` e `consume` em `AbilityEffect` (`content/abilities.ts`) → `engine.ts` (`weaponBasic`, bloco "payoff" no dano); texto em `describeEffects`; valor em `balance.ts` (`referenceWeaponHit`, `payoffChance`); nível em `skillAtLevel` (`skills.ts`); ícone em `EffectIcon.tsx` (`abilityEffectIcons`)
+- Estados novos `rage`, `last_stand`, `opportunist`: `STATUS_IDS` (`packages/shared/src/combat.ts`), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`statusEffectText` (`abilities.ts`), reações em `engine.ts`, valor em `balance.ts` (`statusValue`), ícones (`EffectIcon.tsx`), cores (`combat-scene.ts`). **Estado novo:** todos estes sítios
+- Posturas = estados com `turns: 99` (o orçamento conta `stanceRounds`)
+- Testes `positions-statuses.test.ts` ("request #139"), `skill-levels.test.ts`, `balance.test.ts`

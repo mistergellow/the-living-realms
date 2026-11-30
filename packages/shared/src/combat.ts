@@ -61,6 +61,10 @@ export const STATUS_IDS = [
   'guard',
   'counter',
   'stun_immune',
+  // request #139: reactions (they trigger on their own)
+  'rage',
+  'last_stand',
+  'opportunist',
 ] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 

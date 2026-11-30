@@ -47,6 +47,8 @@ import oathkeeper from './oathkeeper/skill.js';
 import plague_cloud from './plague_cloud/skill.js';
 import shadow_bolt from './shadow_bolt/skill.js';
 import shield_rush from './shield_rush/skill.js';
+import hemorrhage from './hemorrhage/skill.js';
+import combust from './combust/skill.js';
 
 export default {
   // free
@@ -102,4 +104,7 @@ export default {
   plague_cloud,
   shadow_bolt,
   shield_rush,
+  // request #139: payoffs (use up a status)
+  hemorrhage,
+  combust,
 };

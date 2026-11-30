@@ -65,3 +65,9 @@ pnpm test:e2e                                  # testes no browser
 pnpm db:generate                               # nova migração após mudar schema.ts
 pnpm sim                                       # simular o equilíbrio do combate
 ```
+
+## Cuidados de verificação
+
+- Confirmar `pnpm typecheck` e `pnpm lint` pelo **código de saída** (`; echo $?`),
+  sem `-s` nem `| tail`: o modo silencioso escondeu erros de tipos da web
+  (pedido #139).

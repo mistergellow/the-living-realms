@@ -7,11 +7,12 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'last_stand',
   name: 'Last Stand',
-  description: 'Refuse to fall: heal yourself a lot.',
+  description:
+    'Until the fight ends: the first time you fall below 30% health, you heal 40% of your maximum health.',
   focusCost: 2,
   manaCost: 0,
   targeting: SELF,
-  effects: [{ kind: 'heal', min: 10, max: 13 }],
+  effects: [{ kind: 'status', status: 'last_stand', turns: 99, value: 40 }],
   scaling: {
     endurance: 1,
   },

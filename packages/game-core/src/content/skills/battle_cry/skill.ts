@@ -7,17 +7,10 @@ import { defineSkill, ALL_ALLIES } from '../define.js';
 export default defineSkill({
   id: 'battle_cry',
   name: 'Battle Cry',
-  description: 'A roar that fires up the whole party: +3 Strength for 2 rounds.',
-  focusCost: 2,
+  description: 'A war cry that lasts the whole fight: every ally gets +3 Strength until it ends.',
+  focusCost: 3,
   manaCost: 0,
   targeting: ALL_ALLIES,
-  effects: [
-    {
-      kind: 'status',
-      status: 'strength',
-      turns: 2,
-      value: 3,
-    },
-  ],
+  effects: [{ kind: 'status', status: 'strength', turns: 99, value: 3 }],
   scaling: {},
 });

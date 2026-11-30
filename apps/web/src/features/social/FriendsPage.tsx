@@ -9,6 +9,7 @@ import { CharacterToken } from '../characters/CharacterToken';
 import { useLobbyActions, useLobbyOverview } from '../rifts/lobby-api';
 import { useFriendActions, useFriends } from './api';
 import { NationFlag } from '../../shared/ui/NationFlag';
+import { RankBadge } from '../../shared/ui/RankBadge';
 
 function Row({ who, children }: { who: CharacterRefDto; children?: React.ReactNode }) {
   return (

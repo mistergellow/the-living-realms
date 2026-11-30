@@ -488,6 +488,22 @@ export function targetColumns(
 // Effects
 // ---------------------------------------------------------------------------
 /** Ability value multiplier: player attribute scaling × weapon upgrade, or enemy power. */
+/**
+ * Request #139: the hero's weapon basic attack — its damage range and its
+ * multiplier (upgrades, attribute scaling) — for skills that scale with the
+ * weapon. Falls back to a plain 6–8 for units without a weapon attack.
+ */
+function weaponBasic(actor: Combatant): { min: number; max: number; mult: number } {
+  for (const id of actor.abilityIds) {
+    const a = getAbility(id);
+    if (!a || a.source !== 'weapon' || !isBasicAttack(id)) continue;
+    const d = a.effects.find((e) => e.kind === 'damage');
+    if (d && d.kind === 'damage')
+      return { min: d.min, max: d.max, mult: valueMultiplier(actor, a) };
+  }
+  return { min: 6, max: 8, mult: actor.attributes ? 1 : actor.power };
+}
+
 function valueMultiplier(actor: Combatant, ability: AbilityDef): number {
   const upgrade = actor.abilityMultipliers?.[ability.id] ?? 1;
   return (
@@ -760,8 +776,25 @@ function applyEffect(
         pushLog(state, { t: 'damage', targetId: target.id, amount: 0, crit: false, blocked: 0 });
         return true;
       }
-      // 1. Incoming damage.
-      let dmg = roll(rng, effect.min, effect.max) * mult;
+      // 1. Incoming damage. Request #139: weapon bursts use the weapon's basic attack.
+      const wb = effect.weaponPct ? weaponBasic(actor) : null;
+      let dmg = wb
+        ? ((roll(rng, wb.min, wb.max) * wb.mult * effect.weaponPct!) / 100) *
+          (actor.abilityMultipliers?.[ability.id] ?? 1)
+        : roll(rng, effect.min, effect.max) * mult;
+      // Request #139: a payoff uses up a status for more damage (and Focus back).
+      if (foe && effect.consume && hasStatus(target, effect.consume.status)) {
+        const st = statusOf(target, effect.consume.status)!;
+        const c = effect.consume;
+        if (c.perPoint)
+          dmg += c.perPoint * Math.max(1, st.value) * Math.max(1, Math.min(st.turns, 5));
+        if (c.multiplier) dmg *= c.multiplier;
+        // Mark is used up by the hit itself (it makes it a critical hit).
+        if (c.status !== 'mark') removeStatus(target, c.status);
+        if (c.refundFocus)
+          actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + c.refundFocus);
+        note(state, target.id, `${STATUS_NAMES[c.status]} used up!`);
+      }
       // Request #97 (C2): ranged and magic attacks are weak from the front rank.
       const pos = positionCheck(state, actor, ability);
       if (pos.ok && pos.weak) dmg *= 1 - POSITION_RULES.weakFrontPct / 100;
@@ -862,9 +895,34 @@ function applyEffect(
         blocked,
         ...(element?.hit ? { hit: element.hit } : {}),
       });
+      // Request #139: reactions.
+      if (foe && amount > 0 && !target.downed) {
+        // Rage: every hit taken gives Strength for 2 rounds (it adds up).
+        const rage = statusValue(target, 'rage');
+        if (rage > 0 && target.hp > 0) {
+          const str = statusOf(target, 'strength');
+          if (str) {
+            str.value += rage;
+            str.turns = Math.max(str.turns, 2);
+          } else target.statuses.push({ id: 'strength', turns: 2, value: rage });
+          pushLog(state, { t: 'status', targetId: target.id, status: 'strength', turns: 2 });
+        }
+        // Last Stand: once, below 30 % health.
+        const stand = statusValue(target, 'last_stand');
+        if (stand > 0 && target.hp > 0 && target.hp <= target.maxHp * 0.3) {
+          removeStatus(target, 'last_stand');
+          note(state, target.id, `${target.name} refuses to fall!`);
+          heal(state, target, (target.maxHp * stand) / 100);
+        }
+      }
       // 4–5. Status update and defeat check.
       const killed = target.hp <= 0;
       if (killed) knockDown(state, target);
+      // Request #139: Opportunist — Focus for every enemy defeated.
+      if (killed && foe && !actor.downed) {
+        const opp = statusValue(actor, 'opportunist');
+        if (opp > 0) actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + opp);
+      }
       gearOnHit(state, rng, actor, target, amount, killed);
       // Drain (request #44): heals the attacker for the damage dealt.
       if (effect.drain && amount > 0 && !actor.downed) heal(state, actor, amount);

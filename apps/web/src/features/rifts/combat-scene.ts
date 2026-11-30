@@ -84,6 +84,9 @@ const STATUS_COLORS: Record<StatusId, number> = {
   guard: 0x8fb0f5,
   counter: 0xf0c674,
   stun_immune: 0xd6dbe4,
+  rage: 0xff5d3a,
+  last_stand: 0xffd66b,
+  opportunist: 0x7fe0c0,
 };
 
 /** Request #76: from which upgrade weapons glow, and their colour by band. */

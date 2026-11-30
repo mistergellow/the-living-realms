@@ -354,6 +354,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A179 | Ouro dos eventos (pedido #132)                                   | Um sucesso num teste de evento dá a cada herói dificuldade × 3 ouro (× multiplicador de ouro do tier), guardado se vencerem a Rift                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `EVENT_RULES` (`events.ts`)                                                                                                                       |
 | A180 | Prémio dos skills (pedido #137)                                  | Os skills aprendidos valem 1,45× o orçamento por Focus/Mana (os ataques das armas ficam entre 0,75× e 1,6×, média ~1,17×); números reescritos com `normalize-abilities.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `SKILL_POWER` (`ability-power.ts`)                                                                                                                |
 | A181 | Rank de aventureiro (pedido #138)                                | Pontos para abrir o exame: E→D 100, D→C 300, C→B 700, B→A 1500, A→S 3000; exame = vencer uma Rift do tier rank+1 (E→D tier 1 … A→S tier 5); tier máximo por rank: E 1, D 2, C 3, B 4, A/S 5; 4 missões por dia (entregar recolha, entregar produto, caçar, vencer uma Rift do tier ≥ rank), +60 % de tamanho e recompensa por rank; pontos: entregar 10, caçar 15, Rift 25 (× rank)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `ADVENTURER_RULES` (`adventurer.ts`), `CONTRACT_RULES` (`world-life.ts`)                                                                          |
+| A182 | Skills novos (pedido #139)                                       | Burst: Flurry 3×55 % da arma (3 Focus), Whirlwind 90 % nos dois mais próximos (3), Headshot 140 % e, contra Marked, +2 Focus de volta (3), Quick Jab 50 % + Bleed 2 (1); Rebentar: Hemorrhage 60 % + 3 por ponto de Bleed e 1 Focus de volta (2), Combust 8–10 mágico + 2 por ponto de Burn e 1 Focus (2 + 3 Mana); Posturas (o combate todo): Berserk +3 Strength + Rage 1 (2), Riposte 3 (2), Iron Skin Thorns 4 (2), Battle Cry +3 Strength ao grupo (3); Reações: Last Stand 40 % uma vez abaixo de 30 % (2), Sniper’s Focus Opportunist 1 (1). Orçamento: golpe de arma de referência 14, postura = 4 rondas, payoff conta 50 %                                                                                                                                                                                                      | `content/skills/*`, `BUDGET_RULES` (`balance.ts`)                                                                                                 |
 
 ---
 
@@ -2965,3 +2966,35 @@ Ficheiros: `adventurer.ts`, `world-life.ts` (`dailyContracts` por rank),
 (`adventurerView`, entrega com pontos), `rifts.service.ts` (missões de Rift,
 exame, `assertAtRift` com o rank), `RankBadge.tsx`, `CityPage.tsx`,
 `RiftsPage.tsx`, `locations.ts`.
+
+### #139 — 2026-11-30 — Skills que são interessantes
+
+**Pedido:** os skills são irrelevantes — mais vale spamar o ataque da arma; têm
+de ser interessantes e complementar builds. O dono escolheu as quatro
+direções: **burst que escala com a arma, preparar e rebentar, posturas/auras
+e reações** (D158).
+
+**Resultado (A182):**
+
+- **Motor:** o dano pode ser **% do ataque da arma** (`weaponPct`: usa os
+  números da arma, os upgrades +N e os atributos da arma — o skill melhora com
+  a arma); um golpe pode **gastar um estado** do alvo (`consume`: +dano por
+  ponto e ronda, ou ×, e devolve Focus); estados de **combate inteiro**
+  (posturas); três **reações** novas: **Rage** (cada golpe recebido dá
+  Strength), **Last Stand** (uma vez, abaixo de 30 % de vida, cura) e
+  **Opportunist** (cada inimigo morto dá Focus).
+- **Skills refeitos:** Flurry, Whirlwind, Headshot, Quick Jab (bursts com a
+  arma); Berserk, Riposte Stance, Iron Skin, Battle Cry (posturas até ao fim
+  do combate); Last Stand e Sniper’s Focus (reações); **novos: Hemorrhage**
+  (rebenta o Bleed) e **Combust** (rebenta o Burn). Builds: Bleed (Quick Jab /
+  Flurry → Hemorrhage), Fogo (Ignite / Wildfire → Combust), Gelo (Glacial
+  Spike / Frost Nova → Shatterpoint), Marca (Expose Weakness / Shadow Strike →
+  Headshot).
+- Os tooltips explicam ("55% of your weapon's damage", "uses up Bleed… and
+  gives back 1 Focus"); o orçamento de equilíbrio sabe valorizar tudo isto.
+- O prémio de 1,45× (A180) mantém-se para os outros skills.
+
+Ficheiros: `abilities.ts` (`AbilityEffect`, `describeEffects`, estados),
+`engine.ts` (`weaponBasic`, consume, reações), `balance.ts`, `skills.ts`
+(`skillAtLevel` com `weaponPct`), `elements.ts`, `combat.ts` (`STATUS_IDS`),
+`EffectIcon.tsx`, `combat-scene.ts`, skills em `content/skills/*`.

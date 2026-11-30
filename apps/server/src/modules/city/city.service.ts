@@ -483,6 +483,7 @@ export class CityService {
         grade: null,
         specials: [],
         runeSlots: [],
+        craftedBy: null,
         createdAt: new Date(0),
         updatedAt: new Date(0),
       },

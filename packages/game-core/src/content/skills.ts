@@ -137,6 +137,9 @@ export function skillAtLevel<A extends AbilityDef>(a: A, level: number): A {
   return {
     ...a,
     effects: a.effects.map((e) => {
+      // Request #139: weapon bursts grow their % of the weapon's damage.
+      if (e.kind === 'damage' && e.weaponPct)
+        return { ...e, weaponPct: Math.floor(e.weaponPct * m) };
       if (e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block')
         return { ...e, min: r1(e.min), max: r1(e.max) };
       if (e.kind === 'status')

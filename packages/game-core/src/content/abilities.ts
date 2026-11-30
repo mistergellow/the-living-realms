@@ -48,6 +48,18 @@ export type AbilityEffect =
       drain?: boolean;
       /** Damage multiplier against a target that has Dodge (request #45, crossbow). */
       bonusVsBlock?: number;
+      /**
+       * Request #139 (burst): the damage is this % of the hero's weapon basic
+       * attack (its numbers, upgrades and scaling) instead of min–max, so the
+       * skill grows with the weapon. Enemies use min–max.
+       */
+      weaponPct?: number;
+      /**
+       * Request #139 (payoff): if the target has this status, use it up for
+       * more damage — `perPoint` × its value × its rounds left, or × `multiplier`
+       * — and give the attacker back `refundFocus` Focus.
+       */
+      consume?: { status: StatusId; perPoint?: number; multiplier?: number; refundFocus?: number };
     }
   | { kind: 'heal'; min: number; max: number }
   | { kind: 'block'; min: number; max: number }
@@ -1359,6 +1371,9 @@ export const STATUS_NAMES: Record<StatusId, string> = {
   guard: 'Guarded',
   counter: 'Riposte',
   stun_immune: 'Steadfast',
+  rage: 'Rage',
+  last_stand: 'Last Stand',
+  opportunist: 'Opportunist',
 };
 
 /*
@@ -1390,6 +1405,9 @@ export const STATUS_DESCRIPTIONS: Record<StatusId, string> = {
   guard: 'An ally stands guard: hits aimed at this unit hit the guard instead.',
   counter: 'Strikes back for that much damage at every melee attacker.',
   stun_immune: 'Just shook off a stun: cannot be stunned again this round.',
+  rage: 'Every hit taken gives that much Strength for 2 rounds.',
+  last_stand: 'The first time health falls below 30%, heals that % of maximum health.',
+  opportunist: 'Every enemy it defeats gives that much Focus.',
 };
 
 /** Statuses that hurt the one who has them: what a cleanse removes (request #47). */
@@ -1457,6 +1475,12 @@ export function statusEffectText(e: Extract<AbilityEffect, { kind: 'status' }>):
       return `${n}${rounds}: every hit deals at most 1`;
     case 'stun_immune':
       return `${n}${rounds}: cannot be stunned`;
+    case 'rage':
+      return `${n} ${v}${rounds}: every hit taken gives +${v} Strength`;
+    case 'last_stand':
+      return `${n}${rounds}: below 30% health, heals ${v}% once`;
+    case 'opportunist':
+      return `${n}${rounds}: +${v} Focus for every enemy defeated`;
     default:
       return `${n}${v ? ` ${v}` : ''}${rounds}`;
   }
@@ -1528,7 +1552,19 @@ export function describeEffects(a: AbilityDef): string[] {
     switch (e.kind) {
       case 'damage':
         return [
-          `${e.min}–${e.max} ${damageTypeLabel(e.damageType)} damage` +
+          // Request #139: weapon bursts and payoffs, in words.
+          (e.weaponPct
+            ? `${e.weaponPct}% of your weapon's damage (${damageTypeLabel(e.damageType)})`
+            : `${e.min}–${e.max} ${damageTypeLabel(e.damageType)} damage`) +
+            (e.consume
+              ? `; uses up ${STATUS_NAMES[e.consume.status]} on the target` +
+                (e.consume.perPoint
+                  ? ` for +${e.consume.perPoint} per point (per round left)`
+                  : e.consume.multiplier
+                    ? ` for ×${e.consume.multiplier}`
+                    : '') +
+                (e.consume.refundFocus ? ` and gives back ${e.consume.refundFocus} Focus` : '')
+              : '') +
             (e.bonusVs
               ? ` (×${e.bonusVs.multiplier} vs ${STATUS_NAMES[e.bonusVs.status].toLowerCase()})`
               : '') +

@@ -38,6 +38,7 @@ const KIND_LABEL: Record<ItemDto['kind'], string> = {
   material: 'Material',
   consumable: 'Consumable',
   tool: 'Tool',
+  furniture: 'Furniture',
 };
 
 const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);

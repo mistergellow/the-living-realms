@@ -7,13 +7,14 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'sniper_focus',
   name: 'Sniper’s Focus',
-  description: 'Steady your aim: +3 Strength and Dodge for 2 rounds.',
+  description:
+    'Until the fight ends, every enemy you defeat gives you +1 Focus (Opportunist); +2 Strength for 2 rounds.',
   focusCost: 1,
   manaCost: 0,
   targeting: SELF,
   effects: [
-    { kind: 'status', status: 'strength', turns: 2, value: 3 },
-    { kind: 'block', min: 3, max: 3 },
+    { kind: 'status', status: 'opportunist', turns: 99, value: 1 },
+    { kind: 'status', status: 'strength', turns: 2, value: 2 },
   ],
   scaling: {},
   requirements: {

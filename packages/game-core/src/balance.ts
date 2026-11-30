@@ -64,6 +64,19 @@ export const BUDGET_RULES = {
   /** Swap / cleanse / summon: flat value. */
   swap: 6,
   cleanse: 5,
+  /**
+   * Request #139: skills that scale with the weapon are valued against a
+   * typical weapon hit (average damage of a basic attack).
+   */
+  referenceWeaponHit: 14,
+  /** A status lasting the whole fight (a stance) counts as this many rounds. */
+  stanceRounds: 4,
+  /** A payoff only pays when the status is there: this share of its bonus counts. */
+  payoffChance: 0.5,
+  /** Reactions, per point (they trigger on their own). */
+  ragePerPoint: 2,
+  lastStandPerPct: 0.6,
+  opportunistPerPoint: 6,
 } as const;
 
 /**
@@ -108,10 +121,18 @@ function reachFactor(a: AbilityDef): number {
   return B.any;
 }
 
-function statusValue(e: Extract<AbilityEffect, { kind: 'status' }>): number {
+function statusValue(raw: Extract<AbilityEffect, { kind: 'status' }>): number {
   const S = BUDGET_RULES.status;
+  // Request #139: a stance (the whole fight) counts as a few rounds.
+  const e = raw.turns >= 99 ? { ...raw, turns: BUDGET_RULES.stanceRounds } : raw;
   const v = e.value ?? 0;
   switch (e.status) {
+    case 'rage':
+      return v * BUDGET_RULES.ragePerPoint * Math.min(e.turns, BUDGET_RULES.stanceRounds);
+    case 'last_stand':
+      return v * BUDGET_RULES.lastStandPerPct;
+    case 'opportunist':
+      return v * BUDGET_RULES.opportunistPerPoint;
     case 'bleed':
     case 'burn':
     case 'poison':
@@ -139,7 +160,17 @@ export function abilityValue(a: AbilityDef): number {
   for (const e of a.effects) {
     switch (e.kind) {
       case 'damage': {
-        let d = avg(e) * n * reach;
+        // Request #139: weapon bursts against a typical weapon hit.
+        const base = e.weaponPct ? (BUDGET_RULES.referenceWeaponHit * e.weaponPct) / 100 : avg(e);
+        let d = base * n * reach;
+        if (e.consume) {
+          const c = e.consume;
+          const bonus =
+            (c.perPoint ? c.perPoint * 6 : 0) +
+            (c.multiplier ? base * (c.multiplier - 1) : 0) +
+            (c.refundFocus ? c.refundFocus * BUDGET_RULES.perFocus : 0);
+          d += bonus * BUDGET_RULES.payoffChance * n;
+        }
         if (e.drain) d *= BUDGET_RULES.drain;
         if (e.bonusVs) d *= BUDGET_RULES.bonusVs;
         if (e.bonusVsBlock) d *= BUDGET_RULES.bonusVsBlock;

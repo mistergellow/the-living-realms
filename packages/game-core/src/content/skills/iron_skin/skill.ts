@@ -7,13 +7,14 @@ import { defineSkill, SELF } from '../define.js';
 export default defineSkill({
   id: 'iron_skin',
   name: 'Iron Skin',
-  description: 'Harden yourself: Dodge and Thorns 3 for 2 rounds.',
+  description:
+    'An iron stance until the fight ends: Thorns 4 (attackers take 4 damage); Dodge now.',
   focusCost: 2,
   manaCost: 0,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 11, max: 11 },
-    { kind: 'status', status: 'thorns', turns: 2, value: 5 },
+    { kind: 'block', min: 5, max: 7 },
+    { kind: 'status', status: 'thorns', turns: 99, value: 4 },
   ],
   scaling: {},
   requirements: {

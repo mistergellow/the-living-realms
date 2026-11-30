@@ -39,6 +39,9 @@ export const ABILITY_ELEMENTS: Readonly<Record<string, DamageElement>> = {
   // skills
   whirlwind: 'slash',
   flurry: 'slash',
+  // request #139: payoffs
+  hemorrhage: 'slash',
+  combust: 'fire',
   venom_strike: 'slash',
   quick_jab: 'pierce',
   headshot: 'pierce',

@@ -173,6 +173,22 @@ const ICONS: Record<EffectKind, { color: string; path: string; label: string }> 
     label: 'Steadfast',
     path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM9 12h6',
   },
+  // Request #139: reactions.
+  rage: {
+    color: '#ff5d3a',
+    label: 'Rage',
+    path: 'M12 2c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-8Z',
+  },
+  last_stand: {
+    color: '#ffd66b',
+    label: 'Last Stand',
+    path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM12 7v6M12 16v1',
+  },
+  opportunist: {
+    color: '#7fe0c0',
+    label: 'Opportunist',
+    path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 3',
+  },
   fuse: {
     color: '#ff5d5d',
     label: 'Fuse',
@@ -300,13 +316,16 @@ export function abilityEffectIcons(a: AbilityDef, power = 1) {
       case 'damage': {
         const kind =
           e.damageType === 'magic' ? 'magic' : e.damageType === 'ranged' ? 'ranged' : 'attack';
-        const v = `${Math.round(e.min * power)}–${Math.round(e.max * power)}`;
+        // Request #139: weapon bursts show their % of the weapon's damage.
+        const v = e.weaponPct
+          ? `${e.weaponPct}%`
+          : `${Math.round(e.min * power)}–${Math.round(e.max * power)}`;
         return [
           <EffectIcon
             key={key}
             kind={kind}
             value={v}
-            title={`${v} ${damageTypeLabel(e.damageType)} damage${e.drain ? ', heals for the damage dealt' : ''}`}
+            title={`${v}${e.weaponPct ? " of your weapon's" : ''} ${damageTypeLabel(e.damageType)} damage${e.drain ? ', heals for the damage dealt' : ''}`}
           />,
         ];
       }
