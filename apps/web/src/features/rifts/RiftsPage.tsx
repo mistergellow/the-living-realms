@@ -148,6 +148,12 @@ export function RiftsPage() {
                       Tier {here.tier} · {here.depth} rooms on any path · boss:{' '}
                       <strong>{here.bossName}</strong>
                     </span>
+                    {here.dungeon && (
+                      <span className="muted small" data-testid="dungeon-note">
+                        {here.dungeon.kindName} · a fixed dungeon: it never moves. Its loot can be
+                        taken once a day; you can still clear it again for reputation.
+                      </span>
+                    )}
                     <div className="row" style={{ flexWrap: 'wrap' }}>
                       {tooLow && (
                         <p className="field-error" style={{ flex: '1 1 100%', margin: 0 }}>

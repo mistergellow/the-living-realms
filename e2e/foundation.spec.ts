@@ -25,7 +25,7 @@ async function travel(page: Page, name: string, to: 'rift' | 'river') {
   const id = characters.find((c) => c.name === name)!.id;
   const candidates =
     to === 'rift'
-      ? riftSites().filter((s) => s.rift!.tier === 1)
+      ? riftSites().filter((s) => s.rift!.tier === 1 && !s.dungeon)
       : worldMapHexes().filter((h) => h.terrain === 'river');
   const dest = [...candidates].sort(
     (a, b) => hexDistance(WEST_CAPITAL, a) - hexDistance(WEST_CAPITAL, b),

@@ -41,6 +41,8 @@ import {
   Rng,
   riftSites,
   isRiftOpen,
+  DUNGEON_KIND_NAMES,
+  DUNGEON_RULES,
   RUN_STATE_VERSION,
   seedFrom,
   RIFT_GOLD_RULES,
@@ -156,6 +158,9 @@ export const toRiftDto = (r: RiftDef): RiftDto => ({
   bossName: bossName(r),
   tier: r.tier ?? null,
   site: r.site ?? null,
+  dungeon: r.dungeon
+    ? { kind: r.dungeon.kind, kindName: DUNGEON_KIND_NAMES[r.dungeon.kind] }
+    : null,
 });
 
 /**
@@ -745,16 +750,22 @@ export class RiftsService {
       status === 'victory' ? (rift.tier ?? 1) : null,
     );
     const pool: NonNullable<RunState['lootRoll']>['items'] = [];
+    // Request #140: a fixed dungeon gives its loot once per day per hero.
+    const dayStart = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000);
     for (const p of await repo.participants(tx, run.id)) {
       if (p.leftAt) continue; // already penalised when they left
       if (status !== 'victory') {
         await this.penalise(tx, run, p.characterId, false);
         continue;
       }
+      const clearsToday = rift.dungeon
+        ? await repo.victoriesIn(tx, p.characterId, run.riftId, run.id, dayStart)
+        : 0;
+      const noLoot = clearsToday >= DUNGEON_RULES.lootPerDay;
       const rng = new Rng(seedFrom(`${run.id}:${p.characterId}`));
       const dropped: RunRewardsDto['items'] = [];
       const totalWeight = rift.rewards.loot.reduce((s, l) => s + l.weight, 0);
-      for (let i = 0; i < rift.rewards.drops; i++) {
+      for (let i = 0; i < (noLoot ? 0 : rift.rewards.drops); i++) {
         let roll = rng.next() * totalWeight;
         const entry =
           rift.rewards.loot.find((l) => (roll -= l.weight) < 0) ?? rift.rewards.loot[0]!;
@@ -770,7 +781,7 @@ export class RiftsService {
       // Request #128: a trophy of the Rift's theme for the house (each hero
       // rolls for their own, never shared out). PROVISIONAL (A177).
       const trophy = rift.theme ? trophyFor(rift.theme.id) : null;
-      if (trophy && rng.chance(TROPHY_RULES.chancePct)) {
+      if (trophy && !noLoot && rng.chance(TROPHY_RULES.chancePct)) {
         const given = await giveItem(tx, p.characterId, trophy, { source: 'trophy' });
         dropped.push(dropView(given.id, trophy, given.specials, given.inStorage));
       }
@@ -778,7 +789,9 @@ export class RiftsService {
       // victory, by those still in the party (request #33).
       const state = run.state as RunState;
       const stayed = state.party.some((m) => m.characterId === p.characterId && !m.left);
-      for (const g of stayed ? state.grants.filter((x) => x.characterId === p.characterId) : []) {
+      for (const g of stayed && !noLoot
+        ? state.grants.filter((x) => x.characterId === p.characterId)
+        : []) {
         // Request #99: in a group EVERY drop (Loot/Secret rooms, events,
         // monsters) is shared out with Need / Greed / Pass, not only the boss's.
         if (pooled) {
@@ -800,15 +813,19 @@ export class RiftsService {
       // Request #99: gold is not shared out — everyone gets the same amount
       // (one roll per run, not per player).
       const goldRng = new Rng(seedFrom(`${run.id}:gold`));
-      const gold =
-        Math.round(
-          (RIFT_GOLD_RULES.victory.min +
-            goldRng.int(RIFT_GOLD_RULES.victory.max - RIFT_GOLD_RULES.victory.min + 1)) *
-            goldTierMultiplier(rift.tier ?? 1),
-        ) + (stayed ? (state.gold?.[p.characterId] ?? 0) : 0);
+      const gold = noLoot
+        ? 0
+        : Math.round(
+            (RIFT_GOLD_RULES.victory.min +
+              goldRng.int(RIFT_GOLD_RULES.victory.max - RIFT_GOLD_RULES.victory.min + 1)) *
+              goldTierMultiplier(rift.tier ?? 1),
+          ) + (stayed ? (state.gold?.[p.characterId] ?? 0) : 0);
       // Request #49: less reputation each time you beat the same Rift, then
       // none; better equipped gear raises it.
-      const previousClears = await repo.victoriesIn(tx, p.characterId, run.riftId, run.id);
+      // Request #140: a fixed dungeon counts only today's clears.
+      const previousClears = rift.dungeon
+        ? clearsToday
+        : await repo.victoriesIn(tx, p.characterId, run.riftId, run.id);
       // Request #138: the rank exam — with the points, beating a Rift of the
       // exam's tier (or higher) raises the adventurer rank.
       const [adv] = await tx
@@ -849,6 +866,7 @@ export class RiftsService {
             clearFactorPct: Math.round(riftClearFactor(previousClears) * 100),
             gearBonusPct,
             ...(rankUp ? { rankUp } : {}),
+            ...(noLoot ? { dailyLootUsed: true } : {}),
           },
         },
         'victory',

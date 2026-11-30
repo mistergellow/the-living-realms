@@ -46,6 +46,11 @@ export function EndOverlay({ run }: { run: RunDto }) {
                 You have beaten this Rift enough times: it gives no more reputation.
               </p>
             )}
+            {run.rewards.dailyLootUsed && (
+              <p className="muted" style={{ margin: 0 }} data-testid="daily-loot-used">
+                You already took this dungeon&apos;s loot today. Come back tomorrow for more.
+              </p>
+            )}
             {(run.rewards.items.length > 0 || !!run.rewards.gold) && (
               <>
                 <h3 className="end-section">You received</h3>

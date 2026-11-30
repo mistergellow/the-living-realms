@@ -830,3 +830,13 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Estados novos `rage`, `last_stand`, `opportunist`: `STATUS_IDS` (`packages/shared/src/combat.ts`), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`statusEffectText` (`abilities.ts`), reações em `engine.ts`, valor em `balance.ts` (`statusValue`), ícones (`EffectIcon.tsx`), cores (`combat-scene.ts`). **Estado novo:** todos estes sítios
 - Posturas = estados com `turns: 99` (o orçamento conta `stanceRounds`)
 - Testes `positions-statuses.test.ts` ("request #139"), `skill-levels.test.ts`, `balance.test.ts`
+
+## Dungeons fixas (pedido #140, D160, A183)
+
+- Conteúdo e regras: `packages/game-core/src/content/dungeons.ts` (`DUNGEONS`, `DUNGEON_RULES`, `DUNGEON_KINDS`/`DUNGEON_KIND_NAMES`, `DUNGEON_TERRAINS`, `isDungeonId`, `getDungeon`)
+- Posição: `placeDungeons`, `dungeonSites`, `dungeonHex`, `MapHex.dungeon` (e `MapHex.rift` = a dungeon) em `world-map.ts`; `riftLayout` afasta as Rifts diárias (`riftSpacing`); `isRiftOpen`/`riftSiteById` aceitam ids `dungeon_*`. **Mudar o mapa** (`buildMap`, regiões) muda as posições
+- Rift: `siteRift` (nome, tema fixo, `RiftDef.dungeon`) em `content/rifts.ts`; ação do hex em `locations.ts`
+- Servidor: `toRiftDto` (`RiftDto.dungeon`) e loot 1×/dia em `finish` (`rifts.service.ts`, `RunRewardsDto.dailyLootUsed`), `victoriesIn(…, since)` (`rifts.repository.ts`)
+- Web: `dungeonMarker` (`world/map-scene.ts`), etiqueta `hex-dungeon` (`WorldPage.tsx`), `dungeon-note` (`RiftsPage.tsx`), `daily-loot-used` (`EndOverlay.tsx`)
+- Testes: `game-core/test/dungeons.test.ts`, `server/test/dungeons.test.ts`; quem procura "a Rift de tier 1 mais próxima" exclui dungeons (`firstRiftSite` em `helpers.ts`, `world-systems.test.ts`, e2e `foundation.spec.ts`/`mobile.spec.ts`)
+

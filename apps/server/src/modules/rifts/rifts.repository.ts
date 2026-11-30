@@ -1,5 +1,5 @@
 import { riftRunParticipants, riftRuns, type DbOrTx, type RiftRun } from '@realms/db';
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 
 export const riftsRepository = {
   /** Times a character has beaten this Rift before (request #49), not counting `exceptRunId`. */
@@ -8,6 +8,8 @@ export const riftsRepository = {
     characterId: string,
     riftId: string,
     exceptRunId: string,
+    /** Request #140: only the runs that ended since then. */
+    since?: Date,
   ): Promise<number> {
     const [row] = await db
       .select({ n: sql<number>`count(*)::int` })
@@ -20,6 +22,7 @@ export const riftsRepository = {
           eq(riftRuns.status, 'victory'),
           isNull(riftRunParticipants.leftAt),
           ne(riftRuns.id, exceptRunId),
+          since ? gte(riftRuns.endedAt, since) : undefined,
         ),
       );
     return row?.n ?? 0;

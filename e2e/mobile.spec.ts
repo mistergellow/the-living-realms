@@ -45,7 +45,7 @@ test('a Rift fight on a phone keeps going (request #101)', async ({ page }) => {
   const id = characters.find((c) => c.name === name)!.id;
   const west = REGIONS.west.capital!.hex;
   const dest = riftSites()
-    .filter((s) => s.rift!.tier === 1)
+    .filter((s) => s.rift!.tier === 1 && !s.dungeon)
     .sort((a, b) => hexDistance(west, a) - hexDistance(west, b))[0]!;
   const moved = await page.request.post(`/api/characters/${id}/move`, {
     data: { to: { q: dest.q, r: dest.r } },

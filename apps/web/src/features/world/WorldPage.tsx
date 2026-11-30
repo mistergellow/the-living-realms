@@ -175,7 +175,16 @@ function HexInfo({
   return (
     <span data-testid="hex-info" className="hex-info">
       <strong>{title}</strong>
-      {tile?.rift && (
+      {tile?.dungeon && (
+        <span
+          className="hex-tag rift"
+          data-testid="hex-dungeon"
+          title="A fixed dungeon: it never moves. Its loot can be taken once a day."
+        >
+          {tile.dungeon.name} · tier {tile.dungeon.tier}
+        </span>
+      )}
+      {tile?.rift && !tile.dungeon && (
         <span
           className="hex-tag rift"
           title={`Rifts move every day. This one closes at ${nextRiftReset().toLocaleTimeString()}.`}

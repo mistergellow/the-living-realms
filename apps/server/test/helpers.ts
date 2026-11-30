@@ -129,7 +129,7 @@ export async function placeCharacter(
 
 /** A tier-1 Rift entrance (no extra difficulty): its id and hex. */
 export function firstRiftSite() {
-  const h = riftSites().find((s) => s.rift!.tier === 1)!;
+  const h = riftSites().find((s) => s.rift!.tier === 1 && !s.dungeon)!;
   return { id: h.rift!.id, hex: { q: h.q, r: h.r } };
 }
 

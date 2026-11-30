@@ -169,6 +169,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D157 | Pedidos #131–#133: **nada de barras de deslizar** (tudo a caber no ecrã como num jogo); eventos das Rifts **importantes** (ganhos e riscos claros, tenta o melhor do grupo, sem lista de escolha)                                                                                                                                                                                                                                    | 2026-11-30 | `events.ts`, `run.ts`, várias páginas                                                                                                            |
 | D158 | Pedido #138: **rank de aventureiro E → S** (guilda das animes); o rank dá **missões melhores, acesso a Rifts de tier alto e insígnia**; sobe-se com **pontos + exame**; os contratos diários **viram missões da guilda**. Pedido #139: skills interessantes — **burst que escala com a arma, preparar e rebentar, posturas/auras e reações**                                                                                         | 2026-11-30 | `adventurer.ts`, `world-life.ts`                                                                                                                 |
 | D159 | Pedido #141: as missões são **de aventureiro**, não de guilda (o "guilda" foi só um exemplo). Pedido #142: **atividades só em tempo real** (sem AP); enquanto trabalha não pode fazer mais nada (nem sair do hex, nem entrar em Rifts); pode **cancelar** quando quiser e fica com a parte proporcional ao tempo gasto | 2026-11-30 | `professions.service.ts`, `busy.ts` |
+| D160 | Pedido #140: **dungeons fixas no mundo** (grutas, criptas, ruínas, minas, torres) = **Rifts permanentes** (mapa ramificado até um boss, solo ou lobby; nunca fecham); **loot 1× por dia** por personagem (pode repetir sem loot); **~2 por região** (uma fácil perto da capital, uma difícil longe), tiers 1–5 | 2026-11-30 | `content/dungeons.ts`, `world-map.ts` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -356,6 +357,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A180 | Prémio dos skills (pedido #137)                                  | Os skills aprendidos valem 1,45× o orçamento por Focus/Mana (os ataques das armas ficam entre 0,75× e 1,6×, média ~1,17×); números reescritos com `normalize-abilities.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `SKILL_POWER` (`ability-power.ts`)                                                                                                                |
 | A181 | Rank de aventureiro (pedido #138)                                | Pontos para abrir o exame: E→D 100, D→C 300, C→B 700, B→A 1500, A→S 3000; exame = vencer uma Rift do tier rank+1 (E→D tier 1 … A→S tier 5); tier máximo por rank: E 1, D 2, C 3, B 4, A/S 5; 4 missões por dia (entregar recolha, entregar produto, caçar, vencer uma Rift do tier ≥ rank), +60 % de tamanho e recompensa por rank; pontos: entregar 10, caçar 15, Rift 25 (× rank)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `ADVENTURER_RULES` (`adventurer.ts`), `CONTRACT_RULES` (`world-life.ts`)                                                                          |
 | A182 | Skills novos (pedido #139)                                       | Burst: Flurry 3×55 % da arma (3 Focus), Whirlwind 90 % nos dois mais próximos (3), Headshot 140 % e, contra Marked, +2 Focus de volta (3), Quick Jab 50 % + Bleed 2 (1); Rebentar: Hemorrhage 60 % + 3 por ponto de Bleed e 1 Focus de volta (2), Combust 8–10 mágico + 2 por ponto de Burn e 1 Focus (2 + 3 Mana); Posturas (o combate todo): Berserk +3 Strength + Rage 1 (2), Riposte 3 (2), Iron Skin Thorns 4 (2), Battle Cry +3 Strength ao grupo (3); Reações: Last Stand 40 % uma vez abaixo de 30 % (2), Sniper’s Focus Opportunist 1 (1). Orçamento: golpe de arma de referência 14, postura = 4 rondas, payoff conta 50 %                                                                                                                                                                                                      | `content/skills/*`, `BUDGET_RULES` (`balance.ts`)                                                                                                 |
+| A183 | Dungeons fixas (pedido #140)                                    | 8 dungeons: West — Mossback Cave (gruta, T1, hollow, 4–6 hexes da capital) e The Sunken Crypt (cripta, T3, drowned, ≥ 9); East — Glimmer Mine (mina, T1, crystal) e The Ashen Chapel (ruínas, T2, cult); North — Howling Barrow (cripta, T2, hollow) e Shardspire (torre, T3, crystal); Riftlands — The Weeping Pit (gruta, T4, drowned) e Heartstone Ruins (ruínas, T5, heart, junto ao coração). Repetir no mesmo dia: sem itens, ouro nem troféu; a reputação conta só as vitórias do dia (100 %, 50 %…). Rifts diárias nunca abrem a ≤ 2 hexes de uma dungeon; dungeons a ≥ 4 hexes umas das outras | `DUNGEONS`, `DUNGEON_RULES` (`content/dungeons.ts`) |
 
 ---
 
@@ -3005,8 +3007,32 @@ Ficheiros: `abilities.ts` (`AbilityEffect`, `describeEffects`, estados),
 **Pedido:** "também pode haver dungeons 'fixas' no mundo. Tipo grutas e isso.
 Assim o mapa vai-se tornando mais interessante."
 
-**Estado:** registado, ainda por desenhar (ver proposta de masmorra a pé,
-`docs/DUNGEON_CRAWL.md`, que espera respostas do dono).
+**Respostas do dono (D160):** Rift permanente; loot 1× por dia; ~2 por região.
+
+**Resultado (A183):**
+
+- 8 dungeons fixas (gruta, cripta, ruínas, mina, torre), duas por região, tiers
+  1–5, cada uma com o seu nome e tema; a posição é escolhida de forma
+  determinística (região, distância à capital/coração, terreno preferido).
+- São Rifts que **nunca fecham** (`isRiftOpen`), com `MapHex.dungeon`; as Rifts
+  diárias afastam-se delas. Entram-se pela página da Rift (solo ou lobby), com
+  o rank de aventureiro do tier.
+- **Loot 1× por dia:** a segunda vitória no mesmo dia (UTC) não dá itens, ouro
+  nem troféu (`RunRewardsDto.dailyLootUsed`, aviso no fim da Rift); a
+  reputação conta só as vitórias desse dia.
+- Mapa: marcador próprio por tipo (rocha com boca, arco de pedra, cripta com
+  cruz, torre) com nome e tier; etiqueta no hex; nota no cartão da Rift;
+  ação "Enter Mossback Cave · tier 1" no ecrã do hex.
+
+Ficheiros: `content/dungeons.ts` (novo), `world-map.ts` (`placeDungeons`,
+`dungeonSites`, `dungeonHex`, `MapHex.dungeon`), `rifts.ts` (`siteRift`,
+`RiftDef.dungeon`), `locations.ts`, `shared/combat.ts` (`RiftDto.dungeon`,
+`RunRewardsDto.dailyLootUsed`), `rifts.service.ts` (`toRiftDto`, `finish`),
+`rifts.repository.ts` (`victoriesIn(…, since)`), web `map-scene.ts`
+(`dungeonMarker`), `WorldPage.tsx`, `RiftsPage.tsx`, `EndOverlay.tsx`; testes
+`game-core/test/dungeons.test.ts`, `server/test/dungeons.test.ts`,
+`world-systems.test.ts`, `helpers.ts` (`firstRiftSite` sem dungeons), e2e
+`foundation.spec.ts`/`mobile.spec.ts` (Rift de tier 1 que não é dungeon).
 
 ### #141 — 2026-11-30 — Missões de aventureiro, não de guilda
 

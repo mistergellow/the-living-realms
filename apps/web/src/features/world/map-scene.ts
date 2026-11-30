@@ -429,7 +429,8 @@ export class MapScene implements PixiScene {
       const base = terrainTint(REGION_COLORS[h.region], h.terrain);
       fill.poly(pts).fill(mix(mix(base, C.bg, 0.45), base, hexNoise(h) * 0.35));
       this.drawTerrainGlyph(h, x, y);
-      if (h.rift) this.siteLayer.addChild(this.riftMarker(x, y, h.rift.tier));
+      if (h.dungeon) this.siteLayer.addChild(this.dungeonMarker(x, y, h.dungeon));
+      else if (h.rift) this.siteLayer.addChild(this.riftMarker(x, y, h.rift.tier));
       lines.poly(pts).stroke({ width: 1, color: mix(base, C.text, 0.15), alpha: 0.35 });
 
       // Edges towards the sea (coast) or another region (border).
@@ -570,6 +571,66 @@ export class MapScene implements PixiScene {
     label.anchor.set(0.5, 0);
     label.position.set(0, 15);
     c.addChild(ring, label);
+    return c;
+  }
+
+  /**
+   * Request #140: a fixed dungeon — a stone entrance (arch) with its name and
+   * tier, so the map has landmarks that never move.
+   */
+  private dungeonMarker(
+    x: number,
+    y: number,
+    d: { name: string; kind: string; tier: number },
+  ): Container {
+    const c = new Container();
+    c.position.set(x, y);
+    const stone = 0x6e6656;
+    const g = new Graphics();
+    if (d.kind === 'tower') {
+      g.rect(-6, -16, 12, 24).fill({ color: stone }).stroke({ width: 2, color: 0x2a2620 });
+      g.poly([-8, -16, 0, -24, 8, -16])
+        .fill({ color: 0x8a5a3a })
+        .stroke({ width: 2, color: 0x2a2620 });
+      g.rect(-2.5, -2, 5, 10).fill({ color: 0x15110c });
+    } else if (d.kind === 'ruins' || d.kind === 'crypt') {
+      g.rect(-12, -10, 5, 18).fill({ color: stone }).stroke({ width: 2, color: 0x2a2620 });
+      g.rect(7, -10, 5, 18).fill({ color: stone }).stroke({ width: 2, color: 0x2a2620 });
+      g.rect(-13, -14, 26, 5).fill({ color: stone }).stroke({ width: 2, color: 0x2a2620 });
+      g.rect(-7, -9, 14, 17).fill({ color: 0x15110c });
+      if (d.kind === 'crypt')
+        g.rect(-1, -6, 2, 9)
+          .fill({ color: 0xbdb39a })
+          .rect(-3.5, -3.5, 7, 2)
+          .fill({ color: 0xbdb39a });
+    } else {
+      // Cave / mine: a rock mound with a dark mouth.
+      g.poly([-15, 8, -9, -8, -2, -13, 6, -10, 14, 8])
+        .fill({ color: stone })
+        .stroke({ width: 2, color: 0x2a2620 });
+      g.ellipse(0, 3, 6, 6).fill({ color: 0x15110c });
+      if (d.kind === 'mine')
+        g.rect(-7, -4, 14, 2.5)
+          .fill({ color: 0x8a5a3a })
+          .rect(-7, -4, 2.5, 12)
+          .fill({ color: 0x8a5a3a })
+          .rect(4.5, -4, 2.5, 12)
+          .fill({ color: 0x8a5a3a });
+    }
+    const label = new Text({
+      text: `${d.name} · T${d.tier}`,
+      style: {
+        fontFamily: FONT,
+        fontSize: 10,
+        fontWeight: '800',
+        fill: 0xe2d6bb,
+        stroke: { color: 0x000000, width: 3, join: 'round' },
+      },
+      resolution: 3,
+    });
+    label.anchor.set(0.5, 0);
+    label.position.set(0, 11);
+    c.addChild(g, label);
     return c;
   }
 

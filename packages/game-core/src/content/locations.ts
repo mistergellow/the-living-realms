@@ -224,8 +224,12 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
     ? [
         {
           id: 'rifts',
-          label: `Enter the Rift · tier ${rift.tier}`,
-          description: 'Alone or with a party gathered here.',
+          label: rift.dungeon
+            ? `Enter ${rift.name} · tier ${rift.tier}`
+            : `Enter the Rift · tier ${rift.tier}`,
+          description: rift.dungeon
+            ? 'A fixed dungeon: alone or with a party. Loot once a day.'
+            : 'Alone or with a party gathered here.',
           available: true,
         },
       ]

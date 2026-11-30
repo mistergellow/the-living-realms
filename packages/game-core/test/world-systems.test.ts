@@ -44,7 +44,7 @@ describe('terrain and Rift entrances (request #43)', () => {
   });
 
   it('Rifts form a pyramid of threat; high tiers sit deep in the Riftlands (request #55)', () => {
-    const sites = riftSites();
+    const sites = riftSites().filter((s) => !s.dungeon); // fixed dungeons apart (#140)
     const count = (t: number) => sites.filter((s) => s.rift!.tier === t).length;
     expect(sites).toHaveLength(RIFT_LAYOUT_RULES.perTier.reduce((a, b) => a + b, 0));
     for (let t = 1; t < RIFT_TIERS; t++) expect(count(t)).toBeGreaterThan(count(t + 1));
@@ -56,12 +56,14 @@ describe('terrain and Rift entrances (request #43)', () => {
 
   it('some low Rifts open inside the nations (over a few days)', () => {
     const days = [0, 1, 2, 3, 4].map((d) => new Date(Date.UTC(2026, 10, 1 + d)));
-    const inNations = days.flatMap((d) => riftSites(d).filter((s) => s.region !== 'riftlands'));
+    const inNations = days.flatMap((d) =>
+      riftSites(d).filter((s) => s.region !== 'riftlands' && !s.dungeon),
+    );
     expect(inNations.length).toBeGreaterThan(0);
     for (const s of inNations) expect(s.rift!.tier).toBeLessThanOrEqual(2);
   });
 
-  it('Rifts move every day; yesterday\'s Rift still resolves but is closed', () => {
+  it("Rifts move every day; yesterday's Rift still resolves but is closed", () => {
     const today = new Date(Date.UTC(2026, 10, 22, 12));
     const tomorrow = new Date(Date.UTC(2026, 10, 23, 12));
     const a = riftSites(today).map((s) => s.rift!.id);

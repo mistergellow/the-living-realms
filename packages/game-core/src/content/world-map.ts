@@ -1,5 +1,6 @@
 import type { HexCoord, NationId } from '@realms/shared';
 import { hexDistance, hexKey, hexNeighbors } from '../hex.js';
+import { DUNGEON_RULES, DUNGEON_TERRAINS, DUNGEONS, type DungeonKind } from './dungeons.js';
 
 /*
  * The world map: one continent split into four regions (placeholder layout,
@@ -98,8 +99,13 @@ export interface MapHex {
    * Rifts and the Rift threat get harder with depth.
    */
   riftDepth: number | null;
-  /** A Rift entrance on this hex, with its difficulty tier (1 … RIFT_TIERS). */
+  /**
+   * A Rift entrance on this hex, with its difficulty tier (1 … RIFT_TIERS).
+   * A fixed dungeon (request #140) is also a Rift entrance that never moves.
+   */
   rift: { id: string; tier: number } | null;
+  /** Request #140: a fixed dungeon (cave, crypt…) that is always on this hex. */
+  dungeon: { id: string; name: string; kind: DungeonKind; tier: number } | null;
 }
 
 /** Stable pseudo-random value per hex in [0, 1) (no Math.random: deterministic). */
@@ -221,6 +227,7 @@ function buildMap(): Map<string, MapHex> {
       capital: null,
       riftDepth: null,
       rift: null,
+      dungeon: null,
     });
     queue.push(...hexNeighbors(h));
   }
@@ -234,6 +241,7 @@ function buildMap(): Map<string, MapHex> {
       capital: c.name,
       riftDepth: null,
       rift: null,
+      dungeon: null,
     });
   }
   carveRivers(out);
@@ -242,6 +250,63 @@ function buildMap(): Map<string, MapHex> {
 }
 
 const WORLD_MAP = buildMap();
+
+/**
+ * Request #140: where each fixed dungeon stands. Deterministic: in its region,
+ * at the def's distance from the capital (or the Riftlands' heart), on the
+ * terrain its kind prefers, never on a river, a city or next to another one.
+ */
+function placeDungeons(): Map<string, (typeof DUNGEONS)[number]> {
+  const out = new Map<string, (typeof DUNGEONS)[number]>();
+  const placed: HexCoord[] = [];
+  const all = [...WORLD_MAP.values()];
+  DUNGEONS.forEach((d, i) => {
+    const anchor = REGIONS[d.region].capital?.hex ?? RIFTLANDS_CENTER;
+    const free = all.filter(
+      (h) =>
+        h.region === d.region &&
+        h.terrain !== 'river' &&
+        h.terrain !== 'city' &&
+        placed.every((p) => hexDistance(p, h) >= DUNGEON_RULES.minSpacing),
+    );
+    const inRange = (h: MapHex) => {
+      const dist = hexDistance(anchor, h);
+      return dist >= d.distance[0] && dist <= d.distance[1];
+    };
+    let pick: MapHex | undefined;
+    for (const terrain of [...DUNGEON_TERRAINS[d.kind], null]) {
+      const pool = free.filter((h) => inRange(h) && (terrain === null || h.terrain === terrain));
+      pick = pool.sort((a, b) => noise(a.q, a.r, 500 + i) - noise(b.q, b.r, 500 + i))[0];
+      if (pick) break;
+    }
+    // Fallback: the closest free hex of the region to the wanted distance.
+    pick ??= free.sort(
+      (a, b) =>
+        Math.abs(hexDistance(anchor, a) - d.distance[0]) -
+        Math.abs(hexDistance(anchor, b) - d.distance[0]),
+    )[0];
+    if (!pick) return;
+    placed.push(pick);
+    out.set(hexKey(pick), d);
+  });
+  return out;
+}
+
+const DUNGEON_HEXES = placeDungeons();
+
+/** Request #140: every fixed dungeon with its hex. */
+export function dungeonSites(): Array<{ id: string; q: number; r: number }> {
+  return [...DUNGEON_HEXES.entries()].map(([k, d]) => {
+    const [q, r] = k.split(',').map(Number) as [number, number];
+    return { id: d.id, q, r };
+  });
+}
+
+/** The hex of a fixed dungeon (by its id), or null. */
+export function dungeonHex(id: string): HexCoord | null {
+  const s = dungeonSites().find((x) => x.id === id);
+  return s ? { q: s.q, r: s.r } : null;
+}
 
 /*
  * Rift entrances (request #55): they move every day (UTC). Each day has its
@@ -304,7 +369,8 @@ export function riftLayout(day: number): Map<string, { id: string; tier: number 
     (h) =>
       h.terrain !== 'river' &&
       h.terrain !== 'city' &&
-      capitals.every((c) => hexDistance(c, h) >= RIFT_LAYOUT_RULES.capitalDistance),
+      capitals.every((c) => hexDistance(c, h) >= RIFT_LAYOUT_RULES.capitalDistance) &&
+      dungeonSites().every((d) => hexDistance(d, h) > DUNGEON_RULES.riftSpacing),
   );
   // A different shuffle every day.
   const order = [...land].sort(
@@ -333,10 +399,16 @@ export function riftLayout(day: number): Map<string, { id: string; tier: number 
   return out;
 }
 
-const withRift = (h: MapHex, day: number): MapHex => ({
-  ...h,
-  rift: riftLayout(day).get(hexKey(h)) ?? null,
-});
+const withRift = (h: MapHex, day: number): MapHex => {
+  const d = DUNGEON_HEXES.get(hexKey(h));
+  if (d)
+    return {
+      ...h,
+      rift: { id: d.id, tier: d.tier },
+      dungeon: { id: d.id, name: d.name, kind: d.kind, tier: d.tier },
+    };
+  return { ...h, rift: riftLayout(day).get(hexKey(h)) ?? null };
+};
 
 /** Every land hex of the continent, with today's Rift entrances. */
 export function worldMapHexes(now: Date = new Date()): MapHex[] {
@@ -356,7 +428,7 @@ export function regionAt(h: HexCoord): RegionDef | null {
   return m ? REGIONS[m.region] : null;
 }
 
-/** Today's Rift entrances. */
+/** Today's Rift entrances (and the fixed dungeons, request #140). */
 export function riftSites(now: Date = new Date()): MapHex[] {
   return worldMapHexes(now).filter((h) => h.rift);
 }
@@ -366,6 +438,8 @@ export function riftSites(now: Date = new Date()): MapHex[] {
  * still knows where it is), or null.
  */
 export function riftSiteById(id: string): MapHex | null {
+  const dh = dungeonHex(id);
+  if (dh) return mapHexAt(dh);
   const p = parseRiftId(id);
   const h = p && WORLD_MAP.get(hexKey(p));
   return h && p ? { ...h, rift: { id, tier: p.tier } } : null;
@@ -373,6 +447,8 @@ export function riftSiteById(id: string): MapHex | null {
 
 /** Whether a Rift entrance is open now (Rifts move every day). */
 export function isRiftOpen(id: string, now: Date = new Date()): boolean {
+  // Request #140: fixed dungeons never close.
+  if (dungeonHex(id)) return true;
   const p = parseRiftId(id);
   if (!p) return false;
   return riftLayout(riftDay(now)).get(hexKey(p))?.id === id;

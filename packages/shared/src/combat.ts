@@ -275,6 +275,8 @@ export interface RiftDto {
   /** Map entrance (request #43): difficulty tier and hex; null on templates. */
   tier: number | null;
   site: HexCoord | null;
+  /** Request #140: a fixed dungeon (never closes; loot once a day). */
+  dungeon: { kind: string; kindName: string } | null;
 }
 
 export interface MapNodeDto {
@@ -422,6 +424,8 @@ export interface RunRewardsDto {
   gold?: number;
   /** Request #138: passed the adventurer rank exam — the new rank letter. */
   rankUp?: string;
+  /** Request #140: this fixed dungeon's loot was already taken today (no items or gold). */
+  dailyLootUsed?: boolean;
   /** Request #49: how many times you have beaten this Rift (1 = first time). */
   clearNumber?: number;
   /** Share of the Rift's reputation for this clear (100, 50, 25, then 0). */

@@ -6,6 +6,7 @@ import type { HexCoord } from '@realms/shared';
 import type { MapTemplate } from '../rift/map.js';
 import { parseRiftId, riftSiteById } from './world-map.js';
 import { getRiftTheme, themeFor, type RiftTheme } from './themes.js';
+import { DUNGEON_KIND_NAMES, getDungeon, type DungeonKind } from './dungeons.js';
 import { NAMED_ITEMS } from './named.js';
 
 /*
@@ -63,6 +64,8 @@ export interface RiftDef {
    */
   tier?: number;
   site?: HexCoord;
+  /** Request #140: a fixed dungeon (never closes, loot once a day). */
+  dungeon?: { kind: DungeonKind };
   /** Dungeon Threat the run starts with (deeper Rifts start more restless). */
   startingThreat?: number;
 }
@@ -512,14 +515,20 @@ function siteRift(id: string): RiftDef | undefined {
   const base = RIFTS.shattered_breach as RiftDef;
   const tier = h.rift.tier;
   const t = tier - 1;
+  // Request #140: a fixed dungeon has its own name and theme.
+  const dungeon = getDungeon(id);
   // Request #71: each entrance opens into a theme (stable for that Rift).
-  const theme: RiftTheme = themeFor(h.q, h.r, tier, parseRiftId(id)?.day ?? 0);
+  const theme: RiftTheme =
+    (dungeon && getRiftTheme(dungeon.theme)) || themeFor(h.q, h.r, tier, parseRiftId(id)?.day ?? 0);
   return {
     ...base,
     map: mapTemplateForTier(tier),
     id,
-    name: `${theme.name} (${h.q}, ${h.r})`,
-    description: `${RIFT_TIER_RULES.names[t] ?? 'Rift'}, tier ${tier}. ${theme.description}`,
+    name: dungeon ? dungeon.name : `${theme.name} (${h.q}, ${h.r})`,
+    description: dungeon
+      ? `${DUNGEON_KIND_NAMES[dungeon.kind]}, tier ${tier}. ${dungeon.description} ${theme.description}`
+      : `${RIFT_TIER_RULES.names[t] ?? 'Rift'}, tier ${tier}. ${theme.description}`,
+    ...(dungeon ? { dungeon: { kind: dungeon.kind } } : {}),
     tier,
     theme: { id: theme.id, name: theme.name, description: theme.description },
     encounters: { combat: theme.combat, elite: theme.elite, boss: theme.boss },
