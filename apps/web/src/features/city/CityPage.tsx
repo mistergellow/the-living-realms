@@ -430,45 +430,6 @@ type Props = {
   run: (path: string, body: Record<string, unknown>) => void;
 };
 
-function ItemRow({
-  item,
-  children,
-  drag,
-  tip,
-}: {
-  item: ItemDto;
-  children: React.ReactNode;
-  /** Tooltip content instead of the item card (the blacksmith's comparison). */
-  tip?: React.ReactNode;
-  /** Pointer handlers from `useDragAndDrop` (storage). */
-  drag?: React.HTMLAttributes<HTMLLIElement>;
-}) {
-  return (
-    <li
-      className="city-row"
-      data-rarity={item.rarity}
-      data-draggable={drag ? true : undefined}
-      data-testid={`city-item-${item.defId}`}
-      {...drag}
-    >
-      <span className="city-icon">
-        <ItemIcon item={item} />
-      </span>
-      <span className="city-name">
-        <strong className="rarity-text">
-          {item.name}
-          {item.quantity > 1 ? ` ×${item.quantity}` : ''}
-        </strong>
-        <span className="city-tip" data-wide={tip ? true : undefined}>
-          {tip ?? <ItemTooltipBody item={item} />}
-        </span>
-      </span>
-      <span className="spacer" />
-      {children}
-    </li>
-  );
-}
-
 /**
  * General store (request #50; grid with search and filters, request #59):
  * the offers and your bag are grids of item tiles. Click a tile to pick it,
@@ -878,101 +839,209 @@ function Storage({ city, busy, run }: Props) {
   );
 }
 
+/**
+ * Requests #50/#54/#149/#150/#152: the blacksmith. Pick a weapon or armour
+ * on the left; on the right, what the next level costs as item cards (icon,
+ * quantity, quality, what you have), the chance, what changes, and the button.
+ */
 function Blacksmith({ city, busy, run }: Props) {
   const [blessing, setBlessing] = useState(false);
+  const [pickId, setPickId] = useState<string | null>(null);
   // Weapons and (request #150) armour.
-  const weapons = [
+  const gear = [
     ...Object.values(city.sheet.equipment).filter((i): i is ItemDto => !!i),
     ...city.sheet.inventory,
   ].filter((i) => city.upgrades[i.id]);
+  const equippedIds = new Set(
+    Object.values(city.sheet.equipment)
+      .filter((i): i is ItemDto => !!i)
+      .map((i) => i.id),
+  );
+  const w = gear.find((i) => i.id === pickId) ?? gear[0];
+  const q = w ? city.upgrades[w.id]! : null;
+  const useScroll = blessing && city.blessingScrolls > 0;
+  const missingMat = !!q?.material && q.material.have < q.material.qty;
+  const missingEss = !!q?.essence && q.essence.have < q.essence.qty;
+  const noGold = !!q && city.sheet.gold < q.gold;
   return (
-    <section className="panel" data-testid="blacksmith">
+    <section className="panel smith" data-testid="blacksmith">
       <div className="panel-title">
         <span>Blacksmith</span>
       </div>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        Weapons and armour go up to +10. +1 to +3: gold and luck. +4 to +10: also a material — the
-        weapon&apos;s family material, or for armour <ItemName defId="leather" /> (light),{' '}
-        <ItemName defId="linen" /> (medium) or <ItemName defId="iron_ingot" /> (heavy) —{' '}
-        <strong>Fine</strong> or better for +4/+5, <strong>Superior</strong> for +6/+7,{' '}
-        <strong>Exceptional</strong> for +8 to +10 (the poorest that qualifies is used, from your
-        bag or this city&apos;s storage). A failed upgrade <strong>destroys the item</strong> —
-        unless you use a <ItemName defId="blessing_scroll" />: then it only loses 1 level.{' '}
-        <strong>The gold, the materials and the scroll are always used up</strong>, even when the
-        upgrade fails.
-      </p>
-      <label className="row" style={{ gap: 6 }}>
-        <input
-          type="checkbox"
-          checked={blessing && city.blessingScrolls > 0}
-          disabled={city.blessingScrolls === 0}
-          onChange={(e) => setBlessing(e.target.checked)}
-        />
-        Use a <ItemName defId="blessing_scroll" /> ({city.blessingScrolls} in your bag)
-      </label>
-      <ul className="city-list">
-        {weapons.map((w) => {
-          const q = city.upgrades[w.id]!;
-          const missing =
-            (q.material && q.material.have < q.material.qty) ||
-            (q.essence && q.essence.have < q.essence.qty);
-          return (
-            <ItemRow key={w.id} item={w} tip={<UpgradeCompare item={w} quote={q} />}>
-              <span className="muted small">
-                → +{q.toLevel} · {Math.round(q.chance * 100)}% · {q.gold} gold
-                {q.essence && (
-                  <>
-                    {' · '}
-                    {q.essence.qty} × <ItemName defId={q.essence.defId} /> ({q.essence.have})
-                  </>
-                )}
-              </span>
-              {/* Request #149: what quality it needs and what will go in. */}
-              {q.material && (
-                <span className="upgrade-mat" data-testid={`upgrade-material-${w.id}`}>
-                  <DefIcon defId={q.material.defId} />
-                  <span>
-                    {q.material.qty} × {q.material.name}
-                    {q.material.minGradeName && (
-                      <span className="mat-min" data-rarity={gradeRarity(q.material.minGrade)}>
-                        {' '}
-                        {q.material.minGradeName}
-                      </span>
-                    )}
-                    <span className="muted small">
-                      {q.material.have < q.material.qty
-                        ? ` · you have ${q.material.have} good enough`
-                        : ` · uses ${q.material.uses.map((u) => `${u.qty} ${u.name}`).join(' + ')}`}
+      {gear.length === 0 ? (
+        <p className="muted">Nothing to upgrade: bring a weapon or a piece of armour.</p>
+      ) : (
+        <div className="smith-grid">
+          <ul className="smith-list" aria-label="Weapons and armour">
+            {gear.map((i) => {
+              const iq = city.upgrades[i.id]!;
+              return (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    className="smith-item"
+                    data-rarity={i.rarity}
+                    aria-pressed={i.id === w?.id}
+                    data-testid={`smith-item-${i.defId}`}
+                    onClick={() => setPickId(i.id)}
+                  >
+                    <span className="smith-item-icon">
+                      <ItemIcon item={i} />
                     </span>
-                    {q.material.better && (
-                      <span
-                        className="mat-warn-inline"
-                        title="You have nothing poorer that qualifies"
-                      >
-                        {' '}
-                        ⚠ better than needed
+                    <span className="smith-item-text">
+                      <strong className="rarity-text">{i.name}</strong>
+                      <span className="muted small">
+                        {equippedIds.has(i.id) ? 'Equipped · ' : ''}→ +{iq.toLevel} ·{' '}
+                        {Math.round(iq.chance * 100)}%
                       </span>
-                    )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {w && q && (
+            <div className="smith-detail" data-testid="smith-detail">
+              <header className="smith-head">
+                <span className="smith-big" data-rarity={w.rarity}>
+                  <ItemIcon item={w} />
+                </span>
+                <span className="smith-title">
+                  <strong className="rarity-text" data-rarity={w.rarity}>
+                    {w.name}
+                  </strong>
+                  <span className="smith-levels">
+                    +{q.toLevel - 1} <span className="smith-arrow">→</span> <b>+{q.toLevel}</b>
                   </span>
                 </span>
-              )}
+                <span className="smith-chance" title="Chance that the upgrade works">
+                  <span className="smith-chance-bar">
+                    <i style={{ width: `${Math.round(q.chance * 100)}%` }} />
+                  </span>
+                  <span>
+                    <b>{Math.round(q.chance * 100)}%</b> success
+                  </span>
+                </span>
+              </header>
+
+              <div className="smith-cost" aria-label="What it costs">
+                <div className="smith-card" data-short={noGold || undefined}>
+                  <span className="smith-card-icon smith-coin">
+                    <Icon name="coin" />
+                  </span>
+                  <span className="smith-card-text">
+                    <strong>{q.gold} gold</strong>
+                    <span className="muted small">you have {city.sheet.gold}</span>
+                  </span>
+                </div>
+                {q.material && (
+                  // Request #149: the quality it needs and what will go in.
+                  <div
+                    className="smith-card"
+                    data-short={missingMat || undefined}
+                    data-testid={`upgrade-material-${w.id}`}
+                  >
+                    <span className="smith-card-icon">
+                      <DefIcon defId={q.material.defId} />
+                      <b className="smith-qty">×{q.material.qty}</b>
+                    </span>
+                    <span className="smith-card-text">
+                      <strong>{q.material.name}</strong>
+                      {q.material.minGradeName ? (
+                        <span className="mat-min" data-rarity={gradeRarity(q.material.minGrade)}>
+                          {q.material.minGradeName}
+                        </span>
+                      ) : (
+                        <span className="muted small">any quality</span>
+                      )}
+                      <span className="muted small">
+                        {missingMat
+                          ? `you have ${q.material.have} good enough`
+                          : `uses ${q.material.uses.map((u) => `${u.qty} ${u.name}`).join(' + ')}`}
+                      </span>
+                      {q.material.better && (
+                        <span
+                          className="mat-warn-inline small"
+                          title="You have nothing poorer that qualifies"
+                        >
+                          ⚠ better than needed
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+                {q.essence && (
+                  <div className="smith-card" data-short={missingEss || undefined}>
+                    <span className="smith-card-icon">
+                      <DefIcon defId={q.essence.defId} />
+                      <b className="smith-qty">×{q.essence.qty}</b>
+                    </span>
+                    <span className="smith-card-text">
+                      <strong>{q.essence.name}</strong>
+                      <span className="muted small">you have {q.essence.have}</span>
+                    </span>
+                  </div>
+                )}
+                <label
+                  className="smith-card smith-scroll"
+                  data-on={useScroll || undefined}
+                  data-none={city.blessingScrolls === 0 || undefined}
+                  title="If the upgrade fails, the item loses 1 level instead of breaking"
+                >
+                  <input
+                    type="checkbox"
+                    checked={useScroll}
+                    disabled={city.blessingScrolls === 0}
+                    onChange={(e) => setBlessing(e.target.checked)}
+                    aria-label="Use a Blessing Scroll"
+                  />
+                  <span className="smith-card-icon">
+                    <DefIcon defId="blessing_scroll" />
+                  </span>
+                  <span className="smith-card-text">
+                    <strong>Blessing Scroll</strong>
+                    <span className="muted small">
+                      {city.blessingScrolls === 0
+                        ? 'none in your bag (the store sells them)'
+                        : `optional · you have ${city.blessingScrolls}`}
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <UpgradeCompare item={w} quote={q} />
+
+              <p className="smith-risk" data-safe={useScroll || undefined}>
+                {useScroll
+                  ? 'If it fails, it loses 1 level (the scroll saves it).'
+                  : `If it fails, the ${w.kind === 'armor' ? 'armour' : 'weapon'} breaks.`}{' '}
+                Gold and materials are used up either way.
+              </p>
               <button
-                className="btn btn-sm btn-primary"
-                disabled={busy || !city.capital || city.sheet.gold < q.gold || !!missing}
-                onClick={() =>
-                  run('blacksmith/upgrade', {
-                    itemId: w.id,
-                    blessing: blessing && city.blessingScrolls > 0,
-                  })
-                }
+                className="btn btn-primary smith-go"
+                disabled={busy || !city.capital || noGold || missingMat || missingEss}
+                onClick={() => run('blacksmith/upgrade', { itemId: w.id, blessing: useScroll })}
                 aria-label={`Upgrade ${w.name}`}
               >
-                Upgrade
+                Upgrade to +{q.toLevel}
               </button>
-            </ItemRow>
-          );
-        })}
-      </ul>
+            </div>
+          )}
+        </div>
+      )}
+      <details className="smith-rules">
+        <summary>How upgrades work</summary>
+        <p className="muted small">
+          Weapons and armour go up to +10. +1 to +3: gold and luck. +4 to +10: also a material — the
+          weapon&apos;s family material, or for armour <ItemName defId="leather" /> (light),{' '}
+          <ItemName defId="linen" /> (medium) or <ItemName defId="iron_ingot" /> (heavy):{' '}
+          <strong>Fine</strong> or better for +4/+5, <strong>Superior</strong> for +6/+7,{' '}
+          <strong>Exceptional</strong> for +8 to +10, plus <ItemName defId="void_essence" /> from
+          +8. The poorest material that qualifies is used, from your bag or this city&apos;s
+          storage.
+        </p>
+      </details>
     </section>
   );
 }
@@ -1040,11 +1109,6 @@ function UpgradeCompare({ item, quote }: { item: ItemDto; quote: CityDto['upgrad
           />
         </>
       )}
-      <p className="muted small" style={{ margin: '0.3rem 0' }}>
-        Success chance {Math.round(quote.chance * 100)}%. On failure the{' '}
-        {item.kind === 'armor' ? 'armour' : 'weapon'} breaks, unless you use a Blessing Scroll. The
-        cost is paid either way.
-      </p>
       <div className="compare-after">
         <span className="muted small">After the upgrade</span>
         <ItemTooltipBody item={quote.preview} />

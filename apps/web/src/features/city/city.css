@@ -884,3 +884,225 @@
 .locals .local-offer:has(.local-sell-grades) {
   flex-wrap: wrap;
 }
+
+/* Request #152: the blacksmith — pick on the left, the upgrade on the right. */
+.smith-grid {
+  display: grid;
+  grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
+  gap: var(--space-3, 0.75rem);
+  align-items: start;
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .smith-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.smith-list {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(34rem, 60dvh);
+  overflow-y: auto;
+}
+.smith-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0.2rem;
+  background: rgb(255 255 255 / 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.smith-item:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+.smith-item[aria-pressed='true'] {
+  border-left-color: var(--rarity, var(--accent));
+  background: color-mix(in srgb, var(--rarity, #c9a96a) 14%, transparent);
+}
+.smith-item-icon {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.smith-item-icon .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.smith-item-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+.smith-item-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.smith-detail {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.smith-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.smith-big {
+  flex: none;
+  width: 4.2rem;
+  height: 4.2rem;
+}
+.smith-big .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.smith-title {
+  display: grid;
+  line-height: 1.15;
+}
+.smith-title strong {
+  font-size: 1.25rem;
+}
+.smith-levels {
+  font-size: 1.1rem;
+}
+.smith-levels b {
+  color: var(--torch-hi, #e8bd5f);
+}
+.smith-arrow {
+  opacity: 0.6;
+}
+.smith-chance {
+  margin-left: auto;
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+.smith-chance-bar {
+  width: 9rem;
+  height: 0.45rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.smith-chance-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b3261e, #e0a43a 50%, #6abf69);
+  background-size: 9rem 100%;
+}
+.smith-cost {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: 0.45rem;
+}
+.smith-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.3rem;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
+}
+.smith-card[data-short] {
+  box-shadow: inset 0 0 0 1px rgb(214 80 60 / 0.7);
+  background: rgb(120 20 10 / 0.18);
+}
+.smith-card-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.8rem;
+  height: 2.8rem;
+}
+.smith-card-icon .item-icon {
+  width: 100%;
+  height: 100%;
+}
+.smith-coin .icon {
+  width: 1.8rem;
+  height: 1.8rem;
+  color: #e8bd5f;
+}
+.smith-qty {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.3rem;
+  padding: 0 0.25rem;
+  border-radius: 0.3rem;
+  background: rgb(0 0 0 / 0.8);
+  font-size: 0.8rem;
+}
+.smith-card-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.smith-card-text .mat-min {
+  color: var(--rarity, var(--accent));
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.smith-scroll {
+  cursor: pointer;
+}
+.smith-scroll input {
+  accent-color: #e8bd5f;
+}
+.smith-scroll[data-on] {
+  box-shadow: inset 0 0 0 2px #e8bd5f;
+}
+.smith-scroll[data-none] {
+  opacity: 0.55;
+  cursor: default;
+}
+.smith-detail .upgrade-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  align-items: start;
+  max-width: none;
+}
+.smith-detail .upgrade-compare > strong {
+  display: none;
+}
+.smith-detail .compare-after {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.smith-risk {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #e57373;
+}
+.smith-risk[data-safe] {
+  color: #9ccc65;
+}
+.smith-go {
+  justify-self: start;
+  min-width: 12rem;
+}
+.smith-rules {
+  margin-top: 0.6rem;
+}
+.smith-rules summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

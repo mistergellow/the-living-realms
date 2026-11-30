@@ -3200,3 +3200,22 @@ Ficheiros: `features/items/ItemText.tsx`, `item-text.css`, `FormError.tsx`,
 `CityPage.tsx`, `Trade.tsx`, `Locals.tsx`, `GuildPage.tsx`, `HousePage.tsx`,
 `ProfessionsPage.tsx`, `GatherPanel.tsx`.
 
+### #152 — 2026-11-30 — Ferreiro mais claro, com os ícones do que é preciso
+
+**Pedido:** "o menu do Ferreiro também está horrível. Não devia aparecer os
+ícones dos itens necessários?"
+
+**Resultado:** o ferreiro passou a ter duas colunas. À esquerda, as armas e
+armaduras que podem subir (ícone, nome, "Equipped", próximo nível e
+probabilidade). À direita, o item escolhido: ícone grande, "+3 → +4", barra
+de probabilidade; **cartões com ícone** para tudo o que custa — ouro, o
+material (com a qualidade pedida, o que vai gastar e "⚠ better than
+needed"), a Void Essence e o Blessing Scroll (um cartão que se liga e
+desliga); os cartões em falta ficam a vermelho. Por baixo, a comparação
+(agora/depois e o cartão do item depois da melhoria), o aviso do risco (a
+vermelho; a verde com o scroll) e o botão "Upgrade to +4". As regras longas
+ficaram num "How upgrades work" que se abre.
+
+Ficheiros: `CityPage.tsx` (`Blacksmith`, `UpgradeCompare`; saiu `ItemRow`),
+`city.css` (`.smith-*`), e2e `foundation.spec.ts`.
+
