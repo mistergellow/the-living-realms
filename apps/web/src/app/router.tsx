@@ -1,4 +1,5 @@
 import { createBrowserRouter, Link, Navigate } from 'react-router';
+import { PeoplePage } from '../features/city/Locals';
 import { GuestOnly, RequireAuth } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
@@ -64,6 +65,8 @@ export const router = createBrowserRouter([
           // Request #145: friends are in the top-right Allies menu.
           { path: '/friends', element: <Navigate to="/home" replace /> },
           { path: '/guild', element: <GuildPage /> },
+          // Request #162: the people of your hex, on their own screen.
+          { path: '/people', element: <PeoplePage /> },
           { path: '/professions', element: <ProfessionsPage /> },
           { path: '/professions/inspect/:name', element: <InspectPage /> },
           { path: '/world-boss', element: <WorldBossPage /> },

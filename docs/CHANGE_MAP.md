@@ -880,3 +880,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `station-bar` e custo no botão (`ProfessionsPage.tsx`)
 - **Profissão de crafting nova** = acrescentar a `PROFESSION_STATIONS`, uma estação em `furniture.ts`, a receita em `STATION_RECIPES` e à venda em `FURNITURE_SHOP`. Testes que fabricam usam `crafter()` (capital + ouro)
 
+## People do hex (pedidos #109, #147, #162)
+
+- Ecrã `/people` (`PeoplePage` em `features/city/Locals.tsx`, rota em `router.tsx`, estação People do `HomePage.tsx` é um link); `LocalsPanel` monta `Person { greeting, tabs[] }` — **interação nova com NPCs (rumores, quests…) = um separador novo** na pessoa; CSS `.people-*` em `city.css`
+- Fim da Rift: `EndOverlay.tsx` (`.end-banner`, `.end-tiles`, `.end-damage` em `combat.css`); reparar: `repair-pick` em `ProfessionsPage.tsx`
+

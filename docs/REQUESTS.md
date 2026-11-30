@@ -175,6 +175,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D163 | Pedido #150: **armaduras também se melhoram até +10**. Pedido #151: **sempre que se fala de um item, mostrar o ícone** | 2026-11-30 | `upgradeQuote`, `ItemText.tsx` |
 | D164 | Pedido #156: metas a solo — **tier 1 aceitável com mau equipamento; tier 2 fácil com bom equipamento; tier 3 muito difícil mesmo com bom equipamento** (tiers 4–5 para grupos). Os números do pedido #155 (A190) já cumprem: T1 +0 39–60 %, T2 +5…+10 70–84 %, T3 +7…+10 10–22 % | 2026-11-30 | `RIFT_TIER_RULES.hpByTier/powerByTier` |
 | D165 | Pedido #158: **para fabricar é preciso uma estação**: na capital usa-se a da cidade **a pagar por tentativa**; com a estação **em casa** (nessa capital) é **grátis**; no campo não se fabrica (a recolha continua no campo). As estações para casa **fabricam-se ou compram-se**. As melhorias do ferreiro ficam como estão (já se pagam) | 2026-11-30 | `STATION_RULES`, `PROFESSION_STATIONS` |
+| D166 | Pedido #161: **todas as capitais têm todas as estações** (forja, bancada…), por isso fabricar numa capital funciona sempre (a pagar). Pedido #162: o People abre **num ecrã próprio**; escolhe-se a pessoa e abrem-se **todas as interações** com ela (comprar, vender, explorar; rumores e quests entram depois como novos separadores) | 2026-11-30 | `PeoplePage` (`Locals.tsx`) |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -3365,4 +3366,36 @@ Ficheiros: `content/professions.ts` (`STATION_RULES`, `PROFESSION_STATIONS`,
 `ProfessionDto.station`, `ActivityDto.fee`), `shared/professions.ts`,
 `ProfessionsPage.tsx` (`station-bar`), `professions.css`; testes
 `server/test/professions.test.ts` (`crafter()`).
+
+### #159–#162 — 2026-11-30 — Fim da dungeon, reparação, estações e People
+
+**Pedido:** "assim como o pop do fim da dungeon. Também não gosto do dropdown
+do repair gear: quero uma solução mais visual e não quero que apareça o que
+tem máxima qualidade. E essas coisas só podem ser usadas se na cidade tiver
+os equipamentos — vou assumir que as capitais têm todos. A tab People também
+está caótica e pouco intuitiva, especialmente com mercadores: devia abrir
+noutro sítio; seleciona-se a pessoa e abrem todas as interações possíveis
+(rumores, quests, mercado…); está muito pequeno e claustrofóbico." (D166)
+
+**Resultado:**
+
+- **#159** Fim da Rift: faixa no topo com símbolo e cor do resultado (dourado
+  vitória, vermelho derrota, cinzento fuga) e o nome da Rift; recompensas em
+  quadros (Reputação, Ouro, Itens, Rank se subiu); notas em destaque;
+  "You received" com os cartões dos itens; equipamento danificado em linhas
+  com ícone e barra de qualidade.
+- **#160** Reparar: em vez da lista, uma grelha de cartões (ícone, nome,
+  barra de qualidade, "equipped"/"Broken"); os itens com qualidade 100 não
+  aparecem; sem nada para reparar diz-se isso.
+- **#161** Já era assim (#158): todas as capitais têm todas as estações.
+- **#162** People num ecrã próprio (`/people`, a estação People do Here abre-o):
+  à esquerda cartões grandes de cada pessoa (com o que se pode fazer com
+  ela), à direita o painel da escolhida — retrato, o que diz, e um separador
+  por interação: **Buy**, **Sell** (caravanas, por qualidade), **Explore**
+  (locais). Rumores e quests ficam como separadores futuros.
+
+Ficheiros: `EndOverlay.tsx`, `combat.css`, `ProfessionsPage.tsx`
+(`repair-pick`), `professions.css`, `Locals.tsx` (`PeoplePage`,
+`LocalsPanel` com separadores), `city.css`, `router.tsx` (`/people`),
+`HomePage.tsx`, `GameShell.tsx`; e2e `foundation.spec.ts`.
 

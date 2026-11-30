@@ -349,7 +349,8 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await page.getByRole('button', { name: 'Abandon' }).click();
   await expect(page.getByTestId('run-result')).toContainText('You fled the Rift');
   // Request #43: a lost Rift costs every equipped item 1–3% durability.
-  await expect(page.getByTestId('run-result')).toContainText(/Training Sword: quality 9[789]/);
+  // Request #159: the damaged gear as a line with a quality bar.
+  await expect(page.getByTestId('run-result')).toContainText(/Training Sword9[789]\/100/);
 });
 
 test('rooms without a fight never lock the run, on a phone too (request #70)', async ({ page }) => {
@@ -489,14 +490,14 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   await expect(page.getByTestId('profession-job')).toHaveAttribute('data-status', 'done');
   await expect(page.getByTestId('profession-job')).toContainText('Mastery');
   await page.screenshot({ path: 'test-results/screens/10-gathering.png' });
-  // Request #147: the People of the hex, a list of who is here and what they offer.
+  // Requests #147/#162: the People of the hex, on their own screen.
   await page.getByRole('button', { name: 'People', exact: true }).click();
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByTestId('locals')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/10a-people.png' });
-  // Request #148: no more rumours; the same station closes the panel.
+  // Request #148: no more rumours.
+  await page.getByRole('link', { name: '← Back' }).click();
   await expect(page.getByRole('button', { name: 'Rumours', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'People', exact: true }).click();
-  await expect(page.getByTestId('locals')).toHaveCount(0);
   await page.getByRole('link', { name: 'Crafts', exact: true }).click();
   // Request #51: two sections, Novice ranks, the starter rod in the bag.
   await expect(page.getByTestId('section-gathering')).toContainText('Gathering Mastery');

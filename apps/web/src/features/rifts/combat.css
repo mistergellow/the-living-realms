@@ -1790,3 +1790,132 @@
 .cl-tag.dodge {
   color: #8fb8ff;
 }
+
+/* Request #159: the end of a run, as a banner and tiles. */
+.end-card {
+  --end: #e8bd5f;
+  max-width: 40rem;
+  gap: 0.9rem;
+  border-top: 3px solid var(--end);
+}
+.end-card[data-outcome='defeat'] {
+  --end: #e05a4a;
+}
+.end-card[data-outcome='fled'] {
+  --end: #9a9183;
+}
+.end-banner {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 0 0.4rem;
+  background: radial-gradient(
+    ellipse at top,
+    color-mix(in srgb, var(--end) 22%, transparent),
+    transparent 70%
+  );
+}
+.end-sigil {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 2px solid var(--end);
+  color: var(--end);
+  font-size: 1.4rem;
+  box-shadow: 0 0 1.2rem color-mix(in srgb, var(--end) 45%, transparent);
+}
+.end-banner h2 {
+  margin: 0.2rem 0 0;
+  color: var(--end);
+}
+.end-where {
+  font-size: 0.85rem;
+}
+.end-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.5rem;
+}
+.end-tile {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.6rem 0.4rem;
+  border-radius: 0.35rem;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
+}
+.end-tile strong {
+  font-size: 1.6rem;
+  font-family: var(--font-display);
+  color: var(--gold-1, #f3dc9a);
+}
+.end-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.end-tile-label .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.end-tile-rank {
+  box-shadow:
+    inset 0 0 0 2px #e8bd5f,
+    0 0 1rem rgb(232 189 95 / 0.3);
+}
+.end-note {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid #e0a43a;
+  background: rgb(224 164 58 / 0.1);
+  font-size: 0.88rem;
+  text-align: left;
+}
+.end-block {
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+}
+.end-damage {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.end-damage li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 4.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.25rem;
+  background: rgb(255 255 255 / 0.03);
+}
+.end-damage-bar {
+  height: 0.45rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.end-damage-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c62828, #e0a43a 50%, #7fcf79);
+  background-size: 8rem 100%;
+}
+.end-damage-q {
+  text-align: right;
+  font-size: 0.85rem;
+}
+.end-damage li[data-broken] .end-damage-q {
+  color: #ff7b6b;
+  font-weight: 700;
+}

@@ -24,7 +24,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
-import { DefIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon, ItemIcon } from '../characters/sheet/ItemIcon';
 import { GatherPanel } from './GatherPanel';
 import { LootReveal } from './LootReveal';
 import {
@@ -484,8 +484,8 @@ function ProfessionDetail({
     ? [
         ...Object.values(sheet.data.equipment).filter((i): i is NonNullable<typeof i> => !!i),
         ...sheet.data.inventory,
-      ].filter((i) => i.slots.length > 0)
-    : [];
+      ].filter((i) => i.slots.length > 0 && i.quality < 100)
+    : []; // Request #160: only what needs mending (not at full quality).
   const unlocked = p.activities.filter((a) => !a.locked);
   const locked = p.activities.filter((a) => a.locked);
   const rate = p.stats.attempts ? Math.round((p.stats.successes / p.stats.attempts) * 100) : 0;
@@ -627,6 +627,7 @@ function ProfessionDetail({
                 type="button"
                 role="option"
                 className="recipe-tile"
+                aria-label={a.name}
                 aria-selected={pick === a.id}
                 data-locked={a.locked || undefined}
                 data-short={!a.locked && a.inputs.some((i) => i.have < i.qty) ? true : undefined}
@@ -719,18 +720,42 @@ function ProfessionDetail({
                   </p>
                 )}
                 {a.effect && (
-                  <select
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                    aria-label={`Item to ${a.effect}`}
-                  >
-                    <option value="">Choose an item…</option>
+                  // Request #160: pick what to mend from its picture and its wear.
+                  <div className="repair-pick" role="radiogroup" aria-label={`Item to ${a.effect}`}>
+                    {gear.length === 0 && (
+                      <p className="muted small" style={{ margin: 0 }}>
+                        Nothing to repair: all your gear is at full quality.
+                      </p>
+                    )}
                     {gear.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name} · quality {i.quality}
-                      </option>
+                      <button
+                        key={i.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={target === i.id}
+                        aria-label={`${i.name}, quality ${i.quality}`}
+                        className="repair-item"
+                        data-rarity={i.rarity}
+                        data-broken={i.broken || undefined}
+                        onClick={() => setTarget(target === i.id ? '' : i.id)}
+                      >
+                        <span className="repair-icon">
+                          <ItemIcon item={i} />
+                        </span>
+                        <span className="repair-text">
+                          <strong className="rarity-text">{i.name}</strong>
+                          <span className="repair-bar">
+                            <i style={{ width: `${i.quality}%` }} />
+                          </span>
+                          <span className="small">
+                            {i.broken ? 'Broken · ' : ''}
+                            {i.quality}/100
+                            {i.equippedSlot ? ' · equipped' : ''}
+                          </span>
+                        </span>
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 )}
                 <div className="recipe-actions">
                   {/* Request #142: making things takes real time (JobControls); only repairs are instant. */}

@@ -27,7 +27,6 @@ import { useExchangeAction } from '../exchange/api';
 import { FormError } from '../../shared/ui/FormError';
 import { useWorldStore } from '../world/world-store';
 import { LocationScene } from './LocationScene';
-import { LocalsPanel } from '../city/Locals';
 import '../professions/professions.css';
 import { playSfx, useAmbience } from '../../lib/audio';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
@@ -72,7 +71,6 @@ const KIND_LABEL: Record<LocationKind, string> = {
 /** One thing you can do on this hex: a panel here, or a link to its screen. */
 type Station =
   | { key: string; kind: 'gather'; label: string; profession: ProfessionDto; hot: string | null }
-  | { key: string; kind: 'people'; label: string }
   | { key: string; kind: 'link'; label: string; icon: IconName; to: string | null; hint: string };
 
 /**
@@ -111,7 +109,19 @@ export function HomePage() {
             hot: p.site?.motherlode ? 'Motherlode' : p.site?.boom ? 'Boom' : null,
           }));
     // Request #109: the people of this hex (gatherers, the wandering merchant).
-    const people: Station[] = run.data ? [] : [{ key: 'people', kind: 'people', label: 'People' }];
+    // Request #162: the people open on their own screen.
+    const people: Station[] = run.data
+      ? []
+      : [
+          {
+            key: 'link:people',
+            kind: 'link',
+            label: 'People',
+            icon: 'friends',
+            to: '/people',
+            hint: 'Who is here, and everything you can do with them.',
+          },
+        ];
     const links: Station[] = place.actions
       // Request #143: travelling is the World button, not a station here.
       .filter((a) => a.id !== 'npcs' && a.id !== 'map')
@@ -226,7 +236,6 @@ export function HomePage() {
             {open.kind === 'gather' && (
               <GatherPanel p={open.profession} characterId={characterId} jobRunning={jobRunning} />
             )}
-            {open.kind === 'people' && <LocalsPanel characterId={characterId} at={placeKey} />}
           </section>
         )}
 
@@ -303,12 +312,12 @@ function StationButton({
       ? `${s.label}: ${disabled ? 'coming in a later update' : s.hint}`
       : s.kind === 'gather'
         ? `${s.label}: see what you can find here`
-        : 'The people of this place';
+        : '';
   const art =
     s.kind === 'gather' ? (
       <DefIcon defId={s.profession.activities[0]?.drops?.[0]?.items[0]?.itemDefId ?? ''} />
     ) : (
-      <Icon name={s.kind === 'people' ? 'friends' : s.icon} />
+      <Icon name={s.icon} />
     );
   return (
     <button
