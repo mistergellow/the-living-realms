@@ -88,6 +88,15 @@ export function useAllocateAttributes(id: string) {
   });
 }
 
+/** Request #169: a free full reset of the attribute points. */
+export function useResetAttributes(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<CharacterSheetDto>('POST', `/characters/${id}/attributes/reset`, {}),
+    onSuccess: (sheet) => qc.setQueryData(sheetQueryKey(id), sheet),
+  });
+}
+
 /** Prepared skills (request #39); the server returns the updated sheet. */
 export function useLoadout(id: string) {
   const qc = useQueryClient();

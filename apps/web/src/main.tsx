@@ -24,6 +24,7 @@ import './styles/global.css';
 // Request #69: the gothic "Darkest" look (overrides the feature stylesheets).
 import './styles/theme.css';
 import './styles/game-feel.css'; // request #87, loaded last
+import './shared/ui/filters.css'; // request #170: one search/filter look
 
 // Request #112: a page from before a deploy reloads instead of breaking.
 installStaleBuildReload();

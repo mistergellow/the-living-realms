@@ -1,0 +1,337 @@
+/*
+ * Request #169: the hero sheet rework, in the People page's look — warm lit
+ * panels, gold underline tabs, a candle-lit stage for the hero, and every
+ * number explained on hover.
+ */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes hero-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  45% {
+    opacity: 0.65;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+.hero-sheet {
+  height: 100%;
+  min-height: 0;
+  gap: 0.7rem !important;
+}
+.hero-sheet > [role='tabpanel'] {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0 !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- heading + tabs ---- */
+.hero-sheet .sheet-tabs {
+  align-items: flex-end;
+  gap: 0.3rem;
+  border-bottom: 1px solid rgb(201 169 106 / 0.25);
+  animation: hero-rise 260ms ease-out both;
+}
+.hero-sheet .sheet-header {
+  margin-right: 1.4rem;
+  padding-bottom: 0.45rem;
+}
+.hero-sheet .sheet-header h1 {
+  font-size: 1.45rem;
+  letter-spacing: 0.04em;
+}
+.hero-sheet .sheet-tab {
+  padding: 0.45rem 1.1rem 0.55rem;
+  border: 0;
+  background: none;
+  color: #9a8a6e;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 160ms ease;
+}
+.hero-sheet .sheet-tab::after {
+  content: '';
+  position: absolute;
+  top: auto;
+  left: 50%;
+  right: 50%;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #e8bd5f, transparent);
+  box-shadow: none;
+  transition:
+    left 220ms ease,
+    right 220ms ease;
+}
+.hero-sheet .sheet-tab:hover {
+  color: var(--bone);
+}
+.hero-sheet .sheet-tab[aria-selected='true'] {
+  color: var(--gold-1, #f3dc9a);
+  background: none;
+  text-shadow: 0 0 0.8rem rgb(232 189 95 / 0.35);
+}
+.hero-sheet .sheet-tab[aria-selected='true']::after {
+  left: 0;
+  right: 0;
+}
+
+/* ---- the three columns ---- */
+.hero-equip {
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hero-layout {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.hero-layout > section {
+  min-height: 0;
+  border-radius: 0.5rem;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgb(255 160 60 / 0.1), transparent 50%),
+    linear-gradient(180deg, rgb(24 19 14 / 0.94), rgb(10 8 6 / 0.97));
+  box-shadow:
+    inset 0 0 0 1px rgb(201 169 106 / 0.28),
+    0 14px 40px rgb(0 0 0 / 0.5);
+  animation: hero-rise 320ms ease-out both;
+}
+.hero-layout > section:nth-child(2) {
+  animation-delay: 60ms;
+}
+.hero-layout > section:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+/* ---- the hero on a lit stage, gear around ---- */
+.hero-doll {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  overflow: hidden;
+}
+.hero-doll-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+.hero-doll .equip-slot {
+  --cell: clamp(2.4rem, 7.5vh, 3.1rem);
+}
+.hero-doll .equip-label {
+  font-size: 0.6rem;
+}
+.hero-doll-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.hero-doll-light {
+  position: absolute;
+  inset: 4% 0 22%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgb(240 170 80 / 0.32),
+    rgb(160 90 30 / 0.12) 40%,
+    transparent 70%
+  );
+  animation: hero-flicker 5s ease-in-out infinite;
+  pointer-events: none;
+}
+.hero-doll-figure {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.hero-doll-figure::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4%;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(0 0 0 / 0.7), transparent 70%);
+}
+.hero-doll-figure > * {
+  position: relative;
+  z-index: 1;
+  height: 100% !important;
+  width: auto !important;
+  max-height: 20rem;
+}
+.hero-vitals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  flex: none;
+}
+.hero-vital {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.2rem;
+  border-radius: 0.3rem;
+  background: rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  cursor: help;
+  outline: none;
+  transition: box-shadow 160ms;
+}
+.hero-vital:hover,
+.hero-vital:focus-visible {
+  box-shadow: inset 0 0 0 1px rgb(232 189 95 / 0.6);
+}
+.hero-vital span {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.hero-vital strong {
+  font-family: var(--font-title, var(--font-display));
+  font-size: 1.15rem;
+  color: var(--text);
+}
+.hero-vital[data-k='maxHp'] strong {
+  color: #e06a55;
+}
+.hero-vital[data-k='maxMana'] strong {
+  color: #7fa6e6;
+}
+.hero-vital[data-k='focusPerRound'] strong {
+  color: var(--accent-strong);
+}
+
+/* ---- attributes + combat ---- */
+.hero-traits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.hero-traits .attr-line {
+  padding: 0.25rem 0.5rem;
+}
+.hero-traits .attr-lines {
+  gap: 0.22rem;
+}
+.hero-traits .attr-gains {
+  font-size: 0.7rem;
+}
+.hero-traits .attr-sigil {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.hero-reset-confirm {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+.hero-stat-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.hero-stat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.hero-stat-title {
+  grid-column: 1 / -1;
+}
+.hero-stat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.hero-stat-title {
+  font-family: var(--font-title, var(--font-display));
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid rgb(201 169 106 / 0.2);
+}
+.hero-stat {
+  display: flex;
+  flex-direction: column;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  cursor: help;
+  outline: none;
+  transition: background 140ms;
+}
+.hero-stat:hover,
+.hero-stat:focus-visible {
+  background: rgb(232 189 95 / 0.1);
+}
+.hero-stat span {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+.hero-stat strong {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---- the bag ---- */
+.equip-tab .hero-bag {
+  grid-area: auto;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+}
+.equip-tab .hero-bag .bag-grid {
+  max-width: none;
+}
+
+@media (max-width: 75em) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-rows: minmax(0, auto);
+    overflow-y: auto;
+  }
+  .hero-layout > .hero-bag {
+    grid-column: 1 / -1;
+    min-height: 22rem;
+  }
+}
+@media (max-width: 45em) {
+  .hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-stat-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

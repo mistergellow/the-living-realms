@@ -377,7 +377,7 @@ export function AbilitiesTab({
           </div>
           <div className="library-tools">
             <input
-              className="input"
+              className="input bag-search"
               type="search"
               placeholder="Search skills…"
               aria-label="Search skills"

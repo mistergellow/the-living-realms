@@ -180,6 +180,113 @@ export function attributeEffects(k: keyof Attributes): string[] {
 }
 
 /**
+ * Request #169: what ONE point of an attribute gives, as short tags for the
+ * point buy (built from the rules, so it never goes out of date).
+ */
+export function attributeGains(k: keyof Attributes): string[] {
+  const scale = `+${Math.round(STAT_RULES.scalingPerPoint * 100)}% ${k === 'intellect' ? 'spell' : k === 'will' ? 'support' : 'skill'} power`;
+  switch (k) {
+    case 'might':
+      return [scale];
+    case 'agility':
+      return ['+1 Initiative', '+0.5 Dodge', scale];
+    case 'precision':
+      return [
+        `+${STAT_RULES.critPerPrecision}% crit chance`,
+        `+${STAT_RULES.critDamagePerPrecision}% crit damage`,
+        `+1 Focus / ${FOCUS_RULES.precisionPerFocus} pts`,
+      ];
+    case 'endurance':
+      return [
+        `+${STAT_RULES.hpPerEndurance} HP`,
+        `+${STAT_RULES.healingReceivedPerEndurance}% healing taken`,
+      ];
+    case 'intellect':
+      return [`+${STAT_RULES.manaPerIntellect} Mana`, scale];
+    case 'will':
+      return [
+        `+${STAT_RULES.resistPerWill} magic resist`,
+        `+${STAT_RULES.healingPerWill}% healing`,
+        `+${STAT_RULES.potencyPerWill}% status potency`,
+      ];
+  }
+}
+
+/** Request #169: what each derived stat means and where it comes from (tooltips). */
+export const STAT_HELP: Record<keyof DerivedStatsDto, { name: string; what: string; from: string }> = {
+  maxHp: {
+    name: 'Health',
+    what: 'How much damage you take before falling. Carried between Rifts; heals over time.',
+    from: `${STAT_RULES.hpBase} + ${STAT_RULES.hpPerEndurance} per Endurance, plus gear.`,
+  },
+  maxMana: {
+    name: 'Mana',
+    what: 'Spent by spells.',
+    from: `${STAT_RULES.manaBase} + ${STAT_RULES.manaPerIntellect} per Intellect, plus gear.`,
+  },
+  armor: {
+    name: 'Armor',
+    what: 'Cuts physical damage taken. Each point counts less the more you have.',
+    from: `Armour pieces, their quality and upgrades. ${STAT_RULES.mitigationK} armor = −50%.`,
+  },
+  physicalReduction: {
+    name: 'Physical reduction',
+    what: 'Physical damage taken is lowered by this much.',
+    from: 'Your Armor.',
+  },
+  magicResist: {
+    name: 'Magic resist',
+    what: 'Cuts magic damage taken. Each point counts less the more you have.',
+    from: `${STAT_RULES.resistPerWill} per Will, plus gear.`,
+  },
+  magicReduction: {
+    name: 'Magic reduction',
+    what: 'Magic damage taken is lowered by this much.',
+    from: 'Your Magic resist.',
+  },
+  initiative: {
+    name: 'Initiative',
+    what: 'Who acts first: higher goes earlier in the round.',
+    from: '1 per Agility, plus gear.',
+  },
+  critChance: {
+    name: 'Critical chance',
+    what: 'Chance that a hit is critical.',
+    from: `${STAT_RULES.critBase}% + ${STAT_RULES.critPerPrecision}% per Precision (max ${STAT_RULES.maxCrit}%), plus gear.`,
+  },
+  critDamage: {
+    name: 'Critical damage',
+    what: 'How hard a critical hit lands, as % of a normal hit.',
+    from: `${STAT_RULES.critDamageBase}% + ${STAT_RULES.critDamagePerPrecision}% per Precision, plus gear.`,
+  },
+  healingPower: {
+    name: 'Healing done',
+    what: 'Extra healing from your heals.',
+    from: `${STAT_RULES.healingPerWill}% per Will.`,
+  },
+  healingReceived: {
+    name: 'Healing received',
+    what: 'Extra healing you get from any source.',
+    from: `${STAT_RULES.healingReceivedPerEndurance}% per Endurance.`,
+  },
+  manaRegen: {
+    name: 'Mana per turn',
+    what: 'Mana you recover each turn in combat.',
+    from: `${STAT_RULES.manaRegenBase} + 1 per ${STAT_RULES.willPerManaRegen} Will, plus gear.`,
+  },
+  effectPotency: {
+    name: 'Status potency',
+    what: 'Your burns, bleeds, stuns and other statuses hit harder and last better.',
+    from: `${STAT_RULES.potencyPerWill}% per Will.`,
+  },
+  focusPerRound: {
+    name: 'Focus per round',
+    what: 'Focus pays for your skills each round.',
+    from: `${FOCUS_RULES.minimum} at Precision ${FOCUS_RULES.basePrecision}, +1 every ${FOCUS_RULES.precisionPerFocus} points above (max ${FOCUS_RULES.maxPerRound}), plus gear.`,
+  },
+};
+
+/**
  * Request #154 (A189): every armour upgrade level must change something. Armour
  * numbers are small (2–11), so +10 % often rounded to nothing: each level now
  * adds 10 % of the piece's value, but never less than +1.

@@ -128,6 +128,8 @@ export const characters = pgTable(
     attrWill: smallint('attr_will').notNull().default(5),
     /** Attribute points not yet distributed. */
     attributePoints: smallint('attribute_points').notNull().default(0),
+    /** Request #169: full attribute resets already used. */
+    attributeResets: smallint('attribute_resets').notNull().default(0),
     /** Per-character currency earned through activities. */
     reputation: bigint('reputation', { mode: 'number' }).notNull().default(0),
     /** Gold (request #50): from Rifts; spent in shops and at the blacksmith. */

@@ -46,7 +46,12 @@ async function register(page: Page, email: string) {
   await expect(page).toHaveURL(/\/characters\/new$/);
 }
 
-async function createCharacter(page: Page, name: string, kit = 'Sword') {
+async function createCharacter(
+  page: Page,
+  name: string,
+  kit = 'Sword',
+  spend?: (board: ReturnType<Page['getByTestId']>) => Promise<void>,
+) {
   await page.getByLabel('Name').fill(name);
   // Request #43: nation of origin (start in its capital) and a starting kit.
   await page
@@ -57,6 +62,11 @@ async function createCharacter(page: Page, name: string, kit = 'Sword') {
     .getByTestId('starter-kits')
     .getByRole('button', { name: new RegExp(`^${kit}`) })
     .click();
+  // Request #169: every attribute point is spent at creation.
+  const board = page.getByTestId('create-attributes');
+  if (spend) await spend(board);
+  else await board.getByRole('button', { name: /^Suggested for/ }).click();
+  await expect(page.getByTestId('points-remaining')).toContainText('0 / 12');
   await page.getByRole('button', { name: 'Create and enter the world' }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByTestId('self-name')).toHaveText(name);
@@ -229,26 +239,44 @@ test('one active character per account: a second tab takes over', async ({ brows
 test('character system: attributes, starting weapon, sheet and equipment', async ({ page }) => {
   await register(page, `e2e-sheet-${unique()}@example.com`);
   const name = randomName('Archer');
-  await page.screenshot({ path: 'test-results/screens/05-create.png', fullPage: true });
-  await createCharacter(page, name, 'Bow');
+  // Request #169: the point buy is at creation, and says what each point gives.
+  await createCharacter(page, name, 'Bow', async (board) => {
+    await expect(board).toContainText('12 / 12 points left');
+    await expect(page.getByRole('button', { name: 'Create and enter the world' })).toBeDisabled();
+    for (let i = 0; i < 5; i++) await board.getByRole('button', { name: 'Increase Agility' }).click();
+    for (let i = 0; i < 4; i++)
+      await board.getByRole('button', { name: 'Increase Endurance' }).click();
+    await board.getByRole('button', { name: 'Increase Precision' }).click();
+    for (let i = 0; i < 2; i++) await board.getByRole('button', { name: 'Increase Will' }).click();
+    await expect(page.getByTestId('preview-hp')).toHaveText(String(40 + 6 * 9));
+    await page.getByTestId('attr-help-endurance').hover();
+    await expect(page.getByTestId('attr-tip')).toContainText('maximum HP');
+    await page.screenshot({ path: 'test-results/screens/05-create.png' });
+  });
 
   await page.getByRole('link', { name: 'Character', exact: true }).click();
   await expect(page.getByTestId('sheet-name')).toHaveText(name);
-  // Request #43: creation is short; all 12 points are spent here, on the sheet.
-  const allocate = page.getByTestId('allocate');
-  await expect(allocate).toContainText('12 / 12 points left');
-  for (let i = 0; i < 5; i++)
-    await allocate.getByRole('button', { name: 'Increase Agility' }).click();
-  for (let i = 0; i < 4; i++)
-    await allocate.getByRole('button', { name: 'Increase Endurance' }).click();
-  await allocate.getByRole('button', { name: 'Increase Precision' }).click();
-  // Request #131: the attribute table shows once every point is spent.
-  for (let i = 0; i < 2; i++) await allocate.getByRole('button', { name: 'Increase Will' }).click();
-  await page.getByRole('button', { name: 'Confirm attributes' }).click();
   await expect(page.getByTestId('sheet-attr-agility')).toHaveText('10');
   await expect(page.getByTestId('sheet-attr-precision')).toHaveText('6');
   await expect(page.getByTestId('stat-hp')).toHaveText(String(40 + 6 * 9));
+  await page.getByTestId('stat-hp').hover();
+  await expect(page.getByTestId('stat-tip')).toContainText('per Endurance');
   await page.screenshot({ path: 'test-results/screens/06-sheet.png', fullPage: true });
+  // Request #169: one free full reset; the points are spent again on the sheet.
+  await page.getByTestId('reset-attributes').click();
+  await page.getByTestId('reset-confirm').click();
+  const allocate = page.getByTestId('allocate');
+  await expect(allocate).toContainText('12 / 12 points left');
+  for (let i = 0; i < 5; i++)
+    await allocate.getByRole('button', { name: 'Increase Endurance' }).click();
+  await page.getByRole('button', { name: 'Confirm attributes' }).click();
+  await expect(allocate).toContainText('7 / 7 points left');
+  for (let i = 0; i < 5; i++)
+    await allocate.getByRole('button', { name: 'Increase Agility' }).click();
+  for (let i = 0; i < 2; i++) await allocate.getByRole('button', { name: 'Increase Will' }).click();
+  await page.getByRole('button', { name: 'Confirm attributes' }).click();
+  await expect(page.getByTestId('sheet-attr-endurance')).toHaveText('10');
+  await expect(page.getByTestId('reset-attributes')).toHaveCount(0);
 
   // Abilities tab: weapon abilities and basic actions are always there; no skills learned yet.
   await page.getByRole('tab', { name: /Abilities/ }).click();

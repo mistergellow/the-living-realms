@@ -1,12 +1,10 @@
 import {
+  BASE_ATTRIBUTES,
   getItemDef,
   mapHexAt,
   INVENTORY_RULES,
-  ATTRIBUTE_SUMMARIES,
-  attributeEffects,
+  STAT_HELP,
 } from '@realms/game-core';
-import { Rich } from '../../../shared/ui/Rich';
-import { ATTRIBUTE_NAMES } from '@realms/game-core';
 import {
   ATTRIBUTE_KEYS,
   type Attributes,
@@ -18,8 +16,8 @@ import { useState } from 'react';
 import { FormError } from '../../../shared/ui/FormError';
 import { CharacterAvatar } from '../../avatar/CharacterAvatar';
 import { offhandArtFor, weaponArtFor } from '../../avatar/weapon-art';
-import { AttributePicker } from '../AttributePicker';
-import { useAllocateAttributes, useEquipment } from '../api';
+import { AttributeBoard, useStatTips } from '../AttributeBoard';
+import { useAllocateAttributes, useEquipment, useResetAttributes } from '../api';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
 import { GlyphSvg, ItemIcon, SLOT_GLYPH } from './ItemIcon';
 import { ItemTooltipBody } from './ItemTooltip';
@@ -35,8 +33,6 @@ type Filter = ItemFilter;
 const FILTERS = ITEM_FILTERS;
 /** Request #59: the bag is a grid of fixed positions; #94: 8 wide, so all 40 show at once. */
 const COLS = 8;
-
-const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /** Drag payload: an item and where it comes from. */
 type Drag = { item: ItemDto; from: EquipSlot | 'inventory' };
@@ -54,7 +50,6 @@ export function EquipmentTab({
   characterId: string;
 }) {
   const { equip, unequip, use, drop } = useEquipment(characterId);
-  const allocate = useAllocateAttributes(characterId);
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
   const inv = useInventoryActions(characterId);
@@ -79,7 +74,7 @@ export function EquipmentTab({
   // Request #94: pick several bag items and act on them at once.
   const sel = useItemSelection(s.inventory);
   const [confirmDrop, setConfirmDrop] = useState(false);
-  const [statsTab, setStatsTab] = useState<'attributes' | 'combat'>('attributes');
+  const stats = useStatTips();
   const position = useWorldStore((w) => w.self?.position ?? null);
   const inCapital = !!(position && mapHexAt(position)?.capital);
   const picked = s.inventory.filter((i) => sel.selected.has(i.id));
@@ -173,23 +168,23 @@ export function EquipmentTab({
     use.data?.notice?.ok === false ? 'error' : 'ok',
   );
   return (
-    <div className="equip-tab">
+    <div className="equip-tab hero-equip">
       <FormError
         error={
           equip.error ??
           unequip.error ??
           use.error ??
           drop.error ??
-          allocate.error ??
           inv.move.error ??
           inv.sort.error
         }
       />
-      <div className="eq-layout">
-        <section className="panel paperdoll eq-doll" data-testid="equipment">
-          <div className="doll-col">{LEFT_SLOTS.map(renderSlot)}</div>
-          <div className="doll-center">
-            <div className="hero-stage">
+      <div className="hero-layout">
+        <section className="hero-doll" data-testid="equipment">
+          <div className="hero-doll-col">{LEFT_SLOTS.map(renderSlot)}</div>
+          <div className="hero-doll-stage">
+            <div className="hero-doll-light" aria-hidden />
+            <div className="hero-doll-figure">
               <CharacterAvatar
                 appearance={s.character.appearance}
                 weapon={weaponArtFor(
@@ -202,133 +197,31 @@ export function EquipmentTab({
                 title={s.character.name}
               />
             </div>
-            <div className="hero-stats">
-              <div>
-                <span>HP</span>
-                <strong data-testid="stat-hp">{s.stats.maxHp}</strong>
-              </div>
-              <div>
-                <span>Mana</span>
-                <strong>{s.stats.maxMana}</strong>
-              </div>
-              <div>
-                <span>Armor</span>
-                <strong>−{s.stats.physicalReduction}%</strong>
-              </div>
-              <div>
-                <span>Focus</span>
-                <strong>{s.stats.focusPerRound}</strong>
-              </div>
+            <div className="hero-vitals">
+              {(
+                [
+                  ['maxHp', s.stats.maxHp, 'HP', 'stat-hp'],
+                  ['maxMana', s.stats.maxMana, 'Mana', 'stat-mana'],
+                  ['physicalReduction', `−${s.stats.physicalReduction}%`, 'Armor', 'stat-armor'],
+                  ['focusPerRound', s.stats.focusPerRound, 'Focus', 'stat-focus'],
+                ] as const
+              ).map(([k, v, label, testId]) => (
+                <div key={k} className="hero-vital" data-k={k} tabIndex={0} {...stats.props(k, v)}>
+                  <span>{label}</span>
+                  <strong data-testid={testId}>{v}</strong>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="doll-col">{RIGHT_SLOTS.map(renderSlot)}</div>
+          <div className="hero-doll-col">{RIGHT_SLOTS.map(renderSlot)}</div>
         </section>
 
-        <section className="panel sheet-stats eq-stats">
-          <div className="eq-tabs" role="tablist" aria-label="Character details">
-            <button
-              role="tab"
-              aria-selected={statsTab === 'attributes'}
-              onClick={() => setStatsTab('attributes')}
-            >
-              Attributes
-              {s.attributePoints > 0 && <span className="tab-count">+{s.attributePoints}</span>}
-            </button>
-            <button
-              role="tab"
-              aria-selected={statsTab === 'combat'}
-              onClick={() => setStatsTab('combat')}
-            >
-              Combat
-            </button>
-          </div>
-          <div className="eq-stats-body">
-            {statsTab === 'attributes' ? (
-              <>
-                {s.attributePoints > 0 && (
-                  <AllocatePanel
-                    key={s.attributePoints}
-                    base={s.baseAttributes}
-                    points={s.attributePoints}
-                    busy={allocate.isPending}
-                    onSave={(add) => allocate.mutate({ add })}
-                  />
-                )}
-                {/* Request #131: while spending points the picker already shows them all. */}
-                {s.attributePoints === 0 && (
-                  <table className="kv attr-table">
-                    <tbody>
-                      {ATTRIBUTE_KEYS.map((k) => {
-                        const bonus = s.attributes[k] - s.baseAttributes[k];
-                        return (
-                          <tr key={k} className="attr-row">
-                            <th>
-                              <span
-                                className="attr-name"
-                                tabIndex={0}
-                                data-testid={`attr-help-${k}`}
-                              >
-                                {ATTRIBUTE_NAMES[k]}
-                                {/* Request #50: what the attribute does, for new players. */}
-                                <span className="attr-tip" role="tooltip">
-                                  <strong>{ATTRIBUTE_NAMES[k]}</strong>
-                                  <span className="muted">{ATTRIBUTE_SUMMARIES[k]}</span>
-                                  <ul>
-                                    {attributeEffects(k).map((line) => (
-                                      <li key={line}>
-                                        <Rich text={line} />
-                                      </li>
-                                    ))}
-                                  </ul>
-                                  <span className="muted small">
-                                    Base {s.baseAttributes[k]}
-                                    {bonus !== 0 ? `, gear ${fmt(bonus)}` : ''}. Requirements and
-                                    exploration tests use the base value only.
-                                  </span>
-                                </span>
-                              </span>
-                            </th>
-                            <td data-testid={`sheet-attr-${k}`}>
-                              {s.attributes[k]}
-                              {bonus !== 0 && <span className="bonus"> ({fmt(bonus)})</span>}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </>
-            ) : (
-              <table className="kv">
-                <tbody>
-                  {(
-                    [
-                      ['Armor', `${s.stats.armor} (−${s.stats.physicalReduction}%)`],
-                      ['Magic resist', `${s.stats.magicResist} (−${s.stats.magicReduction}%)`],
-                      ['Initiative', s.stats.initiative],
-                      ['Focus per round', s.stats.focusPerRound],
-                      ['Critical chance', `${s.stats.critChance}%`],
-                      ['Critical damage', `${s.stats.critDamage}%`],
-                      ['Healing done', `+${s.stats.healingPower}%`],
-                      ['Healing received', `+${s.stats.healingReceived}%`],
-                      ['Mana per turn', s.stats.manaRegen],
-                      ['Status potency', `+${s.stats.effectPotency}%`],
-                    ] as const
-                  ).map(([k, v]) => (
-                    <tr key={k}>
-                      <th>{k}</th>
-                      <td>{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+        <section className="hero-traits" data-testid="traits">
+          <Traits sheet={s} characterId={characterId} statProps={stats.props} />
         </section>
 
         <section
-          className="panel bag eq-bag"
+          className="bag eq-bag hero-bag"
           data-drop="inventory"
           data-accept={dragging ? dnd.drag?.payload.from !== 'inventory' : undefined}
         >
@@ -438,6 +331,7 @@ export function EquipmentTab({
         </section>
       </div>
 
+      {stats.node}
       {hovered && tip.hover && !dnd.drag && (
         <Tooltip anchor={tip.hover.rect}>
           <ItemTooltipBody item={hovered} />
@@ -498,32 +392,122 @@ export function EquipmentTab({
   );
 }
 
-function AllocatePanel(props: {
-  base: Attributes;
-  points: number;
-  busy: boolean;
-  onSave: (add: Partial<Attributes>) => void;
+/** Request #169: combat stats in three small groups, each with its tooltip. */
+const STAT_GROUPS: Array<{ title: string; stats: Array<keyof CharacterSheetDto['stats']> }> = [
+  { title: 'Offense', stats: ['initiative', 'critChance', 'critDamage', 'focusPerRound'] },
+  { title: 'Defense', stats: ['armor', 'magicResist', 'healingReceived'] },
+  { title: 'Support', stats: ['healingPower', 'manaRegen', 'effectPotency'] },
+];
+
+function statText(s: CharacterSheetDto['stats'], k: keyof CharacterSheetDto['stats']) {
+  switch (k) {
+    case 'armor':
+      return `${s.armor} · −${s.physicalReduction}%`;
+    case 'magicResist':
+      return `${s.magicResist} · −${s.magicReduction}%`;
+    case 'critChance':
+    case 'critDamage':
+      return `${s[k]}%`;
+    case 'healingPower':
+    case 'healingReceived':
+    case 'effectPotency':
+      return `+${s[k]}%`;
+    default:
+      return String(s[k]);
+  }
+}
+
+/**
+ * Request #169: attributes (what each point gives) and the combat numbers,
+ * in one column. Unspent points (after a reset) are spent here; one free
+ * full reset per hero.
+ */
+function Traits({
+  sheet: s,
+  characterId,
+  statProps,
+}: {
+  sheet: CharacterSheetDto;
+  characterId: string;
+  statProps: ReturnType<typeof useStatTips>['props'];
 }) {
-  const [value, setValue] = useState<Attributes>(props.base);
+  const allocate = useAllocateAttributes(characterId);
+  const reset = useResetAttributes(characterId);
+  const [value, setValue] = useState<Attributes>(s.baseAttributes);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const picking = s.attributePoints > 0;
   const add = Object.fromEntries(
-    ATTRIBUTE_KEYS.map((k) => [k, value[k] - props.base[k]]).filter(([, n]) => n !== 0),
+    ATTRIBUTE_KEYS.map((k) => [k, value[k] - s.baseAttributes[k]]).filter(([, n]) => n !== 0),
   );
   return (
-    <div className="allocate" data-testid="allocate">
-      <AttributePicker
-        value={value}
-        onChange={setValue}
-        floor={props.base}
-        points={props.points}
-        title="Unspent points"
-      />
-      <button
-        className="btn btn-primary btn-sm"
-        disabled={props.busy || Object.keys(add).length === 0}
-        onClick={() => props.onSave(add)}
-      >
-        Confirm attributes
-      </button>
-    </div>
+    <>
+      <FormError error={allocate.error ?? reset.error} />
+      <div className="hero-traits-attrs" data-testid={picking ? 'allocate' : undefined}>
+        <AttributeBoard
+          key={`${s.attributePoints}-${ATTRIBUTE_KEYS.map((k) => s.baseAttributes[k]).join()}`}
+          title={picking ? 'Spend your points' : 'Attributes'}
+          value={picking ? value : s.baseAttributes}
+          total={picking ? undefined : s.attributes}
+          pick={
+            picking
+              ? { floor: s.baseAttributes, points: s.attributePoints, onChange: setValue }
+              : undefined
+          }
+          actions={
+            picking ? (
+              <button
+                className="btn btn-primary btn-sm"
+                disabled={allocate.isPending || Object.keys(add).length === 0}
+                onClick={() => allocate.mutate({ add })}
+              >
+                Confirm attributes
+              </button>
+            ) : s.attributeResetsLeft > 0 ? (
+              confirmReset ? (
+                <span className="hero-reset-confirm">
+                  <button
+                    className="btn btn-danger btn-sm"
+                    disabled={reset.isPending}
+                    onClick={() => {
+                      setConfirmReset(false);
+                      setValue({ ...BASE_ATTRIBUTES });
+                      reset.mutate();
+                    }}
+                    data-testid="reset-confirm"
+                  >
+                    Reset all points?
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setConfirmReset(false)}>
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  title={`Free, ${s.attributeResetsLeft} left: every attribute back to ${BASE_ATTRIBUTES.might}, all points to spend again.`}
+                  onClick={() => setConfirmReset(true)}
+                  data-testid="reset-attributes"
+                >
+                  Reset points
+                </button>
+              )
+            ) : null
+          }
+        />
+      </div>
+      <div className="hero-stat-groups">
+        {STAT_GROUPS.map((g) => (
+          <div key={g.title} className="hero-stat-group">
+            <span className="hero-stat-title">{g.title}</span>
+            {g.stats.map((k) => (
+              <div key={k} className="hero-stat" tabIndex={0} {...statProps(k, statText(s.stats, k))}>
+                <span>{STAT_HELP[k].name}</span>
+                <strong>{statText(s.stats, k)}</strong>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

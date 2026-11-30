@@ -224,10 +224,10 @@ export const createCharacterRequestSchema = z.object({
   /** Starting kit (request #43). Either this or the older `startingWeapon`. */
   starterKit: z.enum(STARTER_KIT_IDS).optional(),
   /**
-   * Final scores after distributing creation points. Optional since request
-   * #43: without it every point stays unspent, to spend on the sheet.
+   * Final scores after distributing creation points. Request #169: required,
+   * with every point spent.
    */
-  attributes: attributesSchema.optional(),
+  attributes: attributesSchema,
   /** Item definition id of a starter weapon (older form of creation). */
   startingWeapon: z.string().max(64).optional(),
   /** Optional starter off-hand (only with one-handed weapons). */
@@ -590,6 +590,8 @@ export interface CharacterSheetDto {
   reputationBonusPct: number;
   /** Attribute points not yet distributed. */
   attributePoints: number;
+  /** Request #169: free full resets of the attribute points still available. */
+  attributeResetsLeft: number;
   /** Request #85: health carried between Rifts (heals over real time and with potions). */
   health: HealthDto;
 }

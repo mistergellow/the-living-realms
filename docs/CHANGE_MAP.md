@@ -51,14 +51,14 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Atributos (Might, Agility, Precision, Endurance, Intellect, Will)
 
 - Contrato: `packages/shared/src/api.ts` (`ATTRIBUTE_KEYS`, `attributesSchema`, `createCharacterRequestSchema.attributes`, `allocateAttributesRequestSchema`, `CharacterSheetDto.attributePoints`)
-- Regras: `packages/game-core/src/attributes.ts` (`ATTRIBUTE_RULES`: base 5, 12 pontos, máx. 10; `validateCreationAttributes`, `validateAllocation`, nomes e resumos)
-- BD: `characters.attr_might … attr_will`, `characters.attribute_points` + migrações 0004–0006 e 0008 (rename Vitality/Arcana/Spirit → Endurance/Intellect/Will)
-- Servidor: `characters.service.ts` (criação, pontos por gastar), `sheet.service.ts` (`baseAttributesOf`, `allocate`), rota `POST /api/characters/:id/attributes`
-- Web: `AttributePicker.tsx` (criação e distribuição posterior), `CharacterCreatePage.tsx`, `CharacterSheetPage.tsx` (`AllocatePanel`)
+- Regras: `packages/game-core/src/attributes.ts` (`ATTRIBUTE_RULES`: base 5, 12 pontos, máx. 10, `freeResets`; `validateCreationAttributes`, `validateCreationAllSpent` (pedido #169: gastar tudo na criação), `resetAttributes`, `validateAllocation`, nomes e resumos); o que dá cada ponto: `attributeGains` / `attributeEffects` e o que é cada stat: `STAT_HELP` (`stats.ts`) — **mudar `STAT_RULES` atualiza estes textos sozinho**
+- BD: `characters.attr_might … attr_will`, `characters.attribute_points`, `characters.attribute_resets` (0035) + migrações 0004–0006 e 0008 (rename Vitality/Arcana/Spirit → Endurance/Intellect/Will)
+- Servidor: `characters.service.ts` (criação: todos os pontos gastos), `sheet.service.ts` (`baseAttributesOf`, `allocate`, `resetAttributes`, `attributeResetsLeft`), rotas `POST /api/characters/:id/attributes` e `/attributes/reset`
+- Web: `AttributeBoard.tsx` + `attributes.css` (quadro dos atributos na criação e na ficha; `useStatTips`), `CharacterCreatePage.tsx` (point buy, `suggestedAttributes`), `sheet/EquipmentTab.tsx` (`Traits`: distribuir após reset, botão Reset, stats em grupos), `sheet/hero.css` (aspeto da ficha), `api.ts` (`useAllocateAttributes`, `useResetAttributes`)
 - Combate: `CombatantView.attributes` (totais) → `scalingMultiplier` no motor; Precision → Focus por ronda (`focusPerRound`), Agility → iniciativa
 - **Base stats (exploração):** `baseAttributesOf` (`sheet.service.ts`) → `BaseAttributes` (`game-core/src/rift/tests.ts`); ver "Regra dos BASE STATS"
 - Simulador: `scripts/simulate-balance.ts` (`BUILDS`)
-- Testes: `game-core/test/character-system.test.ts`, `apps/server/test/character-sheet.test.ts`, `helpers.ts` (`VALID_ATTRIBUTES`), `e2e` (botões "Increase …")
+- Testes: `game-core/test/character-system.test.ts`, `apps/server/test/character-sheet.test.ts`, `helpers.ts` (`VALID_ATTRIBUTES`), `e2e` (botões "Increase …", "Suggested for …" no `createCharacter`; `admin.spec.ts` cria por API com `attributes`)
 - **Atributo novo/renomeado:** todos os ficheiros acima + `scaling` das habilidades em `content/abilities.ts` + `describeScaling` + migração de dados
 
 ## Estatísticas derivadas (HP, Mana, defesa, iniciativa, esquiva, crítico, poderes)
@@ -901,3 +901,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Pesquisa/filtro do People: `people-tools` em `Locals.tsx` (usa `ITEM_FILTERS`/`itemMatches`), CSS em `people.css`
 - Mercado: `MarketPage` (em `CityPage.tsx`), rota `/market`, estação "Market" da capital (`CAPITAL_PLACES.shops` em `locations.ts`, `ACTION_TO` em `HomePage.tsx`)
 
+## Pesquisa e filtros (pedido #170)
+
+- Aparência única: `apps/web/src/shared/ui/filters.css` (`.bag-search`, `.people-search`, `.bag-filters .chip-btn`, `.grid-tools`). **Pesquisa/filtro novo** = usar estas classes (`bag-search` no input, `bag-filters` + `chip-btn` com `aria-selected`) e `ITEM_FILTERS`/`itemMatches` (`sheet/item-filters.ts`); não criar estilos próprios
+- Usado em: `ItemGrid.tsx` (`GridTools`), `CityPage.tsx` (armazém, mercado), `GuildPage.tsx`, `AbilitiesTab.tsx`, `Locals.tsx` (People, classes `people-*` com o mesmo aspeto)

@@ -256,22 +256,32 @@ describe('creation off-hand and attribute points', () => {
     expect(bad.json().error.details[0].path).toBe('startingOffhand');
   });
 
-  it('keeps unspent creation points and lets you spend them later', async () => {
+  it('requires every creation point spent; one free full reset (request #169)', async () => {
     const { cookie } = await registerUser(t.app);
-    const res = await createCharacter(t.app, cookie, 'Saver', {
+    const saver = await createCharacter(t.app, cookie, 'Saver', {
       attributes: { might: 7, agility: 5, precision: 5, endurance: 5, intellect: 5, will: 5 },
     });
+    expect(saver.statusCode).toBe(400);
+    expect(saver.json().error.details[0].path).toBe('attributes');
+    const res = await createCharacter(t.app, cookie, 'Resetter');
     const id = res.json().character.id;
-    expect((await sheetOf(cookie, id)).attributePoints).toBe(10);
+    const reset = await post(cookie, `/api/characters/${id}/attributes/reset`, {});
+    expect(reset.statusCode).toBe(200);
+    const after = reset.json() as CharacterSheetDto;
+    expect(after.attributePoints).toBe(12);
+    expect(after.attributeResetsLeft).toBe(0);
+    expect(after.baseAttributes).toMatchObject({ might: 5, agility: 5, endurance: 5 });
     const spend = await post(cookie, `/api/characters/${id}/attributes`, {
-      add: { endurance: 4, will: 3 },
+      add: { endurance: 5, will: 5 },
     });
     expect(spend.statusCode).toBe(200);
     const sheet = spend.json() as CharacterSheetDto;
-    expect(sheet.attributePoints).toBe(3);
-    expect(sheet.baseAttributes).toMatchObject({ endurance: 9, will: 8 });
+    expect(sheet.attributePoints).toBe(2);
+    expect(sheet.baseAttributes).toMatchObject({ endurance: 10, will: 10 });
     const tooMuch = await post(cookie, `/api/characters/${id}/attributes`, { add: { might: 4 } });
     expect(tooMuch.statusCode).toBe(400);
+    const again = await post(cookie, `/api/characters/${id}/attributes/reset`, {});
+    expect(again.statusCode).toBe(400);
   });
 });
 

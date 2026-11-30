@@ -10,7 +10,6 @@ import {
   AP_RULES,
   apFullAt,
   checkMove,
-  BASE_ATTRIBUTES,
   capitalOf,
   currentAp,
   getItemDef,
@@ -20,7 +19,7 @@ import {
   STARTER_OFFHANDS,
   STARTER_WEAPONS,
   validateCharacterName,
-  validateCreationAttributes,
+  validateCreationAllSpent,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -84,8 +83,8 @@ export class CharactersService {
     const name = validateCharacterName(input.name);
     if (!name.ok) throw errors.validation(name.reason, [{ path: 'name', message: name.reason }]);
 
-    // Request #43: points may stay unspent at creation (spend them on the sheet).
-    const attrs = validateCreationAttributes(input.attributes ?? BASE_ATTRIBUTES);
+    // Request #169: every creation point is spent here.
+    const attrs = validateCreationAllSpent(input.attributes);
     if (!attrs.ok)
       throw errors.validation(attrs.reason, [{ path: 'attributes', message: attrs.reason }]);
     // Request #43: a starting kit (sword, bow, dagger, or wand + Fireball);
@@ -108,7 +107,7 @@ export class CharactersService {
     }
 
     const { world } = this.ctx;
-    const a = input.attributes ?? BASE_ATTRIBUTES;
+    const a = input.attributes;
     // Request #43: you start in the capital of your nation.
     const spawn = capitalOf(input.nation);
     try {

@@ -60,6 +60,12 @@ export async function charactersRoutes(
     return sheets.allocate(request.auth!.account.id, id, add);
   });
 
+  /** Request #169: a free full reset of the attribute points. */
+  app.post('/:id/attributes/reset', async (request) => {
+    const { id } = parse(idParams, request.params);
+    return sheets.resetAttributes(request.auth!.account.id, id);
+  });
+
   app.put('/:id/loadout', async (request) => {
     const { id } = parse(idParams, request.params);
     const { slots } = parse(loadoutRequestSchema, request.body);

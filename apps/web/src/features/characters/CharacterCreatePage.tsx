@@ -1,6 +1,7 @@
 import {
   ATTRIBUTE_RULES,
   BASE_ATTRIBUTES,
+  STAT_HELP,
   CHARACTER_NAME_MAX,
   CHARACTER_NAME_MIN,
   computeStats,
@@ -13,7 +14,9 @@ import {
   type OwnedItem,
 } from '@realms/game-core';
 import {
+  ATTRIBUTE_KEYS,
   DEFAULT_APPEARANCE,
+  type Attributes,
   NATION_IDS,
   type AppearanceV2,
   type NationId,
@@ -31,6 +34,7 @@ import { weaponArtFor } from '../avatar/weapon-art';
 import { Icon } from '../../shared/ui/Icon';
 import { Screen } from '../../shared/ui/Screen';
 import { cssColor, REGION_COLORS } from '../world/region-colors';
+import { AttributeBoard, useStatTips } from './AttributeBoard';
 
 /** What each kit fights with: the weapon's abilities plus any starting spell. */
 function kitAbilities(kit: (typeof STARTER_KITS)[number]) {
@@ -42,9 +46,39 @@ function kitAbilities(kit: (typeof STARTER_KITS)[number]) {
 }
 
 /**
+ * Request #169: a starting spread for a kit — the attributes its abilities
+ * scale with first, the rest into Endurance. Only a shortcut; any spread works.
+ */
+export function suggestedAttributes(kit: (typeof STARTER_KITS)[number]): Attributes {
+  const weight: Record<string, number> = {};
+  for (const a of kitAbilities(kit))
+    for (const [k, w] of Object.entries(a.scaling ?? {})) weight[k] = (weight[k] ?? 0) + (w ?? 0);
+  const order = ATTRIBUTE_KEYS.filter((k) => (weight[k] ?? 0) > 0 && k !== 'endurance').sort(
+    (a, b) => (weight[b] ?? 0) - (weight[a] ?? 0),
+  );
+  const out = { ...BASE_ATTRIBUTES };
+  let left: number = ATTRIBUTE_RULES.creationPoints;
+  const room = ATTRIBUTE_RULES.creationMax - ATTRIBUTE_RULES.base;
+  for (const [i, k] of order.slice(0, 2).entries()) {
+    const n = Math.min(left, i === 0 ? room : 4);
+    out[k] += n;
+    left -= n;
+  }
+  const e = Math.min(left, room);
+  out.endurance += e;
+  left -= e;
+  for (const k of ATTRIBUTE_KEYS) {
+    const n = Math.min(left, ATTRIBUTE_RULES.creationMax - out[k]);
+    out[k] += n;
+    left -= n;
+  }
+  return out;
+}
+
+/**
  * Character creation (request #43, shorter): name, nation of origin (you start
- * in its capital), a starting kit and the look. Attribute points are spent
- * later on the character sheet.
+ * in its capital), a starting kit and the look. Request #169: and the
+ * attribute points — all of them, knowing what each one gives.
  */
 export function CharacterCreatePage() {
   const [name, setName] = useState('');
@@ -54,6 +88,9 @@ export function CharacterCreatePage() {
   const [nation, setNation] = useState<NationId | null>(null);
   const [kitId, setKitId] = useState<StarterKitId>('sword');
   const kit = STARTER_KITS.find((k) => k.id === kitId)!;
+  const [attributes, setAttributes] = useState<Attributes>(BASE_ATTRIBUTES);
+  const spent = ATTRIBUTE_KEYS.reduce((n, k) => n + attributes[k] - BASE_ATTRIBUTES[k], 0);
+  const left = ATTRIBUTE_RULES.creationPoints - spent;
   const create = useCreateCharacter();
   const select = useActiveCharacter((s) => s.select);
   const navigate = useNavigate();
@@ -62,7 +99,8 @@ export function CharacterCreatePage() {
     { id: 'w', defId: kit.weapon, quality: 100, equippedSlot: 'mainHand' },
     { id: 't', defId: 'padded_tunic', quality: 100, equippedSlot: 'body' },
   ];
-  const preview = computeStats(BASE_ATTRIBUTES, owned).stats;
+  const preview = computeStats(attributes, owned).stats;
+  const statTips = useStatTips();
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -72,9 +110,9 @@ export function CharacterCreatePage() {
       nation: nation ? undefined : 'Choose the nation you come from.',
     };
     setErrors(next);
-    if (!v.ok || !nation) return;
+    if (!v.ok || !nation || left !== 0) return;
     create.mutate(
-      { name: v.name, appearance, nation, starterKit: kitId },
+      { name: v.name, appearance, nation, starterKit: kitId, attributes },
       {
         onSuccess: (c) => {
           select(c.id);
@@ -139,46 +177,7 @@ export function CharacterCreatePage() {
                 {errors.nation && <p className="field-error">{errors.nation}</p>}
               </fieldset>
             </section>
-          </div>
-
-          <aside className="preview" aria-label="Preview">
-            <div className="pedestal">
-              <CharacterAvatar
-                appearance={appearance}
-                weapon={weaponArtFor(kit.weapon)}
-                offhand={null}
-                size={320}
-                title="Preview"
-              />
-            </div>
-            <span className="hero-name">{name.trim() || 'Unnamed'}</span>
-            <span className="gold">
-              {getItemDef(kit.weapon)?.name}
-              {kit.skills.length
-                ? ` + ${kit.skills.map((id) => getAbility(id)?.name).join(', ')}`
-                : ''}
-            </span>
-            <dl className="stat-list">
-              <div>
-                <dt>HP</dt>
-                <dd data-testid="preview-hp">{preview.maxHp}</dd>
-              </div>
-              <div>
-                <dt>Mana</dt>
-                <dd>{preview.maxMana}</dd>
-              </div>
-              <div>
-                <dt>Initiative</dt>
-                <dd>{preview.initiative}</dd>
-              </div>
-            </dl>
-            <span className="muted" style={{ fontSize: '0.8rem' }}>
-              Placeholder art.
-            </span>
-          </aside>
-
-          <div className="create-col right">
-            <section className="panel">
+            <section className="panel create-kits">
               <fieldset className="field">
                 <legend className="legend">Start with</legend>
                 <div className="choice-grid" data-testid="starter-kits">
@@ -202,14 +201,92 @@ export function CharacterCreatePage() {
               </fieldset>
             </section>
           </div>
+
+          <aside className="preview" aria-label="Preview">
+            <div className="pedestal">
+              <CharacterAvatar
+                appearance={appearance}
+                weapon={weaponArtFor(kit.weapon)}
+                offhand={null}
+                size={320}
+                title="Preview"
+              />
+            </div>
+            <span className="hero-name">{name.trim() || 'Unnamed'}</span>
+            <span className="gold">
+              {getItemDef(kit.weapon)?.name}
+              {kit.skills.length
+                ? ` + ${kit.skills.map((id) => getAbility(id)?.name).join(', ')}`
+                : ''}
+            </span>
+            <dl className="stat-list create-stats">
+              {(
+                [
+                  ['maxHp', preview.maxHp, 'preview-hp'],
+                  ['maxMana', preview.maxMana],
+                  ['initiative', preview.initiative],
+                  ['critChance', `${preview.critChance}%`],
+                  ['focusPerRound', preview.focusPerRound],
+                  ['magicResist', preview.magicResist],
+                ] as const
+              ).map(([k, v, testId]) => (
+                <div key={k} tabIndex={0} {...statTips.props(k, v)}>
+                  <dt>{STAT_HELP[k].name}</dt>
+                  <dd key={String(v)} data-testid={testId}>
+                    {v}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {statTips.node}
+          </aside>
+
+          <div className="create-col right">
+            <section className="panel create-attrs" data-testid="create-attributes">
+              <AttributeBoard
+                title="Attributes"
+                value={attributes}
+                pick={{
+                  floor: BASE_ATTRIBUTES,
+                  points: ATTRIBUTE_RULES.creationPoints,
+                  onChange: setAttributes,
+                }}
+                actions={
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => setAttributes(suggestedAttributes(kit))}
+                    >
+                      Suggested for {kit.name}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      disabled={spent === 0}
+                      onClick={() => setAttributes(BASE_ATTRIBUTES)}
+                    >
+                      Clear
+                    </button>
+                  </>
+                }
+              />
+              <p className="create-attr-note">
+                Every attribute starts at {ATTRIBUTE_RULES.base}; points raise it up to{' '}
+                {ATTRIBUTE_RULES.creationMax}. There are no levels: gear adds more later. Hover an
+                attribute for everything it does.
+              </p>
+            </section>
+          </div>
         </div>
         <footer className="create-footer">
-          <span className="muted" style={{ fontSize: '0.85rem' }}>
-            Your {ATTRIBUTE_RULES.creationPoints} attribute points are spent later, on your
-            character sheet.
+          <span className="muted" style={{ fontSize: '0.85rem' }} data-testid="create-hint">
+            {left > 0
+              ? `Spend your ${left} remaining attribute point${left === 1 ? '' : 's'} to begin.`
+              : 'All points spent. You can reset them once later, on your hero sheet.'}
           </span>
           <span className="spacer" />
-          <button className="btn btn-primary btn-lg" type="submit" disabled={create.isPending}>
+          <button className="btn btn-primary btn-lg" type="submit" disabled={create.isPending || left !== 0}>
             {create.isPending ? 'Creating…' : 'Create and enter the world'}
           </button>
         </footer>

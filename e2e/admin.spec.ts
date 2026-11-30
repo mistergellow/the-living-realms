@@ -33,6 +33,7 @@ test('admin: create an ability and a weapon, give them to a character', async ({
       appearance: { version: 1, color: '#2e86c1', emblem: 'star' },
       nation: 'west',
       starterKit: 'sword',
+      attributes: { might: 10, agility: 8, precision: 5, endurance: 9, intellect: 5, will: 5 },
     },
   });
   // Old runs may have filled the character limit: reuse any character then.

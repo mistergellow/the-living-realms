@@ -124,6 +124,7 @@ describe('world', () => {
         appearance: { version: 1, color: '#2e86c1', emblem: 'star' },
         nation: 'north',
         starterKit: 'fireball',
+        attributes: { might: 5, agility: 5, precision: 5, endurance: 7, intellect: 10, will: 10 },
       },
     });
     expect(res.statusCode).toBe(201);
@@ -134,8 +135,9 @@ describe('world', () => {
     expect(sheet.equipment.mainHand.defId).toBe('birch_wand');
     expect(sheet.loadout[0]).toBe('fireball');
     expect(sheet.abilities.map((a: { id: string }) => a.id)).toContain('fireball');
-    // No attributes sent: every creation point is left to spend on the sheet.
-    expect(sheet.attributePoints).toBe(12);
+    // Request #169: every creation point is spent at creation.
+    expect(sheet.attributePoints).toBe(0);
+    expect(sheet.attributeResetsLeft).toBe(1);
     const noNation = await t.app.inject({
       method: 'POST',
       url: '/api/characters',

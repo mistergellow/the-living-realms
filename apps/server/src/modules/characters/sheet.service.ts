@@ -23,6 +23,8 @@ import {
   describeScaling,
   describeTargeting,
   validateAllocation,
+  resetAttributes,
+  ATTRIBUTE_RULES,
   emptyEquipment,
   getAbility,
   ATTRIBUTE_NAMES,
@@ -281,6 +283,37 @@ export class CharacterSheetService {
           attrIntellect: r.intellect,
           attrWill: r.will,
           attributePoints: c.attributePoints - res.used,
+        })
+        .where(eq(characters.id, c.id))
+        .returning();
+      return this.buildSheet(tx, updated!);
+    });
+  }
+
+  /**
+   * Request #169: a full reset of the attribute points (free, a limited
+   * number of times): base attributes back to 5, every point to spend again.
+   */
+  async resetAttributes(accountId: string, characterId: string) {
+    return this.db.transaction(async (tx) => {
+      const c = await this.getOwnedCharacter(tx, accountId, characterId, true);
+      await assertNotInRift(tx, c.id);
+      if (c.attributeResets >= ATTRIBUTE_RULES.freeResets)
+        throw errors.validation('You have no attribute resets left.', [
+          { path: 'reset', message: 'You have no attribute resets left.' },
+        ]);
+      const r = resetAttributes(baseAttributesOf(c), c.attributePoints);
+      const [updated] = await tx
+        .update(characters)
+        .set({
+          attrMight: r.attributes.might,
+          attrAgility: r.attributes.agility,
+          attrPrecision: r.attributes.precision,
+          attrEndurance: r.attributes.endurance,
+          attrIntellect: r.attributes.intellect,
+          attrWill: r.attributes.will,
+          attributePoints: r.points,
+          attributeResets: c.attributeResets + 1,
         })
         .where(eq(characters.id, c.id))
         .returning();
@@ -603,6 +636,7 @@ export class CharacterSheetService {
       gold: c.gold,
       reputationBonusPct: await reputationGearBonus(db, c.id),
       attributePoints: c.attributePoints,
+      attributeResetsLeft: Math.max(0, ATTRIBUTE_RULES.freeResets - c.attributeResets),
       health: (({ hp, max, fullAt }) => ({ hp, max, fullAt }))(healthOf(c, stats.maxHp)),
     };
   }

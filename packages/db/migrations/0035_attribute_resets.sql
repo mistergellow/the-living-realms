@@ -1,0 +1,1 @@
+ALTER TABLE "characters" ADD COLUMN "attribute_resets" smallint DEFAULT 0 NOT NULL;

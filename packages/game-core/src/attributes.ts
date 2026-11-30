@@ -29,6 +29,11 @@ export const ATTRIBUTE_RULES = {
   creationPoints: 12,
   /** Highest score allowed from creation points alone (equipment can exceed it). */
   creationMax: 10,
+  /**
+   * Request #169: free full resets of the attribute points per character
+   * (provisional A194).
+   */
+  freeResets: 1,
 } as const;
 
 export const BASE_ATTRIBUTES: Attributes = Object.fromEntries(
@@ -59,6 +64,28 @@ export function validateCreationAttributes(a: Attributes): AttributeValidation {
       reason: `You spent ${spent} points; you have ${ATTRIBUTE_RULES.creationPoints}.`,
     };
   return { ok: true, spent, unspent: ATTRIBUTE_RULES.creationPoints - spent };
+}
+
+/**
+ * Request #169: at creation every point must be spent (the sheet no longer
+ * holds points for later, except after a reset).
+ */
+export function validateCreationAllSpent(a: Attributes): AttributeValidation {
+  const v = validateCreationAttributes(a);
+  if (v.ok && v.unspent > 0)
+    return {
+      ok: false,
+      reason: `Spend all ${ATTRIBUTE_RULES.creationPoints} attribute points (${v.unspent} left).`,
+    };
+  return v;
+}
+
+/**
+ * Request #169: a full reset — every attribute back to the base, every point
+ * spent so far (plus any unspent) to distribute again.
+ */
+export function resetAttributes(base: Attributes, unspent: number) {
+  return { attributes: { ...BASE_ATTRIBUTES }, points: pointsSpent(base) + unspent };
 }
 
 /** Spending unspent points later (same per-attribute cap as creation). */

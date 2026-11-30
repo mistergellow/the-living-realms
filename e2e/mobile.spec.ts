@@ -37,6 +37,7 @@ test('a Rift fight on a phone keeps going (request #101)', async ({ page }) => {
     .getByTestId('starter-kits')
     .getByRole('button', { name: /^Sword/ })
     .click();
+  await page.getByRole('button', { name: /^Suggested for/ }).click();
   await page.getByRole('button', { name: 'Create and enter the world' }).click();
   await expect(page).toHaveURL(/\/home$/);
   const { characters } = (await (await page.request.get('/api/characters')).json()) as {

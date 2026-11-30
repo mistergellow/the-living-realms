@@ -10,6 +10,7 @@ import { CharacterToken } from './CharacterToken';
 import { AbilitiesTab } from './sheet/AbilitiesTab';
 import { EquipmentTab } from './sheet/EquipmentTab';
 import './sheet/sheet.css';
+import './sheet/hero.css';
 import { NationFlag } from '../../shared/ui/NationFlag';
 import { RankBadge } from '../../shared/ui/RankBadge';
 
@@ -124,7 +125,7 @@ function SheetTabs({
     : 'equipment';
   const prepared = s.loadout.filter(Boolean).length;
   return (
-    <div className="contain sheet">
+    <div className="contain sheet hero-sheet">
       <nav className="sheet-tabs" role="tablist" aria-label="Character sheet">
         {heading && <SheetHeading sheet={s} />}
         {TABS.map((t) => (

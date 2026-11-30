@@ -376,6 +376,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
 | A192 | Amizade com NPCs (pedido #163) | +1 ponto por item comprado ou vendido; +3 por compra ao mercador ambulante. Níveis: Stranger 0, Acquaintance 10 (−5 %, +2 de stock), Friend 30 (−10 %, +4), Close friend 70 (−15 %, +6), Trusted 150 (−20 %, +10). Vale para os recolectores, as caravanas (por caravana; também querem comprar mais) e o mercador | `FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES` (`npc-friendship.ts`) |
 | A193 | Lojistas (pedido #166) | West Capital: Hilde Varn; East Capital: Osric Pell; North Capital: Brannoc the Stout (nomes provisórios); mesmo stock e preços da loja; com amizade (−5 … −20 %); +1 de amizade por item comprado ou vendido | `SHOPKEEPERS` (`economy.ts`) |
+| A194 | Reset dos atributos (pedido #169) | 1 reset total grátis por personagem (todos, antigos e novos): tudo volta a 5 e todos os pontos voltam a ser distribuídos na ficha (podem ser gastos aos poucos). "Suggested for <kit>" na criação: primeiro os atributos que as habilidades do kit usam (até 10, depois 4), o resto em Endurance — só um atalho | `ATTRIBUTE_RULES.freeResets` (`attributes.ts`), `suggestedAttributes` (`CharacterCreatePage.tsx`) |
 
 ---
 
@@ -3551,3 +3552,56 @@ Ficheiros: `ItemIcon.tsx` (`DefIcon`), `shared/ui/FormError.tsx`
 (`FormError`/`NearMessage` → notificação), `toast.ts` (tom `error`,
 `TOAST_ERROR_MS`, sem repetidos), `Toaster.tsx`, `toaster.css`, `main.tsx`,
 `GameShell.tsx`, `EquipmentTab.tsx`, `WorldPage.tsx` (erro de viagem).
+
+### #169 — 2026-11-30 — Ficha do herói refeita; point buy na criação
+
+**Pedido:** "a página Hero (a do character) precisa de um full rework. E o
+point buy tem que ser quando estamos a criar o personagem e temos que saber o
+que dá cada atributo." Respostas: obrigatório gastar os 12 na criação; para
+quem já existe, permitir reset total; e na Hero "as tooltips estão mal, está
+mal organizado e não está com o aspeto bonito que andamos a tentar atingir".
+
+**Decisões:**
+- Criação: o point buy está lá (coluna direita) e é obrigatório gastar os 12
+  pontos — o botão de criar só fica ativo com 0 por gastar; o servidor recusa
+  o contrário. Cada atributo diz o que **um ponto** dá (ex.: Endurance "+6 HP ·
+  +2% healing taken"), tem pips (5→10) e uma tooltip com tudo; os números do
+  herói (Health, Mana, Initiative, Critical chance, Focus, Magic resist) mudam
+  ao vivo e têm tooltip. Botões "Suggested for <kit>" e "Clear" (A194). Os
+  kits passaram para a coluna esquerda.
+- Reset (A194): 1 reset total grátis por personagem; na ficha, "Reset points"
+  → confirmação → os pontos voltam a ser distribuídos ali mesmo.
+- Ficha (Equipment) refeita no aspeto do People: três painéis iluminados —
+  herói num palco à luz de vela com o equipamento à volta e HP/Mana/Armor/
+  Focus por baixo; atributos (o que cada ponto dá, pips, base + equipamento)
+  e os números de combate em Offense / Defense / Support; inventário. Tabs com
+  sublinhado dourado. Cabe no ecrã sem scroll.
+- Tooltips: atributos e stats usam a mesma tooltip das cartas de itens
+  (segue o rato, não é cortada); cada stat diz o que faz e de onde vem
+  (`STAT_HELP`, feito a partir das regras).
+
+Ficheiros: `game-core/src/attributes.ts` (`freeResets`,
+`validateCreationAllSpent`, `resetAttributes`), `stats.ts` (`attributeGains`,
+`STAT_HELP`), `db/schema.ts` + migração `0035_attribute_resets`,
+`shared/src/api.ts` (`attributes` obrigatório, `attributeResetsLeft`),
+`characters.service.ts`, `sheet.service.ts` (`resetAttributes`),
+`characters.routes.ts` (`POST /:id/attributes/reset`), web
+`AttributeBoard.tsx` + `attributes.css` (novo; substitui `AttributePicker`),
+`CharacterCreatePage.tsx`, `CharacterSheetPage.tsx`, `sheet/EquipmentTab.tsx`
+(`Traits`), `sheet/hero.css`, `api.ts` (`useResetAttributes`); testes
+`characters.test.ts`, `character-sheet.test.ts`, e2e `foundation`, `mobile`,
+`admin`.
+
+### #170 — 2026-11-30 — Pesquisa e filtros iguais em todo o lado
+
+**Pedido:** "o filtro parece que não tem nada a ver com o filtro do outro
+sítio. Vê lá isso. Tudo homogéneo."
+
+**Resultado:** uma só aparência para pesquisa e filtros — a do People: caixa
+de pesquisa em pílula com lupa e filtro segmentado com o escolhido em
+dourado. Aplica-se ao inventário (ficha), armazém, mercado, armazém da guilda,
+biblioteca de skills e People (antes o tema sobrepunha-se à pesquisa do
+People, que também ficava retangular).
+
+Ficheiros: `shared/ui/filters.css` (novo, carregado em `main.tsx` depois do
+tema), `sheet/AbilitiesTab.tsx` (classe `bag-search`).
