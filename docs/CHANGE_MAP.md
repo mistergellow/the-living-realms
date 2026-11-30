@@ -810,3 +810,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Log do combate (pedido #134)
 
 - `apps/web/src/features/rifts/CombatLog.tsx` (agrupa por ação; texto de apoio em `combat-text.ts`), usado em `CombatPage.tsx`; estilos `.cl-*` em `combat.css`. **Entrada de log nova:** um `case` em `group`/`chip` (e em `describeLog`)
+
+## Força dos skills (pedido #137)
+
+- `SKILL_POWER`/`powerOf` em `content/ability-power.ts` → usados por `scripts/balance/normalize-abilities.ts` (reescreve os números com `WRITE=1`) e por `balance.test.ts`. **Mudar o prémio:** alterar `SKILL_POWER` e correr `WRITE=1 pnpm tsx scripts/balance/normalize-abilities.ts` (rever e repor os ±1 das armas que o arredondamento mexer)

@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'ranged', min: 6, max: 7 },
+    { kind: 'damage', damageType: 'ranged', min: 11, max: 12 },
     { kind: 'move', who: 'target', by: -2 },
   ],
   scaling: { agility: 1 },

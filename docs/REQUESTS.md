@@ -351,6 +351,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A177 | Mobília (pedido #128)                                            | 24 peças (nomes, tamanhos e cores placeholder, desenho gerado); loja: banco 12, mesa 20, cama de palha 25, caixote 10, vaso 15, castiçal 18, tapete 22; profissões: cadeira/mesa/cama/estante/arca de carvalho (Carpentry), tapete e estandarte (Tailoring), poltrona (Leatherworking), braseiro e suporte de armadura (Blacksmithing), candeeiro de cristal (Jewelcrafting); troféu do tema de cada Rift: 20 % por herói quando o boss cai                                                                                                                                                                                                                                                                                                                                                                                               | `furniture.ts`, `FURNITURE_SHOP`, `TROPHY_RULES`, receitas em `professions.ts`                                                                    |
 | A178 | Casas à venda (pedido #129)                                      | Casa acabada (sala 6×6) aos construtores: 1200 ouro; um jogador põe a casa à venda pelo preço que quiser (até 1 000 000) e **a mobília lá dentro vai com a casa**; só compra quem não tem casa e está nessa capital                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `HOUSE_RULES.readyHousePrice`, `housing.service.ts` (`sell`, `buyHouse`)                                                                          |
 | A179 | Ouro dos eventos (pedido #132)                                   | Um sucesso num teste de evento dá a cada herói dificuldade × 3 ouro (× multiplicador de ouro do tier), guardado se vencerem a Rift                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `EVENT_RULES` (`events.ts`)                                                                                                                       |
+| A180 | Prémio dos skills (pedido #137)                                  | Os skills aprendidos valem 1,45× o orçamento por Focus/Mana (os ataques das armas ficam entre 0,75× e 1,6×, média ~1,17×); números reescritos com `normalize-abilities.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `SKILL_POWER` (`ability-power.ts`)                                                                                                                |
 
 ---
 
@@ -2915,3 +2916,24 @@ continentes). **Resultado:** o mapa desenha mar até 14 hexes da costa, mais
 escuro ao longe e com ondas; o mar não é viajável ("Open sea"). `map-scene.ts`
 (`SEA_HEXES`, `SEA_MARGIN`). **Continente novo:** o mar já é calculado a partir
 das terras de `worldMapHexes`, basta acrescentar terra.
+
+### #136–#137 — 2026-11-30 — Dungeons a pé (proposta) e skills que valem a pena
+
+**Pedidos:** (#136) as dungeons em vez de portas podiam ser algo mais visual;
+as escolhas têm de ter impacto e ser divertido (solo e grupo) — o dono
+escolheu "masmorra a pé", mas quer uma ideia mais concreta. (#137) os skills
+são irrelevantes, mais vale spamar o ataque da arma — o dono escolheu **só
+rebalancear os números**.
+
+**Resultado:**
+
+- **#136:** proposta concreta em `docs/DUNGEON_CRAWL.md` (planta vista de
+  cima com nevoeiro, andar sala a sala, Threat por passos, cofre + chave,
+  atalhos, papéis no grupo, tamanhos por tier). À espera das respostas do dono
+  (§7).
+- **#137:** o afinador tinha posto os ataques das armas acima do orçamento
+  (até 1,6×) e os skills ficavam a 1× — por isso valia mais o ataque da arma.
+  Agora os skills têm um **prémio de 1,45×** (A180): os 44 skills foram
+  reescritos (dano, curas, Dodge e estados sobem ~30–90 %, conforme o
+  arredondamento). Os ataques das armas não mudaram. `ability-power.ts`
+  (`SKILL_POWER`, `powerOf`), `normalize-abilities.ts`, `balance.test.ts`.

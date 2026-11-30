@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   targeting: ALLY,
   effects: [
-    { kind: 'block', min: 5, max: 8 },
+    { kind: 'block', min: 8, max: 13 },
     { kind: 'status', status: 'guard', turns: 2 },
   ],
   scaling: { endurance: 1 },

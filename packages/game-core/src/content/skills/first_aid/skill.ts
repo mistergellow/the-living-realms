@@ -13,7 +13,7 @@ export default defineSkill({
   targeting: ALLY,
   effects: [
     { kind: 'cleanse', statuses: ['bleed'] },
-    { kind: 'heal', min: 4, max: 6 },
+    { kind: 'heal', min: 8, max: 11 },
   ],
   scaling: {
     will: 0.5,

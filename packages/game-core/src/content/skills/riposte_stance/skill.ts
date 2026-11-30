@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 3, max: 5 },
+    { kind: 'block', min: 6, max: 10 },
     { kind: 'status', status: 'counter', turns: 2, value: 4 },
   ],
   scaling: { agility: 1 },

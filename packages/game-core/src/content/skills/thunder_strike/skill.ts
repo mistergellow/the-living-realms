@@ -12,7 +12,7 @@ export default defineSkill({
   manaCost: 3,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'magic', min: 10, max: 13 },
+    { kind: 'damage', damageType: 'magic', min: 19, max: 23 },
     { kind: 'status', status: 'stun', turns: 1 },
   ],
   scaling: {

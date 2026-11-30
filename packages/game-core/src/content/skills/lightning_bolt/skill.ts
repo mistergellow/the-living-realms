@@ -13,7 +13,7 @@ export default defineSkill({
   manaCost: 4,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'magic', min: 9, max: 13 },
+    { kind: 'damage', damageType: 'magic', min: 15, max: 19 },
     { kind: 'status', status: 'shock', turns: 2 },
   ],
   scaling: {

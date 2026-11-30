@@ -8,13 +8,13 @@ import { defineSkill, ANY_ENEMY } from '../define.js';
 export default defineSkill({
   id: 'wildfire',
   name: 'Wildfire',
-  description: 'Set any enemy ablaze: Burn 5 that spreads to its neighbours and burns away Dodge.',
+  description: 'Set any enemy ablaze: Burn 7 that spreads to its neighbours and burns away Dodge.',
   focusCost: 2,
   manaCost: 4,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'magic', min: 5, max: 5 },
-    { kind: 'status', status: 'burn', turns: 3, value: 5 },
+    { kind: 'damage', damageType: 'magic', min: 7, max: 7 },
+    { kind: 'status', status: 'burn', turns: 3, value: 7 },
   ],
   scaling: { intellect: 1 },
   requirements: { intellect: 8 },

@@ -13,7 +13,7 @@ export default defineSkill({
   focusCost: 3,
   manaCost: 0,
   targeting: NEAREST,
-  effects: [{ kind: 'damage', damageType: 'physical', min: 15, max: 18, bonusVsBlock: 1.5 }],
+  effects: [{ kind: 'damage', damageType: 'physical', min: 21, max: 26, bonusVsBlock: 1.5 }],
   scaling: { might: 1 },
   requirements: { might: 8 },
   perks: [

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
   ABILITY_POWER,
+  powerOf,
   BUDGET_RULES,
   POWER_LIMITS,
   RIFT_TIER_RULES,
@@ -39,7 +40,7 @@ describe('ability budget (request #94, combat C1)', () => {
       .map((a) => ({
         id: a.id,
         ratio: budgetRatio(a),
-        power: (ABILITY_POWER[a.id] ?? 1) * precisionDamageFactor(a),
+        power: powerOf(a) * precisionDamageFactor(a),
       }))
       .filter(
         (x) =>

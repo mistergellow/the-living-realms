@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ABILITIES,
   ABILITY_POWER,
+  SKILL_POWER,
   SKILLS,
   WEAPON_TYPES,
   abilityValue,
@@ -78,7 +79,12 @@ const hasNumbers = (a: AbilityDef) =>
 /** The factor that puts an ability on budget (searching, since rounding moves it). */
 function factorFor(a: AbilityDef): number {
   // Request #98: Precision weapons hit softer (they attack more often).
-  const want = TARGET * (TUNE[a.id] ?? 1) * precisionDamageFactor(a) * abilityCost(a);
+  // Request #137: skills get their premium (SKILL_POWER) unless tuned.
+  const want =
+    TARGET *
+    (TUNE[a.id] ?? (a.source === 'skill' ? SKILL_POWER : 1)) *
+    precisionDamageFactor(a) *
+    abilityCost(a);
   let lo = 0.05;
   let hi = 8;
   for (let i = 0; i < 40; i++) {

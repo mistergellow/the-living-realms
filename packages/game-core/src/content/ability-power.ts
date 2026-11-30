@@ -54,3 +54,15 @@ export const ABILITY_POWER: Readonly<Record<string, number>> = {
   volley: 1,
   wand_bolt: 1.16,
 };
+
+/**
+ * Request #137: learned skills must be worth more per Focus than a weapon's
+ * own attacks (they cost a book, a slot and often Mana), so spamming the
+ * weapon attack is never the best play. Skills not listed in ABILITY_POWER get
+ * this power. PROVISIONAL (A180).
+ */
+export const SKILL_POWER = 1.45;
+
+/** The power an ability is set to (sim value, the skill premium, or 1). */
+export const powerOf = (a: { id: string; source: string }): number =>
+  ABILITY_POWER[a.id] ?? (a.source === 'skill' ? SKILL_POWER : 1);

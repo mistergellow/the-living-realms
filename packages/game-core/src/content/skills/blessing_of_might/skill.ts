@@ -7,18 +7,11 @@ import { defineSkill, ALLY } from '../define.js';
 export default defineSkill({
   id: 'blessing_of_might',
   name: 'Blessing of Might',
-  description: 'An ally gains +3 Strength for 3 rounds.',
+  description: 'An ally gains +5 Strength for 3 rounds.',
   focusCost: 1,
   manaCost: 2,
   targeting: ALLY,
-  effects: [
-    {
-      kind: 'status',
-      status: 'strength',
-      turns: 3,
-      value: 3,
-    },
-  ],
+  effects: [{ kind: 'status', status: 'strength', turns: 3, value: 5 }],
   scaling: {},
   requirements: {
     will: 6,
