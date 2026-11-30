@@ -367,6 +367,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A187 | Qualidade nos upgrades (pedido #149) | +1…+3 qualquer, +4/+5 Fine, +6/+7 Superior, +8…+10 Exceptional; gasta-se o pior que serve (mochila, depois armazém desta cidade). A Void Essence e o Blessing Scroll não pedem qualidade | `upgradeMinGrade` (`quality.ts`) |
 | A188 | Melhorias de armadura (pedido #150) | Mesmo ouro, probabilidades, Void Essence e escada de qualidade das armas; a partir de +4 pede o material da classe: leve **Leather**, média **Linen**, pesada **Iron Ingot**; cada nível +10 % à armadura e à resistência mágica (como as armas); só armaduras (escudos e acessórios não) | `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial` (`economy.ts`), `armorMultiplier` (`stats.ts`) |
 | A189 | Ganho por nível de armadura (pedido #154) | Cada nível dá 10 % do valor da peça, **nunca menos de +1** (armadura e resistência mágica, se a peça a tiver). Ex.: capacete leve 2 → 3, 4 … 12 em +10; peitoral pesado 11 → 21. As Rifts não foram reequilibradas (a simulação usa equipamento +0) | `ARMOR_UPGRADE_RULES`, `armorValue` (`stats.ts`) |
+| A190 | Equipamento esperado por tier e força dos tiers (pedido #155) | Esperado: tier 1–2 +0; tier 3 +3 com 1 efeito; tier 4 +5 com 2; tier 5 +7 com 2 (conjunto médio). Inimigos (× sobre `baseHp`/`basePower`): vida 1 · 1,15 · 1,8 · 3,5 · 3,9; força 1 · 1,08 · 1,4 · 2,3 · 2,45 (tiers 1–2 iguais a antes). Com o esperado: solo T1 55 %, T2 21 %, T3 4 %; duo T3 80 %, T4 5 %; trio T3 100 %, T4 93 %, T5 73 % | `RIFT_TIER_RULES.hpByTier/powerByTier` (`content/rifts.ts`), `EXPECTED_GEAR` (`scripts/simulate-balance.ts`) |
 
 ---
 
@@ -3258,4 +3259,48 @@ em aberto decidir que nível de melhorias cada tier deve esperar.
 Ficheiros: `stats.ts` (`ARMOR_UPGRADE_RULES`, `armorValue`; saiu
 `armorMultiplier`), `sheet.service.ts`, `city.service.ts`, teste
 `quality.test.ts`.
+
+### #155 — 2026-11-30 — Simular as Rifts com armas, armaduras e melhorias
+
+**Pedido:** "força então. Tens que simular os rifts com várias armas, várias
+armaduras, e vários upgrades/bónus no equipamento, vários tiers de rift para
+ter uma ideia." (aceite a tabela proposta: tier 1–2 +0, tier 3 +3, tier 4 +5,
+tier 5 +7)
+
+**Resultado (A190):**
+
+- O simulador passou a vestir os heróis: conjunto completo de uma classe de
+  armadura (ou só a túnica), melhorias na arma e na armadura, efeitos bónus
+  em cada peça; as melhorias já contam nas habilidades da arma (antes o
+  simulador ignorava-as). Modos novos: `SIM=gear` (matriz equipamento × tier)
+  e `SIM=expected` (cada tier com o equipamento esperado: solo, duo e trio).
+- A força dos tiers 3–5 subiu (vida até ×3,9, força até ×2,45 no tier 5);
+  tiers 1–2 iguais. Assim, nos tiers altos o equipamento manda: no tier 4 um
+  grupo de 3 com +0 ganha 20 %, com +5 ganha 95 %; no tier 5, +0 ganha 0–5 %,
+  +7 ganha 70–80 %.
+
+Matriz (`SIM=gear RUNS=20`; solo = média de 8 armas; grp = espada+escudo,
+arco, tomo):
+
+```
+gear                    T1 solo/grp  T2 solo/grp  T3 solo/grp  T4 solo/grp  T5 solo/grp
++0 tunic only              39%/100%     19%/100%      1%/100%       0%/15%        0%/0%
++0 light set               42%/100%     21%/100%      1%/100%       0%/20%        0%/0%
++0 medium set              49%/100%     22%/100%      1%/100%       0%/20%        0%/5%
++0 heavy set               60%/100%     26%/100%      1%/100%       0%/30%        0%/0%
++3 medium, 1 bonus         79%/100%     49%/100%      3%/100%       0%/85%       0%/35%
++5 medium, 2 bonus         89%/100%     70%/100%      7%/100%       0%/95%       0%/65%
++7 medium, 2 bonus         91%/100%     78%/100%     10%/100%      1%/100%       0%/80%
++7 heavy, 2 bonus          92%/100%     75%/100%      9%/100%      0%/100%       0%/70%
++10 medium, 3 bonus        93%/100%     84%/100%     22%/100%      0%/100%       0%/85%
+```
+
+Notas: a solo, cada melhoria pesa muito (tier 1: 39 % → 93 %); os tiers 3+
+continuam a ser para grupos; o conjunto pesado é o melhor a solo no tier 1
+(60 % contra 42 % do leve). O duo fica fraco nos tiers 4–5 (5 % e 0 %): é um
+trio que se pede lá.
+
+Ficheiros: `content/rifts.ts` (`hpByTier`, `powerByTier`,
+`riftTierModifiers`), `scripts/simulate-balance.ts` (`GEAR`, `ARMOR_SETS`,
+`EXPECTED_GEAR`, `SIM=gear`, `SIM=expected`), teste `quality.test.ts`.
 

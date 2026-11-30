@@ -11,8 +11,11 @@
  * the numbers to compare builds and spot outliers, not as absolute truth.
  */
 import {
+  abilityMultipliers,
   asBaseAttributes,
   availableAbilities,
+  rollItemAffixes,
+  Rng,
   availableRooms,
   combatAction,
   computeStats,
@@ -156,15 +159,67 @@ const BUILDS = Object.fromEntries(
   Object.entries(RAW_BUILDS).map(([k, b]) => [k, { ...b, attributes: fairAttributes(b.main) }]),
 );
 
+/**
+ * Request #154: the gear the party wears. `armor`: a full set of one class
+ * (head, body, feet) or just the starter tunic; `level`: upgrade of the weapon
+ * and every armour piece; `affixes`: bonus effects rolled on each piece.
+ */
+type GearProfile = {
+  label: string;
+  armor: 'tunic' | 'light' | 'medium' | 'heavy';
+  level: number;
+  affixes: number;
+};
+let GEAR: GearProfile = { label: '+0 tunic', armor: 'tunic', level: 0, affixes: 0 };
+const ARMOR_SETS: Record<GearProfile['armor'], Array<[string, 'head' | 'body' | 'feet']>> = {
+  tunic: [['padded_tunic', 'body']],
+  light: [
+    ['leather_cap', 'head'],
+    ['cloth_robe', 'body'],
+    ['leather_boots', 'feet'],
+  ],
+  medium: [
+    ['chain_coif', 'head'],
+    ['padded_tunic', 'body'],
+    ['chain_boots', 'feet'],
+  ],
+  heavy: [
+    ['iron_helm', 'head'],
+    ['plate_cuirass', 'body'],
+    ['iron_greaves', 'feet'],
+  ],
+};
+let gearSeed = 1;
+/** Request #154 (A190): the gear a hero is expected to have at each tier (1 … 5). */
+const EXPECTED_GEAR = [
+  { level: 0, affixes: 0 },
+  { level: 0, affixes: 0 },
+  { level: 3, affixes: 1 },
+  { level: 5, affixes: 2 },
+  { level: 7, affixes: 2 },
+];
+
 function party(names: string[]): Array<Omit<RunMember, 'conditions' | 'left'>> {
   return names.map((name, i) => {
     const build = BUILDS[name]!;
+    const rng = new Rng(gearSeed * 31 + i);
+    const piece = (
+      id: string,
+      defId: string,
+      slot: OwnedItem['equippedSlot'],
+      upgrade: boolean,
+    ) => ({
+      id,
+      defId,
+      quality: 100,
+      equippedSlot: slot,
+      upgradeLevel: upgrade ? GEAR.level : 0,
+      affixes: GEAR.affixes ? rollItemAffixes(rng, getItemDef(defId), GEAR.affixes, 1) : [],
+    });
     const items: OwnedItem[] = [
-      { id: 'w', defId: build.main, quality: 100, equippedSlot: 'mainHand' },
-      { id: 't', defId: 'padded_tunic', quality: 100, equippedSlot: 'body' },
-      ...(build.off
-        ? [{ id: 'o', defId: build.off, quality: 100, equippedSlot: 'offHand' as const }]
-        : []),
+      piece('w', build.main, 'mainHand', true),
+      ...ARMOR_SETS[GEAR.armor].map(([defId, slot]) => piece(`a-${slot}`, defId, slot, true)),
+      ...(build.off ? [piece('o', build.off, 'offHand', false)] : []),
     ];
     const { stats, attributes } = computeStats(build.attributes, items);
     const abilityIds = availableAbilities(items).map((a) => a.ability.id);
@@ -186,7 +241,8 @@ function party(names: string[]): Array<Omit<RunMember, 'conditions' | 'left'>> {
       attributes,
       stats,
       abilityIds,
-      abilityMultipliers: {},
+      // Request #154: upgrades (and quality) raise the weapon's abilities.
+      abilityMultipliers: abilityMultipliers(items),
       hp: stats.maxHp,
       mana: stats.maxMana,
       slot: (backline ? [3, 2, 1, 0] : [0, 1, 2, 3])[i % 4]!,
@@ -362,6 +418,7 @@ function playRun(names: string[], seed: number) {
 }
 
 function simulate(names: string[], runs = RUNS) {
+  gearSeed++;
   let wins = 0;
   let fights = 0;
   const diedIn: Record<string, number> = {};
@@ -382,7 +439,87 @@ function simulate(names: string[], runs = RUNS) {
   };
 }
 
-if (process.env.SIM === 'themes') {
+if (process.env.SIM === 'gear') {
+  // Request #154: weapons × armour × upgrades/bonuses × tiers. Solo = the
+  // average of a spread of builds; group = sword+shield, bow, tome.
+  rotate = true; // every theme of the tier, in turn
+  const runs = Number(process.env.RUNS ?? 20);
+  const sample = process.env.SAMPLE?.split(',') ?? [
+    'sword+shield',
+    'dual dagger',
+    'spear',
+    'bow',
+    'staff',
+    'greatsword',
+    'mace+shield',
+    'tome+talisman',
+  ];
+  const profiles: GearProfile[] = [
+    { label: '+0 tunic only', armor: 'tunic', level: 0, affixes: 0 },
+    { label: '+0 light set', armor: 'light', level: 0, affixes: 0 },
+    { label: '+0 medium set', armor: 'medium', level: 0, affixes: 0 },
+    { label: '+0 heavy set', armor: 'heavy', level: 0, affixes: 0 },
+    { label: '+3 medium, 1 bonus', armor: 'medium', level: 3, affixes: 1 },
+    { label: '+5 medium, 2 bonus', armor: 'medium', level: 5, affixes: 2 },
+    { label: '+7 medium, 2 bonus', armor: 'medium', level: 7, affixes: 2 },
+    { label: '+7 heavy, 2 bonus', armor: 'heavy', level: 7, affixes: 2 },
+    { label: '+10 medium, 3 bonus', armor: 'medium', level: 10, affixes: 3 },
+  ].filter((p) => !process.env.PROFILE || p.label.includes(process.env.PROFILE));
+  const tiers = (process.env.TIERS ?? '1,2,3,4,5').split(',').map(Number);
+  const header = ['gear'.padEnd(22), ...tiers.map((t) => `T${t} solo/grp`.padStart(13))].join('');
+  console.log(header);
+  for (const g of profiles) {
+    GEAR = g;
+    const cells: string[] = [];
+    for (const tier of tiers) {
+      TIER1.splice(
+        0,
+        TIER1.length,
+        ...Object.values(RIFT_THEMES)
+          .filter((t) => t.minTier <= tier)
+          .map((t) => themedRift(t, tier)),
+      );
+      const wins = sample.map((b) => simulate([b], runs).win);
+      const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
+      const grp = Math.round(simulate(['sword+shield', 'bow', 'tome+talisman'], runs).win * 100);
+      cells.push(`${solo}%/${grp}%`.padStart(13));
+    }
+    console.log(g.label.padEnd(22) + cells.join(''));
+  }
+} else if (process.env.SIM === 'expected') {
+  // Request #154: each tier with the gear a hero is expected to have there
+  // (EXPECTED_GEAR), solo and in groups — the numbers the tiers are tuned to.
+  rotate = true;
+  const runs = Number(process.env.RUNS ?? 20);
+  const sample = process.env.SAMPLE?.split(',') ?? [
+    'sword+shield',
+    'dual dagger',
+    'spear',
+    'bow',
+    'staff',
+    'greatsword',
+    'mace+shield',
+    'tome+talisman',
+  ];
+  for (const tier of (process.env.TIERS ?? '1,2,3,4,5').split(',').map(Number)) {
+    const e = EXPECTED_GEAR[tier - 1]!;
+    GEAR = { label: `T${tier}`, armor: 'medium', level: e.level, affixes: e.affixes };
+    TIER1.splice(
+      0,
+      TIER1.length,
+      ...Object.values(RIFT_THEMES)
+        .filter((t) => t.minTier <= tier)
+        .map((t) => themedRift(t, tier)),
+    );
+    const wins = sample.map((b) => simulate([b], runs).win);
+    const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
+    const duo = simulate(['sword+shield', 'bow'], runs);
+    const trio = simulate(['sword+shield', 'bow', 'tome+talisman'], runs);
+    console.log(
+      `tier ${tier} (+${e.level}, ${e.affixes} bonus, medium set)  solo ${solo}%  duo ${Math.round(duo.win * 100)}%  trio ${Math.round(trio.win * 100)}%  · trio ${trio.line.split('fights/run')[1] ?? ''}`,
+    );
+  }
+} else if (process.env.SIM === 'themes') {
   // Request #71: every theme at every tier it opens at — solo average over all
   // builds, and one group of three.
   const runs = Number(process.env.RUNS ?? 30);

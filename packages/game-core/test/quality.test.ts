@@ -13,6 +13,8 @@ import {
   takesGrade,
   upgradeMinGrade,
   weaponDamage,
+  riftTierModifiers,
+  RIFT_TIER_RULES,
   upgradeQuote,
   armorValue,
 } from '../src/index.js';
@@ -71,5 +73,18 @@ describe('material quality (request #149)', () => {
     expect(storageExpansion(220)).toEqual({ toSlots: 240, price: 1000 });
     expect(storageExpansion(380)).toEqual({ toSlots: 400, price: 500 * 2 ** 9 });
     expect(storageExpansion(400)).toBeNull();
+  });
+});
+
+describe('tier strength expects upgraded gear (request #154/#155)', () => {
+  it('tiers 1–2 as before; 3–5 grow faster', () => {
+    const m = [1, 2, 3, 4, 5].map((t) => riftTierModifiers(t));
+    expect(m[0]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp);
+    expect(m[1]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp * 1.15);
+    for (let i = 1; i < 5; i++) {
+      expect(m[i]!.hpMultiplier).toBeGreaterThan(m[i - 1]!.hpMultiplier);
+      expect(m[i]!.powerMultiplier).toBeGreaterThan(m[i - 1]!.powerMultiplier);
+    }
+    expect(m[4]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp * 3.9);
   });
 });

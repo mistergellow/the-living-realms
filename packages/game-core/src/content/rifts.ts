@@ -480,6 +480,13 @@ export const RIFT_TIER_RULES = {
   // Request #71: steeper (was +25% HP and +15% damage per tier).
   hpPerTier: 0.15,
   powerPerTier: 0.08,
+  /**
+   * Request #154 (A190): tiers 3–5 expect upgraded gear (+3 / +5 / +7 with
+   * bonus effects), so their enemies grow faster than the linear rule above.
+   * Multipliers on top of `baseHp`/`basePower`, by tier (1 … 5).
+   */
+  hpByTier: [1, 1.15, 1.8, 3.5, 3.9] as readonly number[],
+  powerByTier: [1, 1.08, 1.4, 2.3, 2.45] as readonly number[],
   threatPerTier: 1,
   reputationPerTier: 0.5,
   names: ['Fringe Rift', 'Shallow Rift', 'Deep Rift', 'Abyssal Rift', 'Heart Rift'],
@@ -503,8 +510,11 @@ export const goldTierMultiplier = (tier = 1) => 1 + RIFT_GOLD_RULES.perTier * Ma
 export function riftTierModifiers(tier = 1): { hpMultiplier: number; powerMultiplier: number } {
   const t = Math.max(0, tier - 1);
   return {
-    hpMultiplier: RIFT_TIER_RULES.baseHp * (1 + RIFT_TIER_RULES.hpPerTier * t),
-    powerMultiplier: RIFT_TIER_RULES.basePower * (1 + RIFT_TIER_RULES.powerPerTier * t),
+    hpMultiplier:
+      RIFT_TIER_RULES.baseHp * (RIFT_TIER_RULES.hpByTier[t] ?? 1 + RIFT_TIER_RULES.hpPerTier * t),
+    powerMultiplier:
+      RIFT_TIER_RULES.basePower *
+      (RIFT_TIER_RULES.powerByTier[t] ?? 1 + RIFT_TIER_RULES.powerPerTier * t),
   };
 }
 
