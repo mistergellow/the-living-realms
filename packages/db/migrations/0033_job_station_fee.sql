@@ -1,0 +1,1 @@
+ALTER TABLE "profession_jobs" ADD COLUMN "fee_paid" integer DEFAULT 0 NOT NULL;

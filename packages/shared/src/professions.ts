@@ -43,6 +43,8 @@ export interface ActivityDto {
   outputs: Array<{ itemDefId: string; name: string; min: number; max: number }>;
   /** Works on one of your items (repair). */
   effect: 'repair' | null;
+  /** Request #158: gold per attempt at the station here (0 at home; null = no station here). */
+  fee: number | null;
   /**
    * Request #81: gathering drop table (null for crafting). One attempt gives at
    * most one line; `nothingChance` = the chance it gives nothing.
@@ -105,6 +107,17 @@ export interface ProfessionDto {
   readyAt: string | null;
   activities: ActivityDto[];
   /** Terrains this profession needs (request #43); null = anywhere. */
+  /**
+   * Request #158: the station a crafting profession needs and where you can
+   * use it now — your house ('home', free), the city's ('city', gold per
+   * attempt) or nowhere (null: not in a capital).
+   */
+  station: {
+    defId: string;
+    name: string;
+    where: 'home' | 'city' | null;
+    capital: string | null;
+  } | null;
   terrains: string[] | null;
   /** Whether the hex you stand on allows it. */
   availableHere: boolean;

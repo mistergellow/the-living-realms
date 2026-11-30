@@ -1,5 +1,6 @@
 import type { AttributeKey } from '@realms/shared';
 import type { ItemDefId, MaterialId } from './items.js';
+import { FURNITURE } from './furniture.js';
 import type { Terrain } from './world-map.js';
 
 /*
@@ -948,4 +949,96 @@ export function professionResources(p: ProfessionDef): ItemDefId[] {
     else for (const i of a.inputs) out.add(i.item);
   }
   return [...out] as ItemDefId[];
+}
+
+/*
+ * Request #158 (D165, A191): crafting needs a station. In a capital you use
+ * the city's, paying gold per attempt (more for higher recipes); with the
+ * profession's station placed in your house there (made by players or bought
+ * from the furniture seller), it is free. Out in the wilds you cannot craft.
+ */
+export const STATION_RULES = {
+  /** Gold per attempt at a city station, by recipe rank (Novice … Grandmaster). */
+  feeByRank: [3, 5, 8, 12, 18, 25] as readonly number[],
+  /** Price of each station at the furniture seller. */
+  shopPrice: 600,
+} as const;
+
+/** The station each crafting profession needs (furniture id). */
+export const PROFESSION_STATIONS: Readonly<Record<string, string>> = {
+  crafter: 'workbench',
+  blacksmith: 'forge',
+  runecrafter: 'rune_altar',
+  carpentry: 'carpenters_bench',
+  leatherworking: 'tanning_rack',
+  tailoring: 'loom',
+  jewelcrafting: 'jewelers_bench',
+  alchemy: 'alchemy_table',
+  cooking: 'cooking_hearth',
+  scribing: 'writing_desk',
+};
+
+/** Gold per attempt at a city station for a recipe of `rank`. */
+export const stationFee = (rank: number | undefined): number =>
+  STATION_RULES.feeByRank[Math.max(0, Math.min(5, rank ?? 0))] ?? 0;
+
+/** Request #158: each station is made by its own profession (Apprentice). */
+const STATION_RECIPES: Record<string, ActivityDef['inputs']> = {
+  crafter: [
+    { item: 'plank', qty: 6 },
+    { item: 'iron_ingot', qty: 2 },
+  ],
+  blacksmith: [
+    { item: 'iron_ingot', qty: 8 },
+    { item: 'plank', qty: 2 },
+  ],
+  runecrafter: [
+    { item: 'rune_stone', qty: 4 },
+    { item: 'plank', qty: 2 },
+  ],
+  carpentry: [{ item: 'plank', qty: 10 }],
+  leatherworking: [
+    { item: 'leather', qty: 6 },
+    { item: 'plank', qty: 4 },
+  ],
+  tailoring: [
+    { item: 'plank', qty: 6 },
+    { item: 'linen', qty: 4 },
+  ],
+  jewelcrafting: [
+    { item: 'cut_gem', qty: 2 },
+    { item: 'iron_ingot', qty: 2 },
+    { item: 'plank', qty: 2 },
+  ],
+  alchemy: [
+    { item: 'plank', qty: 4 },
+    { item: 'herb', qty: 6 },
+    { item: 'iron_ingot', qty: 1 },
+  ],
+  cooking: [
+    { item: 'iron_ingot', qty: 4 },
+    { item: 'log', qty: 4 },
+  ],
+  scribing: [
+    { item: 'plank', qty: 5 },
+    { item: 'parchment', qty: 3 },
+    { item: 'ink', qty: 2 },
+  ],
+};
+for (const [profId, station] of Object.entries(PROFESSION_STATIONS)) {
+  const p = (PROFESSIONS as Record<string, ProfessionDef>)[profId];
+  if (!p) continue;
+  p.activities.push(
+    act({
+      id: `make_${station}`,
+      name: `Make a ${(FURNITURE as Record<string, { name: string }>)[station]?.name ?? station}`,
+      description: 'Furniture: your own station — craft at home for free.',
+      rank: 1,
+      baseChance: 60,
+      points: 30,
+      failurePoints: 10,
+      inputs: STATION_RECIPES[profId] ?? [],
+      outputs: [{ item: station as ItemDefId, min: 1, max: 1 }],
+    }),
+  );
 }

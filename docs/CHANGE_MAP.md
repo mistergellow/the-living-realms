@@ -873,3 +873,10 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-doors.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
 
+## Estações de crafting (pedido #158, D165, A191)
+
+- Regras `STATION_RULES`, `PROFESSION_STATIONS`, `stationFee` e receitas das estações (fim de `content/professions.ts`); mobília em `content/furniture.ts` (`FurnitureDef.station` em `items.ts`); à venda em `FURNITURE_SHOP` (`housing.ts`)
+- Servidor `professions.service.ts`: `stationsHere` (capital + mobília colocada na casa dessa capital), `stationFeeFor`, `payStation` (em `startJob` e `perform`), devolução em `settleJob`; BD `profession_jobs.fee_paid` (migração 0033)
+- Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `station-bar` e custo no botão (`ProfessionsPage.tsx`)
+- **Profissão de crafting nova** = acrescentar a `PROFESSION_STATIONS`, uma estação em `furniture.ts`, a receita em `STATION_RECIPES` e à venda em `FURNITURE_SHOP`. Testes que fabricam usam `crafter()` (capital + ouro)
+

@@ -123,6 +123,21 @@ export const FURNITURE_SHOP: ReadonlyArray<{ item: keyof typeof FURNITURE; price
   { item: 'potted_plant', price: 15 },
   { item: 'candle_stand', price: 18 },
   { item: 'rag_rug', price: 22 },
+  // Request #158: crafting stations can also be bought (expensive; A191).
+  ...(
+    [
+      'workbench',
+      'forge',
+      'rune_altar',
+      'carpenters_bench',
+      'tanning_rack',
+      'loom',
+      'jewelers_bench',
+      'alchemy_table',
+      'cooking_hearth',
+      'writing_desk',
+    ] as const
+  ).map((item) => ({ item, price: 600 })),
 ];
 
 /** Rift boss trophies: the chance (percent) each hero gets one when the boss falls. */

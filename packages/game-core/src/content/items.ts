@@ -89,6 +89,11 @@ export interface FurnitureDef {
   accent?: number;
   /** Flat things (rugs) can have other furniture on top. */
   flat?: boolean;
+  /**
+   * Request #158: a crafting station — placed in your house, you can practise
+   * this profession there for free (the city's costs gold per attempt).
+   */
+  station?: string;
 }
 
 export type ArmorClass = 'light' | 'medium' | 'heavy';

@@ -34,6 +34,13 @@ async function hero(name = 'Crafter') {
   return { ...user, id };
 }
 type H = Awaited<ReturnType<typeof hero>>;
+/** Request #158: crafting needs a station — a capital (with gold for its fee). */
+async function crafter(name = 'Crafter') {
+  const h = await hero(name);
+  await placeCharacter(t, h.id, REGIONS.west.capital!.hex);
+  await t.dbHandle.sql`update characters set gold = 1000 where id = ${h.id}`;
+  return h;
+}
 
 const list = (h: H) =>
   t.app.inject({ url: `/api/characters/${h.id}/professions`, headers: { cookie: h.cookie } });
@@ -77,8 +84,51 @@ const give = (
     .sql`insert into items (id, character_id, item_def_id, quantity, source, grade, in_storage, storage_city) values (gen_random_uuid(), ${h.id}, ${def}, ${qty}, 'test', ${grade}, ${city !== null}, ${city})`;
 
 describe('professions', () => {
+  it('crafting needs a station: the city charges per attempt, your house is free (#158)', async () => {
+    const h = await hero(); // on a river: no station
+    await give(h, 'log', 6);
+    const wild = await startJob(h, 'carpentry', 'saw_planks', 2);
+    expect(wild.json().error.message).toContain("Carpenter's Bench");
+    let carpentry = ((await list(h)).json() as ProfessionsDto).professions.find(
+      (p) => p.id === 'carpentry',
+    )!;
+    expect(carpentry.station).toMatchObject({ defId: 'carpenters_bench', where: null });
+    expect(carpentry.activities.find((a) => a.id === 'saw_planks')!.fee).toBeNull();
+    // In a capital: 3 gold per attempt (Novice recipe), paid when it starts.
+    await placeCharacter(t, h.id, REGIONS.west.capital!.hex);
+    await t.dbHandle.sql`update characters set gold = 100 where id = ${h.id}`;
+    carpentry = ((await list(h)).json() as ProfessionsDto).professions.find(
+      (p) => p.id === 'carpentry',
+    )!;
+    expect(carpentry.station!.where).toBe('city');
+    expect(carpentry.activities.find((a) => a.id === 'saw_planks')!.fee).toBe(3);
+    expect((await startJob(h, 'carpentry', 'saw_planks', 2)).statusCode).toBe(200);
+    const gold = async () =>
+      (await t.dbHandle.sql`select gold from characters where id = ${h.id}`)[0]!.gold as number;
+    expect(Number(await gold())).toBe(94);
+    // Cancelled at once: the fee of the attempts not made comes back.
+    await t.app.inject({
+      method: 'POST',
+      url: `/api/characters/${h.id}/professions/jobs/cancel`,
+      headers: { cookie: h.cookie },
+    });
+    expect(Number(await gold())).toBe(100);
+    await t.dbHandle.sql`delete from profession_jobs where character_id = ${h.id}`;
+    // With your own bench placed in your house here: free.
+    await t.dbHandle.sql`
+      insert into houses (character_id, world_id, capital) select id, world_id, ${REGIONS.west.capital!.name} from characters where id = ${h.id}`;
+    await t.dbHandle.sql`
+      insert into house_furniture (id, house_character_id, item_def_id, x, y) values (gen_random_uuid(), ${h.id}, 'carpenters_bench', 0, 0)`;
+    carpentry = ((await list(h)).json() as ProfessionsDto).professions.find(
+      (p) => p.id === 'carpentry',
+    )!;
+    expect(carpentry.station!.where).toBe('home');
+    expect((await startJob(h, 'carpentry', 'saw_planks', 2)).statusCode).toBe(200);
+    expect(Number(await gold())).toBe(100);
+  });
+
   it('material quality: cheapest by default, chosen on request, passed on to what is made (#149)', async () => {
-    const h = await hero();
+    const h = await crafter();
     await placeCharacter(t, h.id, REGIONS.west.capital!.hex); // its storage counts here
     await give(h, 'leather', 4, 1); // Common, in the bag
     await give(h, 'leather', 2, 3, REGIONS.west.capital!.name); // Superior, in this capital's storage
@@ -114,7 +164,7 @@ describe('professions', () => {
   });
 
   it('advanced recipes need Fine materials or better (#149)', async () => {
-    const h = await hero();
+    const h = await crafter();
     await t.dbHandle.sql`
       insert into character_professions (character_id, profession_id, level, xp)
       values (${h.id}, 'scribing', 2, 0)`;
@@ -164,7 +214,7 @@ describe('professions', () => {
   });
 
   it('recipes unlock by rank; rank-ups are recorded in the history', async () => {
-    const h = await hero();
+    const h = await crafter();
     await give(h, 'plank', 10);
     const locked = await perform(h, 'carpentry', 'craft_shield');
     expect(locked.json().error.message).toContain('Apprentice');
@@ -276,7 +326,7 @@ describe('professions', () => {
   });
 
   it('cancelling gives the share of the time spent and returns the rest (#142)', async () => {
-    const h = await hero();
+    const h = await crafter();
     await give(h, 'log', 4);
     await startJob(h, 'carpentry', 'saw_planks', 4);
     // Busy: no travel, no other activity.
@@ -307,7 +357,7 @@ describe('professions', () => {
   });
 
   it('jobs in real time take the inputs now and give the items when they end (request #56)', async () => {
-    const h = await hero();
+    const h = await crafter();
     await give(h, 'log', 3);
     const start = await t.app.inject({
       method: 'POST',
@@ -342,6 +392,7 @@ describe('professions', () => {
       headers: { cookie: h.cookie },
     });
     expect((dismissed.json() as ProfessionsDto).job).toBeNull();
+    await placeCharacter(t, h.id, RIVER); // fishing needs a river
     expect((await startJob(h, 'fishing', 'fish', 1)).statusCode).toBe(200);
   });
 
@@ -365,7 +416,7 @@ describe('professions', () => {
   });
 
   it('crafting needs materials and level; blacksmiths repair gear', async () => {
-    const h = await hero();
+    const h = await crafter();
     const noOre = await perform(h, 'blacksmith', 'smelt');
     expect(noOre.json().error.message).toContain('Iron Ore');
 

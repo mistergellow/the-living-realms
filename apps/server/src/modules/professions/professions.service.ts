@@ -1,6 +1,8 @@
 import {
   characterProfessions,
   characters,
+  houseFurniture,
+  houses,
   professionJobs,
   resourceNodes,
   items,
@@ -52,6 +54,8 @@ import {
   rollItemAffixes,
   Rng,
   takesGrade,
+  PROFESSION_STATIONS,
+  stationFee,
   type ActivityDef,
   type ProfessionDef,
   type Terrain,
@@ -100,6 +104,9 @@ function have(rows: Item[], defId: string): number {
     .filter((r) => r.itemDefId === defId && !r.equippedSlot)
     .reduce((n, r) => n + r.quantity, 0);
 }
+
+/** Request #158: the capital you stand in and the stations placed in your house there. */
+type StationsHere = { capital: string | null; home: Set<string> };
 
 /** Request #149: how many of an item of one grade (no grade = Common). */
 function haveGrade(rows: Item[], defId: string, grade: number): number {
@@ -176,12 +183,13 @@ export class ProfessionsService {
       return this.settleJob(tx, accountId, locked);
     });
     const c = await this.sheets.getOwnedCharacter(this.db, accountId, characterId);
-    const [rows, owned, history, nodes, pool] = await Promise.all([
+    const [rows, owned, history, nodes, pool, here] = await Promise.all([
       this.rows(this.db, characterId),
       this.items(this.db, characterId),
       this.history(this.db, characterId),
       this.nodesAt(this.db, c),
       this.materials(this.db, c),
+      this.stationsHere(this.db, c),
     ]);
     return {
       professions: Object.values(PROFESSIONS).map((p) =>
@@ -193,6 +201,7 @@ export class ProfessionsService {
           history.get(p.id) ?? [],
           nodes.get(p.id),
           pool,
+          here,
         ),
       ),
       job,
@@ -242,6 +251,8 @@ export class ProfessionsService {
       // Request #142: activities only take real time (no AP any more).
       if (mode === 'ap')
         throw this.invalid('Activities take real time now: start it and wait (or cancel).');
+      // Request #158: crafting needs a station (city: gold per attempt; home: free).
+      const feePaid = gathering ? 0 : await this.payStation(tx, c, prof, activity, count);
       // Real time: take the inputs (of the chosen grades) and reserve the node's charges now.
       for (const [k, i] of activity.inputs.entries())
         await this.consumeGrade(tx, c, i.item, chosen[k]!, i.qty * count);
@@ -266,6 +277,7 @@ export class ProfessionsService {
           nodeRichness: node?.def.richness ?? null,
           ...base,
           materialGrades: chosen,
+          feePaid,
           startedAt: now,
           finishesAt: new Date(now.getTime() + jobSeconds(prof.category, activity, count) * 1000),
         })
@@ -344,6 +356,13 @@ export class ProfessionsService {
     const row = (await this.rows(tx, c.id)).get(prof.id) ?? NEW;
     // Request #142: the inputs of attempts not made come back.
     const used = (job.materialGrades as Array<number | null>) ?? [];
+    // Request #158: the station fee of the attempts not made comes back.
+    const refund = Math.floor((job.feePaid * (job.count - count)) / job.count);
+    if (refund > 0)
+      await tx
+        .update(characters)
+        .set({ gold: sql`${characters.gold} + ${refund}` })
+        .where(eq(characters.id, c.id));
     if (count < job.count)
       for (const [k, i] of activity.inputs.entries())
         await this.giveBack(tx, c.id, i.item, i.qty * (job.count - count), used[k] ?? null);
@@ -598,6 +617,7 @@ export class ProfessionsService {
       (await this.history(tx, c.id)).get(prof.id) ?? [],
       node,
       await this.materials(tx, c),
+      await this.stationsHere(tx, c),
     );
   }
 
@@ -679,6 +699,8 @@ export class ProfessionsService {
       for (const i of activity.inputs)
         if (have(owned, i.item) < i.qty)
           throw this.invalid(`You need ${i.qty} × ${itemName(i.item)}.`);
+      // Request #158: crafting (and repairing) needs a station.
+      await this.payStation(tx, c, prof, activity, 1);
 
       // Gathering (request #52): a resource node with charges, and AP.
       let node: NodeState | undefined;
@@ -889,6 +911,64 @@ export class ProfessionsService {
   }
 
   /**
+   * Request #158: where you can use a profession's station — your house in
+   * this capital (if the station is placed there: free), the city's (gold per
+   * attempt), or nowhere (out in the wilds). Null for gathering.
+   */
+  private async stationsHere(db: DbOrTx, c: Character): Promise<StationsHere> {
+    const capital = mapHexAt({ q: c.hexQ, r: c.hexR })?.capital ?? null;
+    if (!capital) return { capital: null, home: new Set() };
+    const rows = await db
+      .select({ defId: houseFurniture.itemDefId })
+      .from(houseFurniture)
+      .innerJoin(houses, eq(houses.characterId, houseFurniture.houseCharacterId))
+      .where(and(eq(houses.characterId, c.id), eq(houses.capital, capital)));
+    return { capital, home: new Set(rows.map((r) => r.defId)) };
+  }
+
+  /** Request #158: gold per attempt to craft `activity` here (null = you cannot craft here). */
+  private stationFeeFor(
+    prof: ProfessionDef,
+    activity: ActivityDef,
+    here: StationsHere,
+  ): number | null {
+    const station = PROFESSION_STATIONS[prof.id];
+    if (prof.category === 'gathering' || !station) return 0;
+    if (!here.capital) return null;
+    return here.home.has(station) ? 0 : stationFee(activity.rank);
+  }
+
+  /** Request #158: refuse crafting away from a station, and charge the city's fee. */
+  private async payStation(
+    tx: DbOrTx,
+    c: Character,
+    prof: ProfessionDef,
+    activity: ActivityDef,
+    count: number,
+  ): Promise<number> {
+    const fee = this.stationFeeFor(prof, activity, await this.stationsHere(tx, c));
+    const station = PROFESSION_STATIONS[prof.id];
+    const name = station ? (getItemDef(station)?.name ?? station) : 'station';
+    if (fee === null)
+      throw this.invalid(
+        `${prof.name} needs a ${name}: use the one in a capital (gold per attempt) or your own at home.`,
+      );
+    const total = fee * count;
+    if (total > 0) {
+      const [paid] = await tx
+        .update(characters)
+        .set({ gold: sql`${characters.gold} - ${total}` })
+        .where(and(eq(characters.id, c.id), sql`${characters.gold} >= ${total}`))
+        .returning({ id: characters.id });
+      if (!paid)
+        throw this.invalid(
+          `The city's ${name} costs ${fee} gold per attempt (${total} for ${count}).`,
+        );
+    }
+    return total;
+  }
+
+  /**
    * Request #149: the materials you can use here — the bag, plus the storage
    * of the capital you stand in (each capital has its own).
    */
@@ -1084,7 +1164,10 @@ export class ProfessionsService {
     node?: NodeState,
     /** Request #149: materials usable here (bag + this capital's storage). */
     pool: Item[] = owned,
+    /** Request #158: the capital here and the stations in your house there. */
+    here: StationsHere = { capital: null, home: new Set() },
   ): ProfessionDto {
+    const stationId = PROFESSION_STATIONS[p.id];
     const gathering = p.category === 'gathering';
     const needs = professionTerrains(p.id);
     const ready =
@@ -1156,8 +1239,20 @@ export class ProfessionsService {
           max: o.max,
         })),
         effect: a.effect ?? null,
+        // Request #158: gold per attempt at the station here (null = no station here).
+        fee: this.stationFeeFor(p, a, here),
         ...dropsDto(a, chanceInput),
       })),
+      // Request #158: the station this profession needs, and where you can use it now.
+      station:
+        stationId && p.category !== 'gathering'
+          ? {
+              defId: stationId,
+              name: getItemDef(stationId)?.name ?? stationId,
+              where: !here.capital ? null : here.home.has(stationId) ? 'home' : 'city',
+              capital: here.capital,
+            }
+          : null,
       terrains: needs ? needs.map((t) => TERRAIN_NAMES[t]) : null,
       availableHere: !needs || needs.includes(terrainAt(c)),
       node: node

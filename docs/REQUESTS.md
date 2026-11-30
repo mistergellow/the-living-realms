@@ -174,6 +174,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D162 | Pedido #149: a **qualidade dos materiais conta** — o item feito herda a qualidade (números + efeitos bónus), materiais melhores dão mais sucesso, os comerciantes pagam mais, receitas avançadas e upgrades altos pedem qualidade mínima (melhor também serve, mas não compensa); a interface mostra bem o que se usa; no crafting e no ferreiro usam-se também os materiais do **armazém da cidade**; **cada capital tem o seu armazém**, que se pode **aumentar a pagar** (+20 lugares, preço a dobrar, máx. 400) | 2026-11-30 | `quality.ts`, `economy.ts` (`STORAGE_RULES`) |
 | D163 | Pedido #150: **armaduras também se melhoram até +10**. Pedido #151: **sempre que se fala de um item, mostrar o ícone** | 2026-11-30 | `upgradeQuote`, `ItemText.tsx` |
 | D164 | Pedido #156: metas a solo — **tier 1 aceitável com mau equipamento; tier 2 fácil com bom equipamento; tier 3 muito difícil mesmo com bom equipamento** (tiers 4–5 para grupos). Os números do pedido #155 (A190) já cumprem: T1 +0 39–60 %, T2 +5…+10 70–84 %, T3 +7…+10 10–22 % | 2026-11-30 | `RIFT_TIER_RULES.hpByTier/powerByTier` |
+| D165 | Pedido #158: **para fabricar é preciso uma estação**: na capital usa-se a da cidade **a pagar por tentativa**; com a estação **em casa** (nessa capital) é **grátis**; no campo não se fabrica (a recolha continua no campo). As estações para casa **fabricam-se ou compram-se**. As melhorias do ferreiro ficam como estão (já se pagam) | 2026-11-30 | `STATION_RULES`, `PROFESSION_STATIONS` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -369,6 +370,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A188 | Melhorias de armadura (pedido #150) | Mesmo ouro, probabilidades, Void Essence e escada de qualidade das armas; a partir de +4 pede o material da classe: leve **Leather**, média **Linen**, pesada **Iron Ingot**; cada nível +10 % à armadura e à resistência mágica (como as armas); só armaduras (escudos e acessórios não) | `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial` (`economy.ts`), `armorMultiplier` (`stats.ts`) |
 | A189 | Ganho por nível de armadura (pedido #154) | Cada nível dá 10 % do valor da peça, **nunca menos de +1** (armadura e resistência mágica, se a peça a tiver). Ex.: capacete leve 2 → 3, 4 … 12 em +10; peitoral pesado 11 → 21. As Rifts não foram reequilibradas (a simulação usa equipamento +0) | `ARMOR_UPGRADE_RULES`, `armorValue` (`stats.ts`) |
 | A190 | Equipamento esperado por tier e força dos tiers (pedido #155) | Esperado: tier 1–2 +0; tier 3 +3 com 1 efeito; tier 4 +5 com 2; tier 5 +7 com 2 (conjunto médio). Inimigos (× sobre `baseHp`/`basePower`): vida 1 · 1,15 · 1,8 · 3,5 · 3,9; força 1 · 1,08 · 1,4 · 2,3 · 2,45 (tiers 1–2 iguais a antes). Com o esperado: solo T1 55 %, T2 21 %, T3 4 %; duo T3 80 %, T4 5 %; trio T3 100 %, T4 93 %, T5 73 % | `RIFT_TIER_RULES.hpByTier/powerByTier` (`content/rifts.ts`), `EXPECTED_GEAR` (`scripts/simulate-balance.ts`) |
+| A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
 
 ---
 
@@ -3333,4 +3335,34 @@ itálico.
 Ficheiros: `content/events.ts` (`eventEffectTone`, descrições),
 `rifts.service.ts` (`costs`), `shared/combat.ts` (`EventApproachView.costs`),
 `RunPage.tsx`, `rift-doors.css`; teste `game-core/test/event-tone.test.ts`.
+
+### #158 — 2026-11-30 — Estações de crafting: pagar na cidade, grátis em casa
+
+**Pedido:** "para usar as coisas das cidades (forja e isso) é preciso pagar.
+Só não se paga se tivermos uma em casa." Respostas do dono: cidade (paga) ou
+casa; paga-se por tentativa; o ferreiro fica como está; estações fabricadas
+ou compradas (D165).
+
+**Resultado (A191):**
+
+- 10 estações novas (mobília): uma por profissão de crafting. Fabricam-se na
+  própria profissão (receita de Apprentice) ou compram-se ao vendedor de
+  mobília (600 ouro). Colocadas na casa, contam nessa capital.
+- Fabricar (e reparar) só numa capital: com a estação em casa é grátis; sem
+  ela paga-se a da cidade por tentativa (3/5/8/12/18/25 ouro pelo rank da
+  receita), ao começar o trabalho; cancelar devolve a taxa das tentativas que
+  não chegaram a ser feitas. No campo aparece "No Carpenter's Bench here" e
+  o botão fica bloqueado.
+- A página de cada profissão mostra a estação (ícone, "West Capital's
+  Carpenter's Bench: you pay gold per attempt" / "Your … at home: free") e o
+  botão diz o total ("Start · 1m 40s · 15 gold").
+
+Ficheiros: `content/professions.ts` (`STATION_RULES`, `PROFESSION_STATIONS`,
+`stationFee`, receitas), `content/furniture.ts`, `content/items.ts`
+(`FurnitureDef.station`), `housing.ts` (`FURNITURE_SHOP`), `schema.ts`
+(`profession_jobs.fee_paid`, migração 0033), `professions.service.ts`
+(`stationsHere`, `stationFeeFor`, `payStation`, devolução ao cancelar,
+`ProfessionDto.station`, `ActivityDto.fee`), `shared/professions.ts`,
+`ProfessionsPage.tsx` (`station-bar`), `professions.css`; testes
+`server/test/professions.test.ts` (`crafter()`).
 

@@ -320,6 +320,7 @@ function JobControls({
           title="It takes real time; you cannot travel or fight until it ends (or you cancel)"
         >
           Start · {clock(seconds)}
+          {(a.fee ?? 0) > 0 && ` · ${(a.fee ?? 0) * n} gold`}
         </button>
         <FormError error={start.error} />
       </div>
@@ -588,6 +589,36 @@ function ProfessionDetail({
         <GatherPanel p={p} characterId={characterId} jobRunning={jobRunning} />
       ) : (
         <>
+          {/* Request #158: crafting happens at a station — the city's (paid) or yours at home. */}
+          {p.station && (
+            <div
+              className="station-bar"
+              data-where={p.station.where ?? 'none'}
+              data-testid="station"
+            >
+              <DefIcon defId={p.station.defId} />
+              <span>
+                {p.station.where === 'home' ? (
+                  <>
+                    <strong>Your {p.station.name}</strong> at home in {p.station.capital}: free.
+                  </>
+                ) : p.station.where === 'city' ? (
+                  <>
+                    <strong>
+                      {p.station.capital}&apos;s {p.station.name}
+                    </strong>
+                    : you pay gold per attempt. With your own <ItemName defId={p.station.defId} />{' '}
+                    placed in your house here, it is free.
+                  </>
+                ) : (
+                  <>
+                    <strong>No {p.station.name} here.</strong> Crafting needs one: use a
+                    capital&apos;s (gold per attempt) or your own at home.
+                  </>
+                )}
+              </span>
+            </div>
+          )}
           {/* Request #117: recipes as icons; tap one to see what it takes. */}
           <div className="recipe-grid" role="listbox" aria-label="Recipes">
             {p.activities.map((a) => (
@@ -632,13 +663,15 @@ function ProfessionDetail({
             // Request #64: say why a recipe cannot be done right now.
             const blocked = !p.availableHere
               ? `Travel to a ${p.terrains?.join(' or ').toLowerCase()} hex first.`
-              : p.tool && !p.tool.best
-                ? `You need a ${p.tool.name} in your bag.`
-                : missing
-                  ? 'You are missing materials.'
-                  : jobRunning
-                    ? 'A job is running.'
-                    : null;
+              : a.fee === null && p.station
+                ? `Crafting needs a ${p.station.name}: go to a capital or your house.`
+                : p.tool && !p.tool.best
+                  ? `You need a ${p.tool.name} in your bag.`
+                  : missing
+                    ? 'You are missing materials.'
+                    : jobRunning
+                      ? 'A job is running.'
+                      : null;
             return (
               <article className="activity recipe-detail" data-testid={`activity-${a.id}`}>
                 <header className="recipe-head">
@@ -711,6 +744,7 @@ function ProfessionDetail({
                         needsTarget ||
                         busy > 0 ||
                         jobRunning ||
+                        a.fee === null ||
                         perform.isPending
                       }
                       onClick={() => run(a)}
@@ -725,7 +759,11 @@ function ProfessionDetail({
                       a={a}
                       characterId={characterId}
                       disabled={
-                        !p.availableHere || (!!p.tool && !p.tool.best) || missing || jobRunning
+                        !p.availableHere ||
+                        (!!p.tool && !p.tool.best) ||
+                        missing ||
+                        jobRunning ||
+                        a.fee === null
                       }
                       onResult={setJobResult}
                     />

@@ -628,6 +628,8 @@ export const professionJobs = pgTable(
      * order as the activity's inputs; null = not graded).
      */
     materialGrades: jsonb('material_grades').notNull().default([]),
+    /** Request #158: gold paid for the city station (refunded in part on cancel). */
+    feePaid: integer('fee_paid').notNull().default(0),
     status: text('status').notNull().default('running'),
     result: jsonb('result'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
