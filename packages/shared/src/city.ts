@@ -18,6 +18,10 @@ export interface CityDto {
   bag: { used: number; slots: number };
   /** Request #59: storage size (200 since request #114; more can be unlocked later). */
   storageSlots: number;
+  /** Request #149: the next +20 slots for this capital's storage (null at the max / outside). */
+  storageExpansion: { toSlots: number; price: number } | null;
+  /** Request #149: your storages in the other capitals (item count each). */
+  otherStorages: Array<{ capital: string; items: number }>;
   /** Request #59: each offer carries the item card (for the grid and its tooltip). */
   shop: Array<{ defId: string; name: string; price: number; item: ItemDto }>;
   /** What the store pays for each bag item it buys (gear only); id → gold. */
@@ -29,7 +33,20 @@ export interface CityDto {
       toLevel: number;
       gold: number;
       chance: number;
-      material: { defId: string; name: string; qty: number; have: number } | null;
+      material: {
+        defId: string;
+        name: string;
+        qty: number;
+        /** What you have that is good enough (bag + this capital's storage). */
+        have: number;
+        /** Request #149: the lowest quality this level accepts (0 = any). */
+        minGrade: number;
+        minGradeName: string | null;
+        /** Request #149: what would be used, by quality (poorest first). */
+        uses: Array<{ grade: number; name: string; qty: number }>;
+        /** Request #149: it would use better than needed (you have nothing poorer). */
+        better: boolean;
+      } | null;
       /** Request #97: Void Essence for +8…+10. */
       essence: { defId: string; name: string; qty: number; have: number } | null;
       /**
@@ -176,6 +193,8 @@ export interface CaravanDto {
     left: number;
     max: number;
     have: number;
+    /** Request #149: what you have of each quality and what they pay for it. */
+    grades: Array<{ grade: number; name: string; have: number; price: number }>;
   }>;
 }
 
@@ -190,6 +209,8 @@ export const caravanTradeSchema = z.object({
   caravanId: z.string().min(1).max(64),
   index: z.number().int().min(0).max(10),
   qty: z.number().int().min(1).max(20).default(1),
+  /** Request #149: selling — which quality (better pays more). */
+  grade: z.number().int().min(0).max(4).optional(),
 });
 
 /** Request #110: a daily contract on a capital's board. */

@@ -39,8 +39,16 @@ export async function professionsRoutes(
   // Request #56: jobs of several attempts, paid in AP or in real time.
   app.post('/:id/professions/:professionId/activities/:activityId/jobs', async (request) => {
     const { id, professionId, activityId } = parse(activityParams, request.params);
-    const { mode, count } = parse(startJobSchema, request.body);
-    return service.startJob(request.auth!.account.id, id, professionId, activityId, mode, count);
+    const { mode, count, grades } = parse(startJobSchema, request.body);
+    return service.startJob(
+      request.auth!.account.id,
+      id,
+      professionId,
+      activityId,
+      mode,
+      count,
+      grades ?? [],
+    );
   });
 
   // Request #142: stop the job now (proportional reward).

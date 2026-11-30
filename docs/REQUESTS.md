@@ -171,6 +171,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D159 | Pedido #141: as missões são **de aventureiro**, não de guilda (o "guilda" foi só um exemplo). Pedido #142: **atividades só em tempo real** (sem AP); enquanto trabalha não pode fazer mais nada (nem sair do hex, nem entrar em Rifts); pode **cancelar** quando quiser e fica com a parte proporcional ao tempo gasto | 2026-11-30 | `professions.service.ts`, `busy.ts` |
 | D160 | Pedido #140: **dungeons fixas no mundo** (grutas, criptas, ruínas, minas, torres) = **Rifts permanentes** (mapa ramificado até um boss, solo ou lobby; nunca fecham); **loot 1× por dia** por personagem (pode repetir sem loot); **~2 por região** (uma fácil perto da capital, uma difícil longe), tiers 1–5 | 2026-11-30 | `content/dungeons.ts`, `world-map.ts` |
 | D161 | Pedidos #143–#148: sem estação **Travel** no Here (viaja-se pelo World); **Guild** na barra de baixo em vez de Allies; os **Allies (amigos)** passam para o **canto superior direito**; a **guild só tem armazém depois de comprar terreno**; página da guild e **People** reorganizados; **sem rumores** | 2026-11-30 | `HomePage.tsx`, `GameShell.tsx`, `AlliesMenu.tsx`, `guilds.service.ts` |
+| D162 | Pedido #149: a **qualidade dos materiais conta** — o item feito herda a qualidade (números + efeitos bónus), materiais melhores dão mais sucesso, os comerciantes pagam mais, receitas avançadas e upgrades altos pedem qualidade mínima (melhor também serve, mas não compensa); a interface mostra bem o que se usa; no crafting e no ferreiro usam-se também os materiais do **armazém da cidade**; **cada capital tem o seu armazém**, que se pode **aumentar a pagar** (+20 lugares, preço a dobrar, máx. 400) | 2026-11-30 | `quality.ts`, `economy.ts` (`STORAGE_RULES`) |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -360,6 +361,9 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A182 | Skills novos (pedido #139)                                       | Burst: Flurry 3×55 % da arma (3 Focus), Whirlwind 90 % nos dois mais próximos (3), Headshot 140 % e, contra Marked, +2 Focus de volta (3), Quick Jab 50 % + Bleed 2 (1); Rebentar: Hemorrhage 60 % + 3 por ponto de Bleed e 1 Focus de volta (2), Combust 8–10 mágico + 2 por ponto de Burn e 1 Focus (2 + 3 Mana); Posturas (o combate todo): Berserk +3 Strength + Rage 1 (2), Riposte 3 (2), Iron Skin Thorns 4 (2), Battle Cry +3 Strength ao grupo (3); Reações: Last Stand 40 % uma vez abaixo de 30 % (2), Sniper’s Focus Opportunist 1 (1). Orçamento: golpe de arma de referência 14, postura = 4 rondas, payoff conta 50 %                                                                                                                                                                                                      | `content/skills/*`, `BUDGET_RULES` (`balance.ts`)                                                                                                 |
 | A183 | Dungeons fixas (pedido #140)                                    | 8 dungeons: West — Mossback Cave (gruta, T1, hollow, 4–6 hexes da capital) e The Sunken Crypt (cripta, T3, drowned, ≥ 9); East — Glimmer Mine (mina, T1, crystal) e The Ashen Chapel (ruínas, T2, cult); North — Howling Barrow (cripta, T2, hollow) e Shardspire (torre, T3, crystal); Riftlands — The Weeping Pit (gruta, T4, drowned) e Heartstone Ruins (ruínas, T5, heart, junto ao coração). Repetir no mesmo dia: sem itens, ouro nem troféu; a reputação conta só as vitórias do dia (100 %, 50 %…). Rifts diárias nunca abrem a ≤ 2 hexes de uma dungeon; dungeons a ≥ 4 hexes umas das outras | `DUNGEONS`, `DUNGEON_RULES` (`content/dungeons.ts`) |
 | A184 | Armazém da guild (pedido #146) | Só existe com terreno; depois de comprado usa-se **no terreno ou em qualquer capital** (como antes). Alternativa: só no terreno | `storageHere`/`assertStorage` (`guilds.service.ts`) |
+| A185 | Armazém por cidade (pedido #149) | Base 200 por capital; +20 lugares por compra, 500 ouro a dobrar (500, 1000, 2000…), máximo 400. O que estava no armazém único passou para a capital da nação do herói; loot que não cabe na mochila vai para a capital onde se está, ou senão para a da nação | `STORAGE_RULES`, `storageExpansion` (`economy.ts`), `overflowCity` (`bag.ts`) |
+| A186 | Qualidade no crafting (pedido #149) | O item feito tem a qualidade do **pior** material usado; equipamento: números −5 % (Poor) … +15 % (Exceptional) e efeitos bónus Fine 1, Superior 2, Exceptional 3; materiais feitos guardam a qualidade (minério → lingote → espada); +4 pontos de sucesso por grau acima do mínimo da receita; mínimo por rank da receita: Novice qualquer, Apprentice Common, Journeyman+ Fine; caravanas pagam ×0,7 / ×1 / ×1,4 / ×2 / ×3; materiais das Rifts: 0–99 + 15 por tier acima de 1 (Poor < 20, Common < 70, Fine < 92, Superior < 110). Por omissão usa-se a qualidade mais barata que chega | `QUALITY_RULES` (`quality.ts`) |
+| A187 | Qualidade nos upgrades (pedido #149) | +1…+3 qualquer, +4/+5 Fine, +6/+7 Superior, +8…+10 Exceptional; gasta-se o pior que serve (mochila, depois armazém desta cidade). A Void Essence e o Blessing Scroll não pedem qualidade | `upgradeMinGrade` (`quality.ts`) |
 
 ---
 
@@ -3108,4 +3112,54 @@ Ficheiros: `HomePage.tsx`, `GameShell.tsx`, `HudTop.tsx`,
 `professions.service.ts`, `shared/professions.ts` (sem `rumours`), saiu
 `professions/Rumours.tsx`; testes `guilds.test.ts`, `professions.test.ts`,
 e2e `foundation.spec.ts`.
+
+### #149 — 2026-11-30 — A qualidade dos materiais conta; armazém por cidade
+
+**Pedido:** os quatro pontos (o item herda a qualidade, mais sucesso, melhor
+preço, receitas avançadas só com Fine+); "para melhorar armas vai ser preciso
+de melhores materiais", dá para usar melhores em fases mais baixas mas não
+compensa; mostrar bem o que se está a usar para não induzir o jogador em erro;
+numa zona com armazém usam-se também os itens do armazém; cada cidade tem o
+seu armazém; pagar para aumentar o armazém da cidade. Respostas do dono:
+**um armazém por cidade**, **números + efeitos**, **escada nos upgrades**,
+**+20 lugares a preço a subir** (D162).
+
+**Resultado (A185–A187):**
+
+- **Armazém por cidade:** `items.storage_city`; cada capital mostra só o seu
+  ("Storage in West Capital (n/200)"), os outros aparecem como "Also stored: 3
+  in East Capital"; tirar algo guardado noutra capital dá erro com o nome
+  dela; botão **+20 slots · 500 gold** (o preço dobra; máx. 400). Migração
+  0031 (`city_storages`; o que havia vai para a capital da nação).
+- **Crafting:** cada material da receita mostra **um cartão por qualidade**
+  que tens (cor da raridade, quantos, quantos estão no armazém); os pobres
+  demais ficam bloqueados (✕), os que não chegam ficam cinzentos; vem
+  escolhida a **mais barata que chega**; se escolheres melhor do que o preciso
+  aparece um aviso amarelo ("Better than needed… It works, but it is not
+  worth it"); por baixo, o resultado: "Makes **Superior** Leather Cap ·
+  numbers +10% · 2 bonus effects · 68% success". O trabalho a correr diz o
+  que está a usar. Os materiais vêm da mochila e do **armazém da capital**
+  onde estás. Migração 0032 (`profession_jobs.material_grades`).
+- **Item feito:** guarda a qualidade (`items.grade`): armas e armaduras com
+  números ajustados e efeitos bónus; materiais feitos mantêm-na.
+- **Ferreiro:** cada upgrade diz a qualidade pedida ("Fine or better"), o que
+  vai gastar ("uses 1 Superior") e avisa "better than needed"; usa a mochila e
+  o armazém desta cidade.
+- **Caravanas:** um botão de venda por qualidade, cada um com o seu preço.
+- **Rifts:** os materiais que caem têm qualidade pelo tier.
+
+Ficheiros: `game-core/quality.ts` + `quality-core.ts` (novos),
+`economy.ts` (`STORAGE_RULES`), `professions.ts` (`materialBonus`),
+`equipment.ts`/`stats.ts`/`weapons.ts` (números pela qualidade), `schema.ts`
+(`items.storage_city`, `city_storages`, `profession_jobs.material_grades`),
+migrações 0031 e 0032, `bag.ts` (`placeWhere(…, city)`, `storageSlotsOf`,
+`overflowCity`), `city.service.ts` (armazém por cidade, `expandStorage`,
+`consumeGraded`, `planMaterialUse`, caravanas), `city.routes.ts`
+(`storage/expand`), `professions.service.ts` (`materials`, `pickGrades`,
+`consumeGrade`, `giveCrafted`), `professions.routes.ts`, `rifts.service.ts`
+(`riftGrade`), `sheet.service.ts`, `shared/city.ts`, `shared/professions.ts`,
+web `ProfessionsPage.tsx` (`MaterialPicker`), `CityPage.tsx` (armazém e
+ferreiro), `Locals.tsx` (caravanas), CSS; testes `quality.test.ts`,
+`city.test.ts`, `professions.test.ts`, TRUNCATE em `helpers.ts` e
+`worker.test.ts`.
 

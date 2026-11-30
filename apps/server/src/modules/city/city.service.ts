@@ -1,5 +1,6 @@
 import {
   characters,
+  cityStorages,
   items,
   contractProgress,
   merchantPurchases,
@@ -59,6 +60,12 @@ import {
   upgradeMultiplier,
   upgradeOutcome,
   upgradeQuote,
+  storageExpansion,
+  upgradeMinGrade,
+  gradedPrice,
+  gradeOf,
+  gradeName,
+  minGradeText,
   weaponInfo,
 } from '@realms/game-core';
 import {
@@ -83,8 +90,39 @@ import {
   giveItem,
   placeWhere,
   sameGrade,
+  storageSlotsOf,
   type Place,
 } from '../characters/bag.js';
+
+/**
+ * Request #149: which stacks to take for `qty` of a material of at least
+ * `min` grade — the poorest first, the bag before the storage.
+ */
+function planMaterialUse(rows: Item[], qty: number, min: number) {
+  const ok = rows
+    .filter((r) => gradeOf(r.grade) >= min)
+    .sort(
+      (a, b) =>
+        gradeOf(a.grade) - gradeOf(b.grade) ||
+        Number(a.inStorage) - Number(b.inStorage) ||
+        (a.slot ?? 0) - (b.slot ?? 0),
+    );
+  let left = qty;
+  const takes: Array<{ row: Item; take: number }> = [];
+  const byGrade = new Map<number, number>();
+  for (const row of ok) {
+    if (left <= 0) break;
+    const take = Math.min(left, row.quantity);
+    left -= take;
+    takes.push({ row, take });
+    byGrade.set(gradeOf(row.grade), (byGrade.get(gradeOf(row.grade)) ?? 0) + take);
+  }
+  return {
+    takes,
+    short: left,
+    uses: [...byGrade.entries()].map(([grade, n]) => ({ grade, qty: n })),
+  };
+}
 
 const storageFull = (slots: number) =>
   new AppError(
@@ -120,6 +158,24 @@ export class CityService {
 
   private capitalOf(c: Character): string | null {
     return mapHexAt({ q: c.hexQ, r: c.hexR })?.capital ?? null;
+  }
+
+  /** Request #149: the capital you stand in (each has its own storage); throws elsewhere. */
+  private storageCity(c: Character): string {
+    const city = this.capitalOf(c);
+    if (!city)
+      throw new AppError(409, ErrorCode.NOT_HERE, 'You must be in a capital to use its storage.');
+    return city;
+  }
+
+  /** Request #149: an item stored in another capital cannot be touched from here. */
+  private assertStoredHere(c: Character, item: Item): void {
+    if (item.inStorage && item.storageCity !== this.capitalOf(c))
+      throw new AppError(
+        409,
+        ErrorCode.NOT_HERE,
+        `That is in your storage in ${item.storageCity ?? 'another capital'}.`,
+      );
   }
 
   private assertInCapital(c: Character): void {
@@ -175,6 +231,41 @@ export class CityService {
     }
   }
 
+  /**
+   * Request #149: take `qty` of a material of at least `min` grade, poorest
+   * first, from the bag and then this capital's storage.
+   */
+  private async consumeGraded(
+    tx: DbOrTx,
+    c: Character,
+    defId: string,
+    qty: number,
+    min: number,
+  ): Promise<void> {
+    const city = this.capitalOf(c);
+    const rows = (
+      await tx
+        .select()
+        .from(items)
+        .where(
+          and(eq(items.characterId, c.id), eq(items.itemDefId, defId), isNull(items.equippedSlot)),
+        )
+    ).filter((r) => !r.inStorage || r.storageCity === city);
+    const plan = planMaterialUse(rows, qty, min);
+    if (plan.short > 0)
+      throw errors.validation(
+        `You need ${qty} × ${minGradeText(min) ? `${minGradeText(min)} ` : ''}${getItemDef(defId)?.name ?? defId} (you have ${qty - plan.short}).`,
+      );
+    for (const { row, take } of plan.takes) {
+      if (take === row.quantity) await tx.delete(items).where(eq(items.id, row.id));
+      else
+        await tx
+          .update(items)
+          .set({ quantity: row.quantity - take })
+          .where(eq(items.id, row.id));
+    }
+  }
+
   /** Adds `item` to the first stack of the same item and grade in `place`; returns it, if any. */
   private async joinStack(tx: DbOrTx, c: Character, item: Item, place: Place) {
     const [first] = await tx
@@ -182,7 +273,7 @@ export class CityService {
       .from(items)
       .where(
         and(
-          placeWhere(c.id, place),
+          placeWhere(c.id, place, place === 'storage' ? this.capitalOf(c) : null),
           eq(items.itemDefId, item.itemDefId),
           sameGrade(item.grade),
           ne(items.id, item.id),
@@ -225,7 +316,11 @@ export class CityService {
       if (from === null && to === 'storage') throw errors.validation('Unequip it first.');
       if ((from === 'storage' || to === 'storage') && from !== to) this.assertInCapital(c);
       if (to === 'storage' && from === 'storage') this.assertInCapital(c);
-      const cap = to === 'bag' ? INVENTORY_RULES.bagSlots : c.storageSlots;
+      this.assertStoredHere(c, item);
+      // Request #149: the storage of the capital you stand in.
+      const city = this.capitalOf(c);
+      const cap =
+        to === 'bag' ? INVENTORY_RULES.bagSlots : await storageSlotsOf(tx, c.id, city ?? '');
       if (slot < 0 || slot >= cap)
         throw errors.validation(
           to === 'bag' ? 'That is not a bag slot.' : 'That is not a storage slot.',
@@ -234,8 +329,9 @@ export class CityService {
       const [target] = await tx
         .select()
         .from(items)
-        .where(and(placeWhere(c.id, to), eq(items.slot, slot)));
+        .where(and(placeWhere(c.id, to, city), eq(items.slot, slot)));
       const toStorage = to === 'storage';
+      const storageCity = toStorage ? city : null;
       if (target?.id === item.id) return this.view(tx, accountId, characterId);
 
       if (!target) {
@@ -243,7 +339,7 @@ export class CityService {
           // Unequip onto this bag slot.
           await tx
             .update(items)
-            .set({ equippedSlot: null, inStorage: false, slot })
+            .set({ equippedSlot: null, inStorage: false, storageCity: null, slot })
             .where(eq(items.id, item.id));
         } else if (n < item.quantity) {
           // Split the stack.
@@ -259,10 +355,14 @@ export class CityService {
             grade: item.grade,
             source: item.source,
             inStorage: toStorage,
+            storageCity,
             slot,
           });
         } else {
-          await tx.update(items).set({ inStorage: toStorage, slot }).where(eq(items.id, item.id));
+          await tx
+            .update(items)
+            .set({ inStorage: toStorage, storageCity, slot })
+            .where(eq(items.id, item.id));
         }
         return this.view(tx, accountId, characterId);
       }
@@ -289,7 +389,12 @@ export class CityService {
         await assertBagRoom(tx, c.id);
         await tx
           .update(items)
-          .set({ equippedSlot: null, inStorage: false, slot: await firstFreeSlot(tx, c.id, 'bag') })
+          .set({
+            equippedSlot: null,
+            inStorage: false,
+            storageCity: null,
+            slot: await firstFreeSlot(tx, c.id, 'bag'),
+          })
           .where(eq(items.id, item.id));
         return this.view(tx, accountId, characterId);
       }
@@ -298,9 +403,16 @@ export class CityService {
       // Swap the two items.
       await tx
         .update(items)
-        .set({ inStorage: from === 'storage', slot: item.slot })
+        .set({
+          inStorage: from === 'storage',
+          storageCity: from === 'storage' ? city : null,
+          slot: item.slot,
+        })
         .where(eq(items.id, target.id));
-      await tx.update(items).set({ inStorage: toStorage, slot }).where(eq(items.id, item.id));
+      await tx
+        .update(items)
+        .set({ inStorage: toStorage, storageCity, slot })
+        .where(eq(items.id, item.id));
       return this.view(tx, accountId, characterId);
     });
   }
@@ -310,7 +422,10 @@ export class CityService {
     return this.ctx.db.transaction(async (tx) => {
       const c = await this.sheets.getOwnedCharacter(tx, accountId, characterId, true);
       if (place === 'storage') this.assertInCapital(c);
-      const rows = await tx.select().from(items).where(placeWhere(c.id, place));
+      const rows = await tx
+        .select()
+        .from(items)
+        .where(placeWhere(c.id, place, this.capitalOf(c)));
       const keep: Item[] = [];
       for (const r of rows) {
         const same = isStackable(getItemDef(r.itemDefId))
@@ -368,6 +483,9 @@ export class CityService {
     const base = baseAttributesOf(c);
     const all = await db.select().from(items).where(eq(items.characterId, c.id));
     const carried = all.filter((i) => !i.inStorage);
+    // Request #149: materials usable here — the bag and this capital's storage.
+    const here = this.capitalOf(c);
+    const usable = all.filter((i) => !i.equippedSlot && (!i.inStorage || i.storageCity === here));
     const sellPrices: CityDto['sellPrices'] = {};
     const upgrades: CityDto['upgrades'] = {};
     const have = (defId: string) =>
@@ -398,12 +516,29 @@ export class CityService {
           gold: q.quote.gold,
           chance: q.quote.chance,
           material: q.quote.material
-            ? {
-                defId: q.quote.material.item,
-                name: getItemDef(q.quote.material.item)?.name ?? q.quote.material.item,
-                qty: q.quote.material.qty,
-                have: have(q.quote.material.item),
-              }
+            ? (() => {
+                const m = q.quote.material;
+                const min = upgradeMinGrade(q.quote.toLevel);
+                const rows = usable.filter((r) => r.itemDefId === m.item);
+                const plan = planMaterialUse(rows, m.qty, min);
+                return {
+                  defId: m.item,
+                  name: getItemDef(m.item)?.name ?? m.item,
+                  qty: m.qty,
+                  // Request #149: only what is good enough counts.
+                  have: rows
+                    .filter((r) => gradeOf(r.grade) >= min)
+                    .reduce((n, r) => n + r.quantity, 0),
+                  minGrade: min,
+                  minGradeName: minGradeText(min),
+                  uses: plan.uses.map((u) => ({
+                    grade: u.grade,
+                    name: gradeName(u.grade),
+                    qty: u.qty,
+                  })),
+                  better: plan.uses.some((u) => u.grade > Math.max(1, min)),
+                };
+              })()
             : null,
           essence: q.quote.essence
             ? {
@@ -417,16 +552,33 @@ export class CityService {
     }
     const sheet = await this.sheets.buildSheet(db, c);
     const lost = Math.max(0, sheet.health.max - sheet.health.hp);
+    const capital = this.capitalOf(c);
+    const slots = capital ? await storageSlotsOf(db, c.id, capital) : INVENTORY_RULES.storageSlots;
     return {
-      capital: this.capitalOf(c),
+      capital,
       healer: { lost, price: healerPrice(lost, sheet.health.max) },
       artisans: await this.artisansView(db, c),
       contracts: await this.contractsView(db, c),
       adventurer: await this.adventurerView(db, c),
       sheet,
-      storage: all.filter((i) => i.inStorage).map((i) => toItemDto(i, base)),
+      // Request #149: the storage of this capital; the others only as a count.
+      storage: all
+        .filter((i) => i.inStorage && i.storageCity === capital)
+        .map((i) => toItemDto(i, base)),
       bag: { used: await bagUsed(db, c.id), slots: INVENTORY_RULES.bagSlots },
-      storageSlots: c.storageSlots,
+      storageSlots: slots,
+      storageExpansion: capital ? storageExpansion(slots) : null,
+      otherStorages: [
+        ...new Set(
+          all.filter((i) => i.inStorage && i.storageCity !== capital).map((i) => i.storageCity),
+        ),
+      ]
+        .filter((x): x is string => !!x)
+        .sort()
+        .map((city) => ({
+          capital: city,
+          items: all.filter((i) => i.inStorage && i.storageCity === city).length,
+        })),
       shop: SHOP_STOCK.map((s) => ({
         defId: s.item,
         name: getItemDef(s.item)?.name ?? s.item,
@@ -477,6 +629,7 @@ export class CityService {
         quantity: 1,
         equippedSlot: null,
         inStorage: false,
+        storageCity: null,
         slot: null,
         source: 'shop',
         upgradeLevel: 0,
@@ -788,6 +941,17 @@ export class CityService {
               left: Math.max(0, R.wantPerTrip - used(k, `sell:${o.item}`)),
               max: R.wantPerTrip,
               have: bag.filter((i) => i.itemDefId === o.item).reduce((n, i) => n + i.quantity, 0),
+              // Request #149: better quality, better price.
+              grades: [0, 1, 2, 3, 4]
+                .map((g) => ({
+                  grade: g,
+                  name: gradeName(g),
+                  have: bag
+                    .filter((i) => i.itemDefId === o.item && gradeOf(i.grade) === g)
+                    .reduce((n, i) => n + i.quantity, 0),
+                  price: gradedPrice(o.price, g),
+                }))
+                .filter((g) => g.have > 0),
             }))
           : [],
       };
@@ -802,6 +966,8 @@ export class CityService {
     side: 'buy' | 'sell',
     index: number,
     qty: number,
+    /** Request #149: selling — the quality sold (default: the poorest you have). */
+    grade?: number,
   ) {
     return this.localsAct(accountId, characterId, async (tx, c) => {
       const def = getCaravan(caravanId);
@@ -825,6 +991,7 @@ export class CityService {
       const cap = side === 'buy' ? CARAVAN_RULES.stockPerTrip : CARAVAN_RULES.wantPerTrip;
       const left = cap - (row?.bought ?? 0);
       const name = getItemDef(offer.item)?.name ?? offer.item;
+      let soldPrice = offer.price;
       if (left < qty)
         throw errors.validation(
           side === 'buy'
@@ -835,10 +1002,31 @@ export class CityService {
         await this.spendGold(tx, c, this.price(c, offer.price) * qty);
         await giveItem(tx, c.id, offer.item, { qty, source: 'caravan', strict: true });
       } else {
-        await this.consume(tx, c, offer.item, qty);
+        // Request #149: sell one quality; better pays more.
+        const bagRows = (
+          await tx
+            .select()
+            .from(items)
+            .where(and(placeWhere(c.id, 'bag'), eq(items.itemDefId, offer.item)))
+        ).sort((a, b) => gradeOf(a.grade) - gradeOf(b.grade));
+        const g = grade ?? gradeOf(bagRows[0]?.grade);
+        let left2 = qty;
+        for (const r of bagRows.filter((x) => gradeOf(x.grade) === g)) {
+          if (left2 <= 0) break;
+          const take = Math.min(left2, r.quantity);
+          left2 -= take;
+          if (take === r.quantity) await tx.delete(items).where(eq(items.id, r.id));
+          else
+            await tx
+              .update(items)
+              .set({ quantity: r.quantity - take })
+              .where(eq(items.id, r.id));
+        }
+        if (left2 > 0) throw errors.validation(`You need ${qty} × ${gradeName(g)} ${name}.`);
+        soldPrice = gradedPrice(offer.price, g);
         await tx
           .update(characters)
-          .set({ gold: sql`${characters.gold} + ${offer.price * qty}` })
+          .set({ gold: sql`${characters.gold} + ${soldPrice * qty}` })
           .where(eq(characters.id, c.id));
       }
       await tx
@@ -855,7 +1043,7 @@ export class CityService {
         });
       return side === 'buy'
         ? `You buy ${qty} × ${name} from the caravan for ${this.price(c, offer.price) * qty} gold.`
-        : `You sell ${qty} × ${name} to the caravan for ${offer.price * qty} gold.`;
+        : `You sell ${qty} × ${name} to the caravan for ${soldPrice * qty} gold.`;
     });
   }
 
@@ -1129,6 +1317,28 @@ export class CityService {
     });
   }
 
+  /** Request #149: buy +20 slots for this capital's storage. */
+  expandStorage(accountId: string, characterId: string) {
+    return this.act(accountId, characterId, async (tx, c) => {
+      const city = this.storageCity(c);
+      const slots = await storageSlotsOf(tx, c.id, city);
+      const next = storageExpansion(slots);
+      if (!next) throw errors.validation('This storage is as big as it gets.');
+      await this.spendGold(tx, c, next.price);
+      await tx
+        .insert(cityStorages)
+        .values({ characterId: c.id, capital: city, slots: next.toSlots })
+        .onConflictDoUpdate({
+          target: [cityStorages.characterId, cityStorages.capital],
+          set: { slots: next.toSlots },
+        });
+      return {
+        message: `Your storage in ${city} now has ${next.toSlots} slots.`,
+        upgrade: null,
+      };
+    });
+  }
+
   withdraw(accountId: string, characterId: string, itemId: string) {
     return this.act(accountId, characterId, async (tx, c) => {
       const name = await this.withdrawOne(tx, c, await this.owned(tx, c, itemId));
@@ -1147,6 +1357,8 @@ export class CityService {
       for (const id of [...new Set(itemIds)]) {
         const item = await this.owned(tx, c, id);
         if (to === 'storage' ? item.inStorage || item.equippedSlot : !item.inStorage) continue;
+        // Request #149: only this capital's storage.
+        if (to === 'bag' && item.storageCity !== this.capitalOf(c)) continue;
         try {
           if (to === 'storage') await this.depositOne(tx, c, item);
           else await this.withdrawOne(tx, c, item);
@@ -1168,6 +1380,7 @@ export class CityService {
   private async depositOne(tx: DbOrTx, c: Character, item: Item): Promise<string> {
     if (item.equippedSlot) throw errors.validation('Unequip it first.');
     if (item.inStorage) throw errors.validation('It is already in storage.');
+    const city = this.storageCity(c);
     const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
     // Stacks join a stack already in storage.
     if (isStackable(getItemDef(item.itemDefId))) {
@@ -1177,14 +1390,19 @@ export class CityService {
         return name;
       }
     }
-    const slot = await firstFreeSlot(tx, c.id, 'storage');
-    if (slot >= c.storageSlots) throw storageFull(c.storageSlots);
-    await tx.update(items).set({ inStorage: true, slot }).where(eq(items.id, item.id));
+    const slot = await firstFreeSlot(tx, c.id, 'storage', city);
+    const slots = await storageSlotsOf(tx, c.id, city);
+    if (slot >= slots) throw storageFull(slots);
+    await tx
+      .update(items)
+      .set({ inStorage: true, storageCity: city, slot })
+      .where(eq(items.id, item.id));
     return name;
   }
 
   private async withdrawOne(tx: DbOrTx, c: Character, item: Item): Promise<string> {
     if (!item.inStorage) throw errors.validation('That item is not in storage.');
+    this.assertStoredHere(c, item);
     const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
     if (isStackable(getItemDef(item.itemDefId))) {
       const stack = await this.joinStack(tx, c, item, 'bag');
@@ -1196,7 +1414,7 @@ export class CityService {
     await assertBagRoom(tx, c.id);
     await tx
       .update(items)
-      .set({ inStorage: false, slot: await firstFreeSlot(tx, c.id, 'bag') })
+      .set({ inStorage: false, storageCity: null, slot: await firstFreeSlot(tx, c.id, 'bag') })
       .where(eq(items.id, item.id));
     return name;
   }
@@ -1249,7 +1467,16 @@ export class CityService {
       const q = upgradeQuote(item.itemDefId, item.upgradeLevel);
       if (!q.ok) throw errors.validation(q.reason);
       const { quote } = q;
-      if (quote.material) await this.consume(tx, c, quote.material.item, quote.material.qty);
+      // Request #149: the family material must be good enough for the level;
+      // the poorest that qualifies goes first (bag, then this capital's storage).
+      if (quote.material)
+        await this.consumeGraded(
+          tx,
+          c,
+          quote.material.item,
+          quote.material.qty,
+          upgradeMinGrade(quote.toLevel),
+        );
       if (quote.essence) await this.consume(tx, c, quote.essence.item, quote.essence.qty);
       if (blessing) await this.consume(tx, c, 'blessing_scroll', 1);
       await this.spendGold(tx, c, quote.gold);

@@ -5,7 +5,7 @@ import type {
   ProfessionsDto,
 } from '@realms/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { worldMapHexes } from '@realms/game-core';
+import { REGIONS, worldMapHexes } from '@realms/game-core';
 import {
   createCharacter,
   firstRiftSite,
@@ -45,12 +45,19 @@ const perform = (h: H, prof: string, activity: string, body: Record<string, unkn
     payload: body,
   });
 /** Request #142: activities are real-time jobs; `finish` makes the time pass. */
-const startJob = (h: H, prof: string, activity: string, count: number, mode = 'time') =>
+const startJob = (
+  h: H,
+  prof: string,
+  activity: string,
+  count: number,
+  mode = 'time',
+  grades?: Array<number | null>,
+) =>
   t.app.inject({
     method: 'POST',
     url: `/api/characters/${h.id}/professions/${prof}/activities/${activity}/jobs`,
     headers: { cookie: h.cookie },
-    payload: { mode, count },
+    payload: { mode, count, ...(grades ? { grades } : {}) },
   });
 const finish = async (h: H) => {
   await t.dbHandle
@@ -59,11 +66,74 @@ const finish = async (h: H) => {
 };
 const ready = (h: H) =>
   t.dbHandle.sql`update character_professions set ready_at = null where character_id = ${h.id}`;
-const give = (h: H, def: string, qty: number) =>
+const give = (
+  h: H,
+  def: string,
+  qty: number,
+  grade: number | null = null,
+  city: string | null = null,
+) =>
   t.dbHandle
-    .sql`insert into items (id, character_id, item_def_id, quantity, source) values (gen_random_uuid(), ${h.id}, ${def}, ${qty}, 'test')`;
+    .sql`insert into items (id, character_id, item_def_id, quantity, source, grade, in_storage, storage_city) values (gen_random_uuid(), ${h.id}, ${def}, ${qty}, 'test', ${grade}, ${city !== null}, ${city})`;
 
 describe('professions', () => {
+  it('material quality: cheapest by default, chosen on request, passed on to what is made (#149)', async () => {
+    const h = await hero();
+    await placeCharacter(t, h.id, REGIONS.west.capital!.hex); // its storage counts here
+    await give(h, 'leather', 4, 1); // Common, in the bag
+    await give(h, 'leather', 2, 3, REGIONS.west.capital!.name); // Superior, in this capital's storage
+    const cap = ((await list(h)).json() as ProfessionsDto).professions
+      .find((p) => p.id === 'leatherworking')!
+      .activities.find((a) => a.id === 'craft_cap')!;
+    expect(cap.inputs[0]).toMatchObject({ minGrade: 0, have: 6 });
+    expect(cap.inputs[0]!.grades).toEqual([
+      { grade: 1, name: 'Common', have: 4, inStorage: 0 },
+      { grade: 3, name: 'Superior', have: 2, inStorage: 2 },
+    ]);
+    // Default: the cheapest quality that is enough (Common, from the bag).
+    let res = await startJob(h, 'leatherworking', 'craft_cap', 1);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().job.materials).toEqual([{ name: 'Leather', qty: 2, grade: 'Common' }]);
+    await finish(h);
+    await t.dbHandle.sql`delete from profession_jobs where character_id = ${h.id}`;
+    // Asked for Superior: it comes from the storage of this capital.
+    res = await startJob(h, 'leatherworking', 'craft_cap', 1, 'time', [3]);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().job.materials).toEqual([{ name: 'Leather', qty: 2, grade: 'Superior' }]);
+    const stored = await t.dbHandle
+      .sql`select count(*)::int as n from items where character_id = ${h.id} and in_storage and item_def_id = 'leather'`;
+    expect(stored[0]!.n).toBe(0);
+    await finish(h);
+    // Whatever succeeded carries the quality: Superior caps have 2 bonus effects.
+    const caps = await t.dbHandle
+      .sql`select grade, specials from items where character_id = ${h.id} and item_def_id = 'leather_cap'`;
+    for (const c of caps) {
+      expect([1, 3]).toContain(c.grade);
+      expect((c.specials as unknown[]).length).toBe(c.grade === 3 ? 2 : 0);
+    }
+  });
+
+  it('advanced recipes need Fine materials or better (#149)', async () => {
+    const h = await hero();
+    await t.dbHandle.sql`
+      insert into character_professions (character_id, profession_id, level, xp)
+      values (${h.id}, 'scribing', 2, 0)`;
+    await give(h, 'parchment', 3, 1);
+    await give(h, 'blood_ink', 3, 1);
+    const scroll = ((await list(h)).json() as ProfessionsDto).professions
+      .find((p) => p.id === 'scribing')!
+      .activities.find((a) => a.id === 'scribe_blood_scrolls')!;
+    expect(scroll.inputs[0]).toMatchObject({
+      minGrade: 2,
+      minGradeName: 'Fine or better',
+      have: 0,
+    });
+    const res = await startJob(h, 'scribing', 'scribe_blood_scrolls', 1);
+    expect(res.json().error.message).toContain('Fine or better');
+    const low = await startJob(h, 'scribing', 'scribe_blood_scrolls', 1, 'time', [1, 1]);
+    expect(low.json().error.message).toContain('Fine or better');
+  });
+
   it('lists the 15 professions at Novice, with tools, attributes and stats', async () => {
     const h = await hero();
     const res = (await list(h)).json() as ProfessionsDto;

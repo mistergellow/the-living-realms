@@ -6,7 +6,8 @@ import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { RankBadge } from '../../shared/ui/RankBadge';
 import { useActiveCharacter } from '../characters/active-character';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon, ItemIcon } from '../characters/sheet/ItemIcon';
+import { gradeRarity } from '@realms/game-core';
 import { useItemSelection } from '../characters/sheet/selection';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from '../characters/sheet/drag';
@@ -656,7 +657,7 @@ function Shop({ city, busy, run }: Props) {
  * (40) and the storage (200). Drag between them, stack on the same item,
  * Shift + drop to split, Sort each grid. Search dims what does not match.
  */
-function Storage({ city, busy }: Props) {
+function Storage({ city, busy, run }: Props) {
   const characterId = useActiveCharacter((s) => s.characterId);
   const inv = useInventoryActions(characterId);
   const [filter, setFilter] = useState<ItemFilter>('all');
@@ -789,11 +790,29 @@ function Storage({ city, busy }: Props) {
       <FormError error={inv.move.error ?? inv.sort.error ?? inv.moveMany.error} />
       <div className="storage-cols">
         <section className="panel storage-pane">
-          <div className="panel-title">
-            <span>
-              Storage ({city.storage.length}/{city.storageSlots})
+          <div className="panel-title storage-title">
+            {/* Request #149: each capital keeps its own storage. */}
+            <span data-testid="storage-title">
+              Storage in {city.capital ?? '—'} ({city.storage.length}/{city.storageSlots})
             </span>
+            {city.storageExpansion && (
+              <button
+                className="btn btn-sm"
+                data-testid="storage-expand"
+                disabled={working || city.sheet.gold < city.storageExpansion.price}
+                title={`Make this storage bigger: ${city.storageSlots} → ${city.storageExpansion.toSlots} slots`}
+                onClick={() => run('storage/expand', {})}
+              >
+                +{city.storageExpansion.toSlots - city.storageSlots} slots ·{' '}
+                {city.storageExpansion.price} gold
+              </button>
+            )}
           </div>
+          {city.otherStorages.length > 0 && (
+            <p className="muted small storage-elsewhere" data-testid="other-storages">
+              Also stored: {city.otherStorages.map((o) => `${o.items} in ${o.capital}`).join(' · ')}
+            </p>
+          )}
           {/* Request #131: pages instead of a scrolling grid. */}
           <nav className="storage-pages" aria-label="Storage pages">
             {Array.from({ length: pages }, (_, p) => {
@@ -870,9 +889,11 @@ function Blacksmith({ city, busy, run }: Props) {
         <span>Blacksmith</span>
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
-        +1 to +3: gold and luck. +4 to +10: also the material of the weapon&apos;s family. A failed
-        upgrade <strong>destroys the weapon</strong> — unless you use a Blessing Scroll: then it
-        only loses 1 level.{' '}
+        +1 to +3: gold and luck. +4 to +10: also the material of the weapon&apos;s family —{' '}
+        <strong>Fine</strong> or better for +4/+5, <strong>Superior</strong> for +6/+7,{' '}
+        <strong>Exceptional</strong> for +8 to +10 (the poorest that qualifies is used, from your
+        bag or this city&apos;s storage). A failed upgrade <strong>destroys the weapon</strong> —
+        unless you use a Blessing Scroll: then it only loses 1 level.{' '}
         <strong>The gold, the materials and the scroll are always used up</strong>, even when the
         upgrade fails.
       </p>
@@ -895,9 +916,37 @@ function Blacksmith({ city, busy, run }: Props) {
             <ItemRow key={w.id} item={w} tip={<UpgradeCompare item={w} quote={q} />}>
               <span className="muted small">
                 → +{q.toLevel} · {Math.round(q.chance * 100)}% · {q.gold} gold
-                {q.material && ` · ${q.material.qty} × ${q.material.name} (${q.material.have})`}
                 {q.essence && ` · ${q.essence.qty} × ${q.essence.name} (${q.essence.have})`}
               </span>
+              {/* Request #149: what quality it needs and what will go in. */}
+              {q.material && (
+                <span className="upgrade-mat" data-testid={`upgrade-material-${w.id}`}>
+                  <DefIcon defId={q.material.defId} />
+                  <span>
+                    {q.material.qty} × {q.material.name}
+                    {q.material.minGradeName && (
+                      <span className="mat-min" data-rarity={gradeRarity(q.material.minGrade)}>
+                        {' '}
+                        {q.material.minGradeName}
+                      </span>
+                    )}
+                    <span className="muted small">
+                      {q.material.have < q.material.qty
+                        ? ` · you have ${q.material.have} good enough`
+                        : ` · uses ${q.material.uses.map((u) => `${u.qty} ${u.name}`).join(' + ')}`}
+                    </span>
+                    {q.material.better && (
+                      <span
+                        className="mat-warn-inline"
+                        title="You have nothing poorer that qualifies"
+                      >
+                        {' '}
+                        ⚠ better than needed
+                      </span>
+                    )}
+                  </span>
+                </span>
+              )}
               <button
                 className="btn btn-sm btn-primary"
                 disabled={busy || !city.capital || city.sheet.gold < q.gold || !!missing}

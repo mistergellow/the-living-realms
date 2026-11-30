@@ -1,9 +1,15 @@
 import {
   ATTRIBUTE_NAMES,
+  gearGradeMultiplier,
+  gradeName,
+  gradeRarity,
   JOB_RULES,
   jobSeconds,
   MASTERY_RANK_NAMES,
   MASTERY_RANKS,
+  materialSuccessBonus,
+  QUALITY_RULES,
+  takesGrade,
 } from '@realms/game-core';
 import type {
   ActivityDto,
@@ -85,8 +91,8 @@ function InspectBox() {
       <div className="page-head-text">
         <h1 className="page-title">Professions</h1>
         <p className="page-lead">
-          Gather, craft and mend. Every attempt costs AP and teaches Mastery — pick a craft on the
-          left to see what you can do with it.
+          Gather, craft and mend. Every attempt takes real time and teaches Mastery — pick a craft
+          on the left to see what you can do with it.
         </p>
       </div>
       <span className="spacer" />
@@ -188,6 +194,15 @@ export function JobBanner({ job, characterId }: { job: ProfessionJobDto; charact
           <span>
             Working: <strong>{job.activityName}</strong> × {job.count} ({job.professionName}) ·{' '}
             {left > 0 ? `${clock(left)} left` : 'finishing…'}
+            {job.materials.length > 0 && (
+              <span className="small" data-testid="job-materials">
+                {' '}
+                · using{' '}
+                {job.materials
+                  .map((m) => `${m.qty} × ${m.grade ? `${m.grade} ` : ''}${m.name}`)
+                  .join(', ')}
+              </span>
+            )}
             <span className="muted small">
               {' '}
               · you cannot travel or fight meanwhile; cancel to stop (you keep what you made so far)
@@ -248,34 +263,189 @@ function JobControls({
   const start = useStartJob(characterId);
   const n = Math.max(1, Math.min(JOB_RULES.maxCount, Math.floor(count) || 1));
   const seconds = jobSeconds(p.category, a, n);
+  // Request #149: the quality of each material; null = the cheapest that works.
+  const [chosen, setChosen] = useState<Array<number | null>>(() => a.inputs.map(() => null));
+  // A chosen quality you no longer have enough of falls back to the cheapest.
+  const grades = a.inputs.map((i, k) => {
+    const want = chosen[k] ?? null;
+    const ok = want !== null && (i.grades.find((g) => g.grade === want)?.have ?? 0) >= i.qty * n;
+    return ok ? want : cheapestGrade(i, i.qty * n);
+  });
+  const short = grades.some((g) => g === null);
   // Request #142: activities only take real time (no AP).
   const go = () =>
     start.mutate(
-      { professionId: p.id, activityId: a.id, mode: 'time', count: n },
+      { professionId: p.id, activityId: a.id, mode: 'time', count: n, grades },
       { onSuccess: (res) => res.result && onResult(res.result) },
     );
   return (
-    <div className="job-controls" data-testid={`job-${a.id}`}>
-      <label className="small muted">
-        Attempts{' '}
-        <input
-          type="number"
-          min={1}
-          max={JOB_RULES.maxCount}
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-          aria-label={`Attempts of ${a.name}`}
+    <div className="job-controls-wrap">
+      {a.inputs.length > 0 && (
+        <MaterialPicker
+          a={a}
+          n={n}
+          grades={grades}
+          onPick={(k, g) => setChosen((c) => c.map((x, j) => (j === k ? g : x)))}
         />
-      </label>
-      <button
-        className="btn btn-sm btn-primary"
-        disabled={disabled || start.isPending}
-        onClick={go}
-        title="It takes real time; you cannot travel or fight until it ends (or you cancel)"
-      >
-        Start · {clock(seconds)}
-      </button>
-      <FormError error={start.error} />
+      )}
+      <div className="job-controls" data-testid={`job-${a.id}`}>
+        <label className="small muted">
+          Attempts{' '}
+          <input
+            type="number"
+            min={1}
+            max={JOB_RULES.maxCount}
+            value={count}
+            onChange={(e) => setCount(Number(e.target.value))}
+            aria-label={`Attempts of ${a.name}`}
+          />
+        </label>
+        <button
+          className="btn btn-sm btn-primary"
+          disabled={disabled || short || start.isPending}
+          onClick={go}
+          title="It takes real time; you cannot travel or fight until it ends (or you cancel)"
+        >
+          Start · {clock(seconds)}
+        </button>
+        <FormError error={start.error} />
+      </div>
+    </div>
+  );
+}
+
+type RecipeInput = ActivityDto['inputs'][number];
+
+/** Request #149: the poorest quality the recipe accepts that you have enough of (null = none). */
+function cheapestGrade(i: RecipeInput, need: number): number | null {
+  for (const g of [...i.grades].sort((x, y) => x.grade - y.grade))
+    if (g.grade >= i.minGrade && g.have >= need) return g.grade;
+  return null;
+}
+
+/**
+ * Request #149: which quality of each material goes in — every quality you
+ * have as a chip (too poor ones locked), the cheapest that works picked, and
+ * a clear warning when you spend better materials than the recipe needs.
+ */
+function MaterialPicker({
+  a,
+  n,
+  grades,
+  onPick,
+}: {
+  a: ActivityDto;
+  n: number;
+  grades: Array<number | null>;
+  onPick: (k: number, grade: number) => void;
+}) {
+  const result = grades.some((g) => g === null) ? null : Math.min(...grades.map((g) => g ?? 1));
+  const min = a.inputs[0]?.minGrade ?? 0;
+  const chance = Math.min(95, a.chance + (result === null ? 0 : materialSuccessBonus(result, min)));
+  const out = a.outputs[0];
+  const kind = out ? takesGrade(out.itemDefId) : null;
+  const wasted = a.inputs
+    .map((i, k) => ({ i, g: grades[k], cheap: cheapestGrade(i, i.qty * n) }))
+    .filter((x) => x.g !== null && x.cheap !== null && x.g! > x.cheap!);
+  return (
+    <div className="mats" data-testid={`materials-${a.id}`}>
+      {a.inputs.map((i, k) => {
+        const need = i.qty * n;
+        const cheap = cheapestGrade(i, need);
+        return (
+          <div key={i.itemDefId} className="mat-row">
+            <span className="mat-name">
+              <DefIcon defId={i.itemDefId} />
+              <span>
+                <strong>
+                  {need} × {i.name}
+                </strong>
+                {i.minGradeName && <span className="mat-min">{i.minGradeName}</span>}
+              </span>
+            </span>
+            <span className="mat-grades" role="radiogroup" aria-label={`Quality of ${i.name}`}>
+              {i.grades.length === 0 && <span className="muted small">You have none.</span>}
+              {i.grades.map((g) => {
+                const tooPoor = g.grade < i.minGrade;
+                const notEnough = g.have < need;
+                const selected = grades[k] === g.grade;
+                return (
+                  <button
+                    key={g.grade}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className="mat-grade"
+                    data-rarity={gradeRarity(g.grade)}
+                    data-state={
+                      tooPoor
+                        ? 'too-poor'
+                        : notEnough
+                          ? 'short'
+                          : cheap !== null && g.grade > cheap
+                            ? 'better'
+                            : 'right'
+                    }
+                    disabled={tooPoor || notEnough}
+                    title={
+                      tooPoor
+                        ? `Too poor: this recipe needs ${i.minGradeName}`
+                        : notEnough
+                          ? `You have ${g.have}, it needs ${need}`
+                          : cheap !== null && g.grade > cheap
+                            ? 'Better than needed: it works, but it is not worth it'
+                            : 'The right quality for this'
+                    }
+                    onClick={() => onPick(k, g.grade)}
+                  >
+                    <span className="mat-grade-name">{g.name}</span>
+                    <span className="mat-grade-have">
+                      {g.have}
+                      {g.inStorage > 0 && (
+                        <span className="mat-store" title={`${g.inStorage} in this city's storage`}>
+                          {' '}
+                          ({g.inStorage} stored)
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+        );
+      })}
+      <p className="mat-result" data-testid={`material-result-${a.id}`}>
+        {result === null ? (
+          <span className="field-error">Not enough materials of one quality for {n} attempts.</span>
+        ) : (
+          <>
+            Makes{' '}
+            <strong data-rarity={gradeRarity(result)} className="rarity-text">
+              {kind ? `${gradeName(result)} ` : ''}
+              {out?.name ?? 'it'}
+            </strong>
+            {kind === 'gear' && (
+              <span className="muted">
+                {' '}
+                · numbers {gearGradeMultiplier(result) >= 1 ? '+' : ''}
+                {Math.round((gearGradeMultiplier(result) - 1) * 100)}% ·{' '}
+                {QUALITY_RULES.effectsByGrade[result] ?? 0} bonus effects
+              </span>
+            )}
+            <span className="muted"> · {chance}% success</span>
+          </>
+        )}
+      </p>
+      {wasted.length > 0 && (
+        <p className="mat-warn" data-testid={`material-warning-${a.id}`}>
+          ⚠ Better than needed:{' '}
+          {wasted
+            .map((w) => `${gradeName(w.g!)} ${w.i.name} where ${gradeName(w.cheap!)} is enough`)
+            .join('; ')}
+          . It works, but it is not worth it.
+        </p>
+      )}
     </div>
   );
 }
@@ -530,6 +700,7 @@ function ProfessionDetail({
                   )}
                   {!a.effect && (
                     <JobControls
+                      key={a.id}
                       p={p}
                       a={a}
                       characterId={characterId}

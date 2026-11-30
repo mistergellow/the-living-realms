@@ -4,6 +4,7 @@ import type { ItemDto } from '@realms/shared';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { gradeRarity } from '@realms/game-core';
 import { useLocals, useLocalsAction } from './api';
 import './city.css';
 
@@ -83,24 +84,40 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
               </Offer>
             ))}
           </div>
-          <span className="local-label">Buys from you</span>
+          <span className="local-label">Buys from you (better quality pays more)</span>
           <div className="local-offers">
             {k.buys.map((o) => (
               <Offer key={o.index} item={o.item} price={o.price} note={`you have ${o.have}`}>
-                <button
-                  className="btn btn-sm btn-primary"
-                  disabled={busy || o.left < 1 || o.have < 1}
-                  title={o.left < 1 ? 'They want no more from you this trip.' : undefined}
-                  onClick={() =>
-                    buy('caravan/sell', {
-                      caravanId: k.id,
-                      index: o.index,
-                      qty: Math.min(o.have, o.left),
-                    })
-                  }
-                >
-                  Sell {Math.max(1, Math.min(o.have, o.left))}
-                </button>
+                {/* Request #149: one button per quality you have, each with its price. */}
+                <span className="local-sell-grades">
+                  {o.grades.length === 0 && <span className="muted small">none</span>}
+                  {o.grades.map((g) => {
+                    const n = Math.min(g.have, o.left);
+                    return (
+                      <button
+                        key={g.grade}
+                        className="btn btn-sm local-sell"
+                        data-rarity={gradeRarity(g.grade)}
+                        disabled={busy || n < 1}
+                        title={
+                          o.left < 1
+                            ? 'They want no more from you this trip.'
+                            : `Sell ${n} ${g.name} for ${g.price} gold each`
+                        }
+                        onClick={() =>
+                          buy('caravan/sell', {
+                            caravanId: k.id,
+                            index: o.index,
+                            qty: n,
+                            grade: g.grade,
+                          })
+                        }
+                      >
+                        <span className="rarity-text">{g.name}</span> ×{Math.max(1, n)} · {g.price}g
+                      </button>
+                    );
+                  })}
+                </span>
               </Offer>
             ))}
           </div>

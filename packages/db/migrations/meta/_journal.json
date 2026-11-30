@@ -218,6 +218,20 @@
       "when": 1796003769511,
       "tag": "0030_adventurer_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796031213858,
+      "tag": "0031_city_storages",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796031591040,
+      "tag": "0032_job_material_grades",
+      "breakpoints": true
     }
   ]
 }

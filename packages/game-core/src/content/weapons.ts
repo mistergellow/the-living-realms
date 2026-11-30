@@ -1,3 +1,4 @@
+import { gearGradeMultiplier } from '../quality-core.js';
 import type { Attributes, WeaponInfoDto, WeaponRuneSlot, WeaponSpecial } from '@realms/shared';
 import type { WeaponType, WeaponTypeDef } from './weapons/define.js';
 import { WEAPON_DEFS } from './weapons/index.js';
@@ -61,8 +62,13 @@ export function upgradeMultiplier(level: number): number {
 }
 
 /** Base damage of a weapon type at an upgrade level (identical for every weapon of that type). */
-export function weaponDamage(type: CatalogueWeaponType, level = 0): { min: number; max: number } {
-  const m = upgradeMultiplier(level);
+export function weaponDamage(
+  type: CatalogueWeaponType,
+  level = 0,
+  grade?: number | null,
+): { min: number; max: number } {
+  // Request #149: crafted quality scales the damage too.
+  const m = upgradeMultiplier(level) * gearGradeMultiplier(grade);
   const d = WEAPON_TYPES[type].baseDamage;
   return { min: Math.round(d.min * m), max: Math.round(d.max * m) };
 }
@@ -99,7 +105,12 @@ export function normalizeWeaponInstance(data: {
 /** Everything the player sees about a weapon (character sheet). */
 export function weaponInfo(
   type: string | undefined,
-  instance: { upgradeLevel?: number | null; specials?: unknown; runeSlots?: unknown },
+  instance: {
+    upgradeLevel?: number | null;
+    specials?: unknown;
+    runeSlots?: unknown;
+    grade?: number | null;
+  },
 ): WeaponInfoDto | null {
   const def = getWeaponType(type);
   if (!def) return null;
@@ -115,7 +126,7 @@ export function weaponInfo(
     element: (def as { element?: WeaponInfoDto['element'] }).element ?? null,
     attackStyle: def.attackStyle,
     identity: def.identity,
-    baseDamage: weaponDamage(def.type as CatalogueWeaponType, n.upgradeLevel),
+    baseDamage: weaponDamage(def.type as CatalogueWeaponType, n.upgradeLevel, instance.grade),
     basicAttackId: def.basicAttack,
     basicAttackCost: def.basicAttackCost,
     upgradeLevel: n.upgradeLevel,

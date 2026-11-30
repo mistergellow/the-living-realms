@@ -32,11 +32,13 @@ export function useStartJob(characterId: string | null) {
       activityId: string;
       mode: 'time';
       count: number;
+      /** Request #149: material grade per input (null = the cheapest that works). */
+      grades?: Array<number | null>;
     }) =>
       api<JobResponseDto>(
         'POST',
         `/characters/${characterId}/professions/${v.professionId}/activities/${v.activityId}/jobs`,
-        { mode: v.mode, count: v.count },
+        { mode: v.mode, count: v.count, ...(v.grades ? { grades: v.grades } : {}) },
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: professionsKey(characterId) });

@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import {
+  activityChance,
+  craftedGrade,
+  dropGrade,
+  gearGradeMultiplier,
+  getProfession,
+  gradedPrice,
+  materialSuccessBonus,
+  recipeMinGrade,
+  storageExpansion,
+  STORAGE_RULES,
+  takesGrade,
+  upgradeMinGrade,
+  weaponDamage,
+} from '../src/index.js';
+
+describe('material quality (request #149)', () => {
+  it('what is made takes the worst material; no grade counts as Common', () => {
+    expect(craftedGrade([3, 2, 4])).toBe(2);
+    expect(craftedGrade([null, 4])).toBe(1);
+    expect(craftedGrade([])).toBeNull();
+  });
+
+  it('gear numbers: −5 % Poor … +15 % Exceptional', () => {
+    expect(gearGradeMultiplier(null)).toBe(1);
+    expect(gearGradeMultiplier(0)).toBeCloseTo(0.95);
+    expect(gearGradeMultiplier(4)).toBeCloseTo(1.15);
+    const base = weaponDamage('sword', 0);
+    const best = weaponDamage('sword', 0, 4);
+    expect(best.max).toBeGreaterThan(base.max);
+  });
+
+  it('advanced recipes and high upgrades need a minimum; better helps a little', () => {
+    expect(recipeMinGrade(0)).toBe(0);
+    expect(recipeMinGrade(2)).toBe(2);
+    expect([1, 3, 4, 5, 6, 7, 8, 10].map(upgradeMinGrade)).toEqual([0, 0, 2, 2, 3, 3, 4, 4]);
+    expect(materialSuccessBonus(1, 0)).toBe(0);
+    expect(materialSuccessBonus(3, 0)).toBe(8);
+    expect(materialSuccessBonus(3, 2)).toBe(4);
+    const a = getProfession('leatherworking')!.activities.find((x) => x.id === 'craft_cap')!;
+    expect(activityChance(a, { rank: 0, materialBonus: 8 })).toBeGreaterThan(
+      activityChance(a, { rank: 0 }),
+    );
+  });
+
+  it('traders pay more for better materials; Rift drops get better with the tier', () => {
+    expect([0, 1, 2, 3, 4].map((g) => gradedPrice(10, g))).toEqual([7, 10, 14, 20, 30]);
+    expect(dropGrade(50, 1)).toBe(1);
+    expect(dropGrade(50, 5)).toBe(4);
+    expect(takesGrade('leather')).toBe('material');
+    expect(takesGrade('leather_cap')).toBe('gear');
+    expect(takesGrade('healing_draught')).toBeNull();
+  });
+
+  it('storage: +20 slots, the price doubling, up to the maximum', () => {
+    expect(storageExpansion(STORAGE_RULES.base)).toEqual({ toSlots: 220, price: 500 });
+    expect(storageExpansion(220)).toEqual({ toSlots: 240, price: 1000 });
+    expect(storageExpansion(380)).toEqual({ toSlots: 400, price: 500 * 2 ** 9 });
+    expect(storageExpansion(400)).toBeNull();
+  });
+});

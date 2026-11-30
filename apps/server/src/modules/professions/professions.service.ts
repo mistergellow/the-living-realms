@@ -43,6 +43,15 @@ import {
   resolveActivity,
   TERRAIN_NAMES,
   TOOL_TYPE_NAMES,
+  craftedGrade,
+  gradeOf,
+  materialSuccessBonus,
+  minGradeText,
+  QUALITY_RULES,
+  recipeMinGrade,
+  rollItemAffixes,
+  Rng,
+  takesGrade,
   type ActivityDef,
   type ProfessionDef,
   type Terrain,
@@ -59,7 +68,7 @@ import {
   type JobResultDto,
   type ProfessionJobDto,
 } from '@realms/shared';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
 import { AppError, errors } from '../../lib/errors.js';
@@ -89,6 +98,13 @@ const itemName = (id: string) => getItemDef(id)?.name ?? id;
 function have(rows: Item[], defId: string): number {
   return rows
     .filter((r) => r.itemDefId === defId && !r.equippedSlot)
+    .reduce((n, r) => n + r.quantity, 0);
+}
+
+/** Request #149: how many of an item of one grade (no grade = Common). */
+function haveGrade(rows: Item[], defId: string, grade: number): number {
+  return rows
+    .filter((r) => r.itemDefId === defId && !r.equippedSlot && gradeOf(r.grade) === grade)
     .reduce((n, r) => n + r.quantity, 0);
 }
 
@@ -160,15 +176,24 @@ export class ProfessionsService {
       return this.settleJob(tx, accountId, locked);
     });
     const c = await this.sheets.getOwnedCharacter(this.db, accountId, characterId);
-    const [rows, owned, history, nodes] = await Promise.all([
+    const [rows, owned, history, nodes, pool] = await Promise.all([
       this.rows(this.db, characterId),
       this.items(this.db, characterId),
       this.history(this.db, characterId),
       this.nodesAt(this.db, c),
+      this.materials(this.db, c),
     ]);
     return {
       professions: Object.values(PROFESSIONS).map((p) =>
-        this.toDto(p, rows.get(p.id) ?? NEW, owned, c, history.get(p.id) ?? [], nodes.get(p.id)),
+        this.toDto(
+          p,
+          rows.get(p.id) ?? NEW,
+          owned,
+          c,
+          history.get(p.id) ?? [],
+          nodes.get(p.id),
+          pool,
+        ),
       ),
       job,
     };
@@ -190,6 +215,8 @@ export class ProfessionsService {
     activityId: string,
     mode: 'ap' | 'time',
     count: number,
+    /** Request #149: the grade to use for each input (null/absent = the cheapest that works). */
+    grades: Array<number | null> = [],
   ): Promise<JobResponseDto> {
     const prof = getProfession(professionId);
     const activity = prof ? findActivity(prof, activityId) : undefined;
@@ -203,12 +230,9 @@ export class ProfessionsService {
       if (running?.status === 'running') throw this.busyWith(running);
       if (running) await tx.delete(professionJobs).where(eq(professionJobs.id, running.id));
       const row = (await this.rows(tx, c.id)).get(prof.id) ?? NEW;
-      const { tool, owned } = await this.checkCanPractise(tx, c, prof, activity, row);
-      for (const i of activity.inputs)
-        if (have(owned, i.item) < i.qty * count)
-          throw this.invalid(
-            `You need ${i.qty * count} × ${itemName(i.item)} for ${count} attempts.`,
-          );
+      const { tool } = await this.checkCanPractise(tx, c, prof, activity, row);
+      // Request #149: which quality of each material (bag + this capital's storage).
+      const chosen = this.pickGrades(activity, await this.materials(tx, c), count, grades);
       const gathering = prof.category === 'gathering';
       const node = gathering ? await this.usableNode(tx, c, prof) : undefined;
       const base = {
@@ -218,8 +242,9 @@ export class ProfessionsService {
       // Request #142: activities only take real time (no AP any more).
       if (mode === 'ap')
         throw this.invalid('Activities take real time now: start it and wait (or cancel).');
-      // Real time: take the inputs and reserve the node's charges now.
-      for (const i of activity.inputs) await this.consume(tx, c.id, i.item, i.qty * count);
+      // Real time: take the inputs (of the chosen grades) and reserve the node's charges now.
+      for (const [k, i] of activity.inputs.entries())
+        await this.consumeGrade(tx, c, i.item, chosen[k]!, i.qty * count);
       if (node) {
         if (node.amount < count)
           throw this.invalid(
@@ -240,6 +265,7 @@ export class ProfessionsService {
           nodeR: node?.def.hex.r ?? null,
           nodeRichness: node?.def.richness ?? null,
           ...base,
+          materialGrades: chosen,
           startedAt: now,
           finishesAt: new Date(now.getTime() + jobSeconds(prof.category, activity, count) * 1000),
         })
@@ -317,9 +343,10 @@ export class ProfessionsService {
     }
     const row = (await this.rows(tx, c.id)).get(prof.id) ?? NEW;
     // Request #142: the inputs of attempts not made come back.
+    const used = (job.materialGrades as Array<number | null>) ?? [];
     if (count < job.count)
-      for (const i of activity.inputs)
-        await this.give(tx, c.id, i.item, i.qty * (job.count - count), null);
+      for (const [k, i] of activity.inputs.entries())
+        await this.giveBack(tx, c.id, i.item, i.qty * (job.count - count), used[k] ?? null);
     const run = await this.runAttempts(tx, accountId, c, prof, activity, row, count, {
       toolTier: job.toolTier,
       attributeBonus: job.attributeBonus,
@@ -335,6 +362,7 @@ export class ProfessionsService {
           }
         : {}),
       consumeInputs: false,
+      materialGrades: used,
     });
     // Charges reserved for attempts that failed go back to the node.
     if (job.nodeQ !== null && job.nodeR !== null) {
@@ -371,6 +399,16 @@ export class ProfessionsService {
       finishesAt: job.finishesAt.toISOString(),
       status: job.status === 'done' ? 'done' : 'running',
       result: (job.result as JobResultDto | null) ?? null,
+      // Request #149: the materials put into the job, with their quality.
+      materials: (() => {
+        const a = prof ? findActivity(prof, job.activityId) : undefined;
+        const g = (job.materialGrades as Array<number | null>) ?? [];
+        return (a?.inputs ?? []).map((i, k) => ({
+          name: itemName(i.item),
+          qty: i.qty * job.count,
+          grade: g[k] === null || g[k] === undefined ? null : gradeName(g[k]),
+        }));
+      })(),
     };
   }
 
@@ -439,6 +477,8 @@ export class ProfessionsService {
       richness?: number;
       site?: SiteConditions;
       consumeInputs: boolean;
+      /** Request #149: grades of the inputs used (crafting). */
+      materialGrades?: Array<number | null>;
     },
   ): Promise<{ saved: Row; result: JobResultDto }> {
     let rank = row.rank;
@@ -449,6 +489,11 @@ export class ProfessionsService {
     let attempts = 0;
     const made = new Map<string, { item: string; grade: number | null; qty: number }>();
     const richness = opts.node ? opts.node.def.richness : opts.richness;
+    // Request #149: what is made takes the quality of the worst material used,
+    // and better materials than needed help a little.
+    const crafting = prof.category !== 'gathering' && activity.inputs.length > 0;
+    const quality = crafting ? craftedGrade(opts.materialGrades ?? []) : null;
+    const materialBonus = materialSuccessBonus(quality, recipeMinGrade(activity.rank));
     for (; attempts < count; attempts++) {
       if (opts.node && opts.node.amount < 1) break;
       const outcome = resolveActivity(
@@ -459,6 +504,7 @@ export class ProfessionsService {
           attributeBonus: opts.attributeBonus,
           ...(richness !== undefined ? { nodeRichness: richness } : {}),
           ...(opts.site ? { site: opts.site } : {}),
+          ...(materialBonus ? { materialBonus } : {}),
         },
         randomInt(2 ** 31),
       );
@@ -467,8 +513,9 @@ export class ProfessionsService {
         if (opts.node) opts.node.amount -= 1;
       }
       for (const o of outcome.outputs) {
-        const key = `${o.item}|${o.grade}`;
-        const m = made.get(key) ?? { item: o.item, grade: o.grade, qty: 0 };
+        const grade = crafting ? (takesGrade(o.item) ? quality : null) : o.grade;
+        const key = `${o.item}|${grade}`;
+        const m = made.get(key) ?? { item: o.item, grade, qty: 0 };
         m.qty += o.qty;
         made.set(key, m);
       }
@@ -480,7 +527,9 @@ export class ProfessionsService {
     }
     if (opts.consumeInputs)
       for (const i of activity.inputs) await this.consume(tx, c.id, i.item, i.qty * attempts);
-    for (const m of made.values()) await this.give(tx, c.id, m.item, m.qty, m.grade);
+    for (const m of made.values())
+      if (crafting) await this.giveCrafted(tx, c.id, m.item, m.qty, m.grade);
+      else await this.give(tx, c.id, m.item, m.qty, m.grade);
     if (opts.node) await this.saveNode(tx, opts.node);
     const total = [...made.values()].reduce((n, m) => n + m.qty, 0);
     const saved: Row = {
@@ -521,7 +570,11 @@ export class ProfessionsService {
           qty: m.qty,
           grade: m.grade === null ? null : gradeName(m.grade),
         })),
-        consumed: activity.inputs.map((i) => ({ name: itemName(i.item), qty: i.qty * attempts })),
+        consumed: activity.inputs.map((i, k) => ({
+          name: itemName(i.item),
+          qty: i.qty * attempts,
+          ...(crafting ? { grade: gradeName(gradeOf(opts.materialGrades?.[k])) } : {}),
+        })),
         apSpent: 0,
         message:
           `${activity.name} × ${attempts}: ${successes} succeeded.${stopped}` +
@@ -544,6 +597,7 @@ export class ProfessionsService {
       c,
       (await this.history(tx, c.id)).get(prof.id) ?? [],
       node,
+      await this.materials(tx, c),
     );
   }
 
@@ -834,6 +888,143 @@ export class ProfessionsService {
       .where(and(eq(items.characterId, characterId), eq(items.inStorage, false)));
   }
 
+  /**
+   * Request #149: the materials you can use here — the bag, plus the storage
+   * of the capital you stand in (each capital has its own).
+   */
+  private async materials(db: DbOrTx, c: Character): Promise<Item[]> {
+    const city = mapHexAt({ q: c.hexQ, r: c.hexR })?.capital ?? null;
+    return db
+      .select()
+      .from(items)
+      .where(
+        and(
+          eq(items.characterId, c.id),
+          isNull(items.equippedSlot),
+          city
+            ? or(
+                eq(items.inStorage, false),
+                and(eq(items.inStorage, true), eq(items.storageCity, city)),
+              )
+            : eq(items.inStorage, false),
+        ),
+      );
+  }
+
+  /**
+   * Request #149: the grade used for each input — the one asked for, or the
+   * cheapest that the recipe accepts and that you have enough of.
+   */
+  private pickGrades(
+    activity: ActivityDef,
+    pool: Item[],
+    count: number,
+    wanted: Array<number | null>,
+  ): number[] {
+    const min = recipeMinGrade(activity.rank);
+    return activity.inputs.map((i, k) => {
+      const need = i.qty * count;
+      const has = (g: number) => haveGrade(pool, i.item, g);
+      const ask = wanted[k];
+      if (ask !== null && ask !== undefined) {
+        if (ask < min)
+          throw this.invalid(`${activity.name} needs ${minGradeText(min)} ${itemName(i.item)}.`);
+        if (has(ask) < need)
+          throw this.invalid(
+            `You need ${need} × ${gradeName(ask)} ${itemName(i.item)} (you have ${has(ask)}).`,
+          );
+        return ask;
+      }
+      for (let g = min; g <= 4; g++) if (has(g) >= need) return g;
+      const total = [0, 1, 2, 3, 4].filter((g) => g >= min).reduce((n, g) => n + has(g), 0);
+      const what = minGradeText(min) ? `${minGradeText(min)} ` : '';
+      throw this.invalid(
+        `You need ${need} × ${what}${itemName(i.item)} of one quality for ${count} attempts (you have ${total}).`,
+      );
+    });
+  }
+
+  /** Request #149: take `qty` of one grade — from the bag first, then this capital's storage. */
+  private async consumeGrade(
+    tx: DbOrTx,
+    c: Character,
+    defId: string,
+    grade: number,
+    qty: number,
+  ): Promise<void> {
+    let left = qty;
+    const rows = (await this.materials(tx, c))
+      .filter((r) => r.itemDefId === defId && gradeOf(r.grade) === grade)
+      .sort((a, b) => Number(a.inStorage) - Number(b.inStorage) || (a.slot ?? 0) - (b.slot ?? 0));
+    for (const r of rows) {
+      if (left <= 0) break;
+      const take = Math.min(left, r.quantity);
+      left -= take;
+      if (take === r.quantity) await tx.delete(items).where(eq(items.id, r.id));
+      else
+        await tx
+          .update(items)
+          .set({ quantity: r.quantity - take })
+          .where(eq(items.id, r.id));
+    }
+    if (left > 0) throw this.invalid(`Not enough ${gradeName(grade)} ${itemName(defId)}.`);
+  }
+
+  /** Request #149: inputs of a cancelled job go back with their grade. */
+  private async giveBack(
+    tx: DbOrTx,
+    characterId: string,
+    defId: string,
+    qty: number,
+    grade: number | null,
+  ): Promise<void> {
+    if (qty <= 0) return;
+    await giveItem(tx, characterId, defId, {
+      qty,
+      source: 'returned',
+      ...(grade === null ? {} : { grade }),
+    });
+  }
+
+  /**
+   * Request #149: what a recipe makes. Materials keep the quality; gear gets
+   * it too — better numbers and bonus effects (Fine 1, Superior 2,
+   * Exceptional 3) — and the artisan's seal (request #124).
+   */
+  private async giveCrafted(
+    tx: DbOrTx,
+    characterId: string,
+    defId: string,
+    qty: number,
+    grade: number | null,
+  ): Promise<void> {
+    if (qty <= 0) return;
+    const def = getItemDef(defId);
+    if (isStackable(def)) {
+      await giveItem(tx, characterId, defId, {
+        qty,
+        source: 'crafted',
+        grade: takesGrade(defId) ? grade : null,
+      });
+      return;
+    }
+    const [maker] = await tx
+      .select({ name: characters.name })
+      .from(characters)
+      .where(eq(characters.id, characterId));
+    const gear = takesGrade(defId) === 'gear' && grade !== null;
+    const effects = gear ? (QUALITY_RULES.effectsByGrade[gradeOf(grade)] ?? 0) : 0;
+    for (let i = 0; i < qty; i++)
+      await giveItem(tx, characterId, defId, {
+        source: 'crafted',
+        craftedBy: maker?.name ?? null,
+        grade: gear ? grade : null,
+        ...(effects
+          ? { specials: rollItemAffixes(new Rng(randomInt(2 ** 31)), def, effects, 1) }
+          : {}),
+      });
+  }
+
   /** Add items: stackables join an existing stack; what does not fit goes to storage. */
   private async give(
     tx: DbOrTx,
@@ -891,6 +1082,8 @@ export class ProfessionsService {
     c: Character,
     history: ProfessionDto['history'],
     node?: NodeState,
+    /** Request #149: materials usable here (bag + this capital's storage). */
+    pool: Item[] = owned,
   ): ProfessionDto {
     const gathering = p.category === 'gathering';
     const needs = professionTerrains(p.id);
@@ -931,12 +1124,31 @@ export class ProfessionsService {
         apCost: 0,
         locked: row.rank < a.rank,
         points: masteryPoints(a, row.rank, true),
-        inputs: a.inputs.map((i) => ({
-          itemDefId: i.item,
-          name: itemName(i.item),
-          qty: i.qty,
-          have: have(owned, i.item),
-        })),
+        inputs: a.inputs.map((i) => {
+          const min = recipeMinGrade(a.rank);
+          const grades = [0, 1, 2, 3, 4]
+            .map((g) => ({
+              grade: g,
+              name: gradeName(g),
+              have: haveGrade(pool, i.item, g),
+              inStorage: haveGrade(
+                pool.filter((r) => r.inStorage),
+                i.item,
+                g,
+              ),
+            }))
+            .filter((g) => g.have > 0);
+          return {
+            itemDefId: i.item,
+            name: itemName(i.item),
+            qty: i.qty,
+            // Request #149: what the recipe accepts, and how much of each quality you have.
+            have: grades.filter((g) => g.grade >= min).reduce((n, g) => n + g.have, 0),
+            minGrade: min,
+            minGradeName: minGradeText(min),
+            grades,
+          };
+        }),
         outputs: a.outputs.map((o) => ({
           itemDefId: o.item,
           name: itemName(o.item),

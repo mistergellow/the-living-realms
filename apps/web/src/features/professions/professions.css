@@ -743,3 +743,104 @@
   padding: 0.12rem 0.5rem;
   font-size: 0.85rem;
 }
+
+/* Request #149: choose the quality of each material. */
+.job-controls-wrap {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.mats {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.18);
+}
+.mat-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.mat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 11rem;
+}
+.mat-name .item-icon,
+.mat-name svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.mat-name > span {
+  display: grid;
+  line-height: 1.2;
+}
+.mat-min {
+  font-size: 0.72rem;
+  color: var(--accent, #c9a96a);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.mat-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.mat-grade {
+  display: grid;
+  min-width: 5.2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--rarity) 55%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--rarity) 10%, transparent);
+  color: inherit;
+  text-align: left;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.mat-grade-name {
+  font-weight: 700;
+  color: var(--rarity);
+}
+.mat-grade-have {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+.mat-store {
+  opacity: 0.75;
+}
+.mat-grade[aria-checked='true'] {
+  border-width: 2px;
+  border-color: var(--rarity);
+  background: color-mix(in srgb, var(--rarity) 24%, transparent);
+  box-shadow: 0 0 0.6rem color-mix(in srgb, var(--rarity) 45%, transparent);
+}
+.mat-grade[data-state='better'][aria-checked='true'] {
+  outline: 2px dashed #e0a43a;
+  outline-offset: 2px;
+}
+.mat-grade:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+.mat-grade[data-state='too-poor'] .mat-grade-name::after {
+  content: ' ✕';
+}
+.mat-result {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.mat-warn {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.2rem;
+  background: rgb(224 164 58 / 0.14);
+  border-left: 3px solid #e0a43a;
+  color: #f0c77a;
+  font-size: 0.85rem;
+}

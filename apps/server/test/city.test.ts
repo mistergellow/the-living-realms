@@ -41,14 +41,41 @@ const post = (h: H, path: string, payload: Record<string, unknown>) =>
     headers: { cookie: h.cookie },
     payload,
   });
-const give = async (h: H, defId: string, qty = 1, upgrade = 0) => {
+const give = async (h: H, defId: string, qty = 1, upgrade = 0, grade: number | null = null) => {
   const [row] = await t.dbHandle.sql`
-    insert into items (id, character_id, item_def_id, quantity, upgrade_level, source)
-    values (gen_random_uuid(), ${h.id}, ${defId}, ${qty}, ${upgrade}, 'drop') returning id`;
+    insert into items (id, character_id, item_def_id, quantity, upgrade_level, source, grade)
+    values (gen_random_uuid(), ${h.id}, ${defId}, ${qty}, ${upgrade}, 'drop', ${grade}) returning id`;
   return row!.id as string;
 };
 
 describe('city services (request #50)', () => {
+  it('blacksmith upgrades need good enough materials, the poorest that qualifies first (request #149)', async () => {
+    const h = await hero(10_000);
+    const blade = await give(h, 'training_sword', 1, 3);
+    await give(h, 'blade_shard', 5, 0, 1); // Common: not enough for +4
+    let quote = ((await get(h)).json() as CityDto).upgrades[blade]!;
+    expect(quote.material).toMatchObject({ minGrade: 2, minGradeName: 'Fine or better', have: 0 });
+    const no = await post(h, 'blacksmith/upgrade', { itemId: blade });
+    expect(no.json().error.message).toContain('Fine or better');
+    // A Superior one works, but the quote says it is better than needed.
+    await give(h, 'blade_shard', 1, 0, 3);
+    quote = ((await get(h)).json() as CityDto).upgrades[blade]!;
+    expect(quote.material).toMatchObject({ have: 1, better: true });
+    expect(quote.material!.uses).toEqual([{ grade: 3, name: 'Superior', qty: 1 }]);
+    // With a Fine one too, the Fine one goes first.
+    await give(h, 'blade_shard', 1, 0, 2);
+    quote = ((await get(h)).json() as CityDto).upgrades[blade]!;
+    expect(quote.material).toMatchObject({ have: 2, better: false });
+    expect(quote.material!.uses).toEqual([{ grade: 2, name: 'Fine', qty: 1 }]);
+    await post(h, 'blacksmith/upgrade', { itemId: blade });
+    const left = await t.dbHandle
+      .sql`select grade, quantity from items where character_id = ${h.id} and item_def_id = 'blade_shard' order by grade`;
+    expect(left.map((r) => [r.grade, r.quantity])).toEqual([
+      [1, 5],
+      [3, 1],
+    ]);
+  });
+
   it('only in a capital', async () => {
     const h = await hero(100);
     expect(((await get(h)).json() as CityDto).capital).toBe(REGIONS.west.capital!.name);
@@ -286,7 +313,8 @@ describe('city services (request #50)', () => {
     expect(res.upgrade!.result === 'destroyed' || level === 3).toBe(true);
     // With a Blessing Scroll a failure only takes 1 level off.
     await give(h, 'blessing_scroll', 50);
-    await give(h, 'blade_shard', 100);
+    // Request #149: +8…+10 need Exceptional materials.
+    await give(h, 'blade_shard', 100, 0, 4);
     // Request #97: +8…+10 also need Void Essence.
     await give(h, 'void_essence', 20);
     for (let i = 0; i < 30; i++) {
@@ -379,17 +407,36 @@ describe('bag and storage grids (request #59)', () => {
     expect((await sort(h, 'bag')).statusCode).toBe(200);
   });
 
-  it('the storage has a limit (200 since request #114)', async () => {
-    const h = await hero();
-    await t.dbHandle.sql`update characters set storage_slots = 1 where id = ${h.id}`;
-    const rod = ((await get(h)).json() as CityDto).sheet.inventory.find(
-      (i) => i.defId === 'fishing_rod',
-    )!;
+  it('each capital has its own storage, with a limit that can be bought up (request #149)', async () => {
+    const h = await hero(2000);
+    const home = ((await get(h)).json() as CityDto).capital!;
+    await t.dbHandle
+      .sql`insert into city_storages (character_id, capital, slots) values (${h.id}, ${home}, 1)`;
+    const bag = ((await get(h)).json() as CityDto).sheet.inventory;
+    const rod = bag.find((i) => i.defId === 'fishing_rod')!;
+    const axe = bag.find((i) => i.defId === 'felling_axe')!;
     await post(h, 'storage/deposit', { itemId: rod.id });
-    const axe = ((await get(h)).json() as CityDto).sheet.inventory.find(
-      (i) => i.defId === 'felling_axe',
-    )!;
     const full = await post(h, 'storage/deposit', { itemId: axe.id });
     expect(full.json().error.message).toContain('storage is full');
+    // +20 slots for 500 gold.
+    const v = (await get(h)).json() as CityDto;
+    expect(v.storageExpansion).toEqual({ toSlots: 21, price: 500 });
+    const bigger = (await post(h, 'storage/expand', {})).json() as CityDto;
+    expect(bigger.storageSlots).toBe(21);
+    expect(bigger.sheet.gold).toBe(1500);
+    expect(bigger.storageExpansion).toEqual({ toSlots: 41, price: 500 });
+    expect((await post(h, 'storage/deposit', { itemId: axe.id })).statusCode).toBe(200);
+    // Another capital: another (empty) storage; the first one is only listed.
+    const other = Object.values(REGIONS).find((r) => r.capital && r.capital.name !== home)!;
+    await t.dbHandle
+      .sql`update characters set hex_q = ${other.capital!.hex.q}, hex_r = ${other.capital!.hex.r} where id = ${h.id}`;
+    const there = (await get(h)).json() as CityDto;
+    expect(there.capital).toBe(other.capital!.name);
+    expect(there.storage).toHaveLength(0);
+    expect(there.storageSlots).toBe(200);
+    expect(there.otherStorages).toEqual([{ capital: home, items: 2 }]);
+    const away = await post(h, 'storage/withdraw', { itemId: rod.id });
+    expect(away.statusCode).toBe(409);
+    expect(away.json().error.message).toContain(home);
   });
 });

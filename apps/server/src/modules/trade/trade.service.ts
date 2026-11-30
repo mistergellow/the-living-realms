@@ -69,6 +69,7 @@ const asItem = (s: ItemSnapshot, id: string): Item => ({
   quantity: s.quantity,
   equippedSlot: null,
   inStorage: false,
+  storageCity: null,
   slot: null,
   source: s.source,
   upgradeLevel: s.upgradeLevel,

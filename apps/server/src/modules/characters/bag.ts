@@ -1,5 +1,14 @@
-import { items, type DbOrTx } from '@realms/db';
-import { defaultGrade, getItemDef, INVENTORY_RULES, isStackable } from '@realms/game-core';
+import { characters, cityStorages, items, type DbOrTx } from '@realms/db';
+import {
+  defaultGrade,
+  getItemDef,
+  INVENTORY_RULES,
+  isStackable,
+  mapHexAt,
+  REGIONS,
+  STORAGE_RULES,
+} from '@realms/game-core';
+import type { NationId } from '@realms/shared';
 import { ErrorCode } from '@realms/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { AppError } from '../../lib/errors.js';
@@ -16,23 +25,59 @@ export const sameGrade = (grade: number | null) =>
 
 const inBag = (characterId: string) =>
   and(eq(items.characterId, characterId), isNull(items.equippedSlot), eq(items.inStorage, false));
-const inStore = (characterId: string) =>
-  and(eq(items.characterId, characterId), isNull(items.equippedSlot), eq(items.inStorage, true));
+/** Request #149: the storage of one capital (each city has its own). */
+const inStore = (characterId: string, city: string) =>
+  and(
+    eq(items.characterId, characterId),
+    isNull(items.equippedSlot),
+    eq(items.inStorage, true),
+    eq(items.storageCity, city),
+  );
 
 export type Place = 'bag' | 'storage';
-export const placeWhere = (characterId: string, place: Place) =>
-  place === 'bag' ? inBag(characterId) : inStore(characterId);
+/** Rows in the bag, or in the storage of `city` (required for the storage). */
+export const placeWhere = (characterId: string, place: Place, city: string | null = null) =>
+  place === 'bag' ? inBag(characterId) : inStore(characterId, city ?? '');
+
+/** Request #149: slots of a hero's storage in one capital. */
+export async function storageSlotsOf(
+  db: DbOrTx,
+  characterId: string,
+  city: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ slots: cityStorages.slots })
+    .from(cityStorages)
+    .where(and(eq(cityStorages.characterId, characterId), eq(cityStorages.capital, city)));
+  return row?.slots ?? STORAGE_RULES.base;
+}
+
+/**
+ * Request #149: where loot that does not fit goes — the storage of the
+ * capital you stand in, otherwise of your nation's capital.
+ */
+export async function overflowCity(db: DbOrTx, characterId: string): Promise<string> {
+  const [c] = await db
+    .select({ q: characters.hexQ, r: characters.hexR, nation: characters.nation })
+    .from(characters)
+    .where(eq(characters.id, characterId));
+  const here = c ? mapHexAt({ q: c.q, r: c.r })?.capital : null;
+  if (here) return here;
+  const nation = (c?.nation ?? 'west') as NationId;
+  return (REGIONS[nation] ?? REGIONS.west).capital!.name;
+}
 
 /** Request #59: the first free position of the bag or the storage (may pass the size when full). */
 export async function firstFreeSlot(
   db: DbOrTx,
   characterId: string,
   place: Place,
+  city: string | null = null,
 ): Promise<number> {
   const rows = await db
     .select({ slot: items.slot })
     .from(items)
-    .where(placeWhere(characterId, place));
+    .where(placeWhere(characterId, place, city));
   const used = new Set(rows.map((r) => r.slot).filter((s): s is number => s !== null));
   let n = 0;
   while (used.has(n)) n++;
@@ -45,12 +90,19 @@ export async function firstFreeSlot(
  */
 export async function ensureSlots(db: DbOrTx, characterId: string): Promise<void> {
   const rows = await db
-    .select({ id: items.id, slot: items.slot, inStorage: items.inStorage })
+    .select({
+      id: items.id,
+      slot: items.slot,
+      inStorage: items.inStorage,
+      city: items.storageCity,
+    })
     .from(items)
     .where(and(eq(items.characterId, characterId), isNull(items.equippedSlot)))
     .orderBy(asc(items.createdAt));
-  for (const place of [false, true]) {
-    const here = rows.filter((r) => r.inStorage === place);
+  // The bag, then each capital's storage (request #149).
+  const places = new Set(rows.map((r) => (r.inStorage ? `s:${r.city ?? ''}` : 'bag')));
+  for (const place of places) {
+    const here = rows.filter((r) => (r.inStorage ? `s:${r.city ?? ''}` : 'bag') === place);
     const used = new Set<number>();
     const todo: string[] = [];
     for (const r of here) {
@@ -88,7 +140,7 @@ export async function assertBagRoom(db: DbOrTx, characterId: string, slots = 1):
 /**
  * Give an item. Stackables join a stack already in the bag. When a new slot is
  * needed and the bag is full: `strict` throws; otherwise the item goes to
- * storage. Returns where it went.
+ * a city storage (request #149: `overflowCity`). Returns where it went.
  */
 export async function giveItem(
   tx: DbOrTx,
@@ -106,7 +158,7 @@ export async function giveItem(
     /** Request #124: the artisan's seal (gear made by a player). */
     craftedBy?: string | null;
   },
-): Promise<{ id: string; inStorage: boolean; specials: unknown }> {
+): Promise<{ id: string; inStorage: boolean; specials: unknown; city?: string | null }> {
   const qty = opts.qty ?? 1;
   const grade = opts.grade === undefined ? defaultGrade(defId) : opts.grade;
   if (isStackable(getItemDef(defId))) {
@@ -128,6 +180,7 @@ export async function giveItem(
   }
   const full = (await bagUsed(tx, characterId)) >= INVENTORY_RULES.bagSlots;
   if (full && opts.strict) throw bagFull();
+  const city = full ? await overflowCity(tx, characterId) : null;
   const [row] = await tx
     .insert(items)
     .values({
@@ -136,7 +189,8 @@ export async function giveItem(
       quantity: isStackable(getItemDef(defId)) ? qty : 1,
       source: opts.source,
       inStorage: full,
-      slot: await firstFreeSlot(tx, characterId, full ? 'storage' : 'bag'),
+      storageCity: city,
+      slot: await firstFreeSlot(tx, characterId, full ? 'storage' : 'bag', city),
       grade,
       ...(opts.specials !== undefined ? { specials: opts.specials } : {}),
       ...(opts.upgradeLevel !== undefined ? { upgradeLevel: opts.upgradeLevel } : {}),
@@ -144,5 +198,5 @@ export async function giveItem(
       ...(opts.craftedBy ? { craftedBy: opts.craftedBy } : {}),
     })
     .returning({ id: items.id, specials: items.specials });
-  return { id: row!.id, inStorage: full, specials: row!.specials };
+  return { id: row!.id, inStorage: full, specials: row!.specials, city };
 }

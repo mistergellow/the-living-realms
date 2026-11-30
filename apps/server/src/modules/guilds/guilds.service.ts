@@ -569,6 +569,7 @@ function asItem(gi: typeof guildItems.$inferSelect): Item {
     quantity: gi.quantity,
     equippedSlot: null,
     inStorage: true,
+    storageCity: null,
     slot: null,
     source: gi.source,
     upgradeLevel: gi.upgradeLevel,

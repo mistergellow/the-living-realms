@@ -1,3 +1,4 @@
+import { gearGradeMultiplier } from './quality-core.js';
 import {
   ATTRIBUTE_KEYS,
   EQUIP_SLOTS,
@@ -36,6 +37,8 @@ export interface OwnedItem {
   upgradeLevel?: number;
   /** Bonus effects (request #37), already normalised. */
   affixes?: WeaponSpecial[];
+  /** Request #149: crafted quality (0 Poor … 4 Exceptional); null/absent = none. */
+  grade?: number | null;
 }
 
 /*
@@ -174,7 +177,8 @@ export function availableAbilities(
 export function abilityMultipliers(items: OwnedItem[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const w of activeEquipment(items)) {
-    const m = upgradeMultiplier(w.upgradeLevel ?? 0);
+    // Request #149: crafted quality scales the numbers too.
+    const m = upgradeMultiplier(w.upgradeLevel ?? 0) * gearGradeMultiplier(w.grade);
     if (m === 1) continue;
     for (const id of w.def.abilities ?? []) out[id] = Math.max(out[id] ?? 1, m);
   }

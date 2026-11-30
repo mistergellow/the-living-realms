@@ -67,6 +67,7 @@ export class HousingService {
         quantity: 1,
         equippedSlot: null,
         inStorage: false,
+        storageCity: null,
         slot: null,
         source: 'shop',
         upgradeLevel: 0,

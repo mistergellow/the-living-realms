@@ -849,3 +849,14 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Guild: `GuildPage.tsx` (`MyGuild` com `guild-stats` e separadores `guild-tab-*`: `Members`, `Bank`, `Land`); armazém só com terreno em `storageHere`/`assertStorage` (`guilds.service.ts`, A184)
 - Rumores removidos da UI e do `ProfessionsDto`; `gatheringRumours` continua em `game-core/gathering.ts` (sem uso no servidor)
 
+## Qualidade dos materiais e armazém por cidade (pedido #149, D162, A185–A187)
+
+- Regras: `packages/game-core/src/quality.ts` (`QUALITY_RULES`, `craftedGrade`, `recipeMinGrade`, `upgradeMinGrade`, `materialSuccessBonus`, `gradedPrice`, `dropGrade`, `takesGrade`, `minGradeText`) e `quality-core.ts` (`gradeOf`, `gearGradeMultiplier`, sem imports — usado por `weapons.ts`, `equipment.ts` (`OwnedItem.grade`, `abilityMultipliers`) e `stats.ts` (armadura) para evitar ciclos); `ChanceInput.materialBonus` (`professions.ts`)
+- **Mudar os números da qualidade** = `QUALITY_RULES`/`GRADE_NUMBERS_STEP` e o teste `game-core/test/quality.test.ts`
+- Armazém por cidade: `items.storage_city` + tabela `city_storages` (`schema.ts`, migração 0031; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); `STORAGE_RULES`/`storageExpansion` (`economy.ts`); `placeWhere(characterId, place, city)`, `firstFreeSlot(…, city)`, `storageSlotsOf`, `overflowCity` (`bag.ts`); `city.service.ts` (`storageCity`, `assertStoredHere`, `expandStorage`, `CityDto.storageExpansion`/`otherStorages`); rota `…/city/storage/expand`; web `Storage` em `CityPage.tsx` (`storage-title`, `storage-expand`, `other-storages`). **Código novo que ponha algo no armazém** tem de pôr `storageCity`
+- Crafting com qualidade: `profession_jobs.material_grades` (migração 0032); `professions.service.ts` (`materials` = mochila + armazém da capital, `pickGrades`, `consumeGrade`, `giveBack`, `giveCrafted`, `ActivityDto.inputs[].minGrade/minGradeName/grades`, `ProfessionJobDto.materials`); `startJobSchema.grades`; web `MaterialPicker`/`cheapestGrade` em `ProfessionsPage.tsx`, `useStartJob` (`grades`), CSS `.mat-*` em `professions.css`
+- Ferreiro: `consumeGraded`/`planMaterialUse` e quote `material.minGrade/uses/better` (`city.service.ts`, `shared/city.ts`); web `upgrade-material-*` em `CityPage.tsx`
+- Preços: caravanas `buys[].grades` e venda com `grade` (`caravanTradeSchema`), web `Locals.tsx` (`local-sell`)
+- Drops das Rifts: `riftGrade` em `rifts.service.ts` (loot, achados e Need/Greed)
+- Ficha: `toOwned` (grade do equipamento), `toItemDto` (armadura/dano pela qualidade; raridade do equipamento continua pelos efeitos) em `sheet.service.ts`
+

@@ -60,6 +60,7 @@ export class MarketService {
       quantity: l.quantity,
       equippedSlot: null,
       inStorage: false,
+      storageCity: null,
       slot: null,
       source: l.source,
       upgradeLevel: l.upgradeLevel,

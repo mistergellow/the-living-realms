@@ -18,6 +18,28 @@ export const INVENTORY_RULES = {
   storageSlots: 200,
 } as const;
 
+/**
+ * Request #149 (D162): each capital has its own storage per hero; it can be
+ * made bigger for gold — +20 slots each time, the price doubling, up to a
+ * maximum. PROVISIONAL (A185).
+ */
+export const STORAGE_RULES = {
+  base: INVENTORY_RULES.storageSlots,
+  step: 20,
+  max: 400,
+  firstPrice: 500,
+} as const;
+
+/** The next storage expansion from `slots`, or null at the maximum. */
+export function storageExpansion(slots: number): { toSlots: number; price: number } | null {
+  if (slots >= STORAGE_RULES.max) return null;
+  const bought = Math.max(0, Math.round((slots - STORAGE_RULES.base) / STORAGE_RULES.step));
+  return {
+    toSlots: Math.min(STORAGE_RULES.max, slots + STORAGE_RULES.step),
+    price: STORAGE_RULES.firstPrice * 2 ** bought,
+  };
+}
+
 /** Request #63: player market (cities only). PROVISIONAL (A127). */
 export const MARKET_RULES = {
   /** Items a player can have for sale at once, in all cities together. */

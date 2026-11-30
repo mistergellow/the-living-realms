@@ -1,0 +1,1 @@
+ALTER TABLE "profession_jobs" ADD COLUMN "material_grades" jsonb DEFAULT '[]'::jsonb NOT NULL;

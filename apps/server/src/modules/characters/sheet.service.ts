@@ -52,6 +52,7 @@ import {
   type BaseAttributes,
   type AbilityDef,
   type OwnedItem,
+  gearGradeMultiplier,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -99,6 +100,8 @@ const toOwned = (i: Item): OwnedItem => ({
   equippedSlot: i.equippedSlot as EquipSlot | null,
   upgradeLevel: i.upgradeLevel,
   affixes: isGear(getItemDef(i.itemDefId)?.kind) ? normalizeAffixes(i.specials) : [],
+  // Request #149: crafted gear's quality scales its numbers.
+  grade: isGear(getItemDef(i.itemDefId)?.kind) ? i.grade : null,
 });
 
 /** `base`: the viewer's BASE attributes, to mark which requirements are met. */
@@ -142,16 +145,19 @@ export function toItemDto(i: Item, base?: Attributes): ItemDto {
     slots: def?.slots ?? [],
     twoHanded: def?.twoHanded ?? false,
     bonuses: def?.bonuses ?? {},
-    armor: def?.armor ?? 0,
-    magicResist: def?.magicResist ?? 0,
+    // Request #149: crafted gear's quality scales its numbers.
+    armor: Math.round((def?.armor ?? 0) * (gear ? gearGradeMultiplier(i.grade) : 1)),
+    magicResist: Math.round((def?.magicResist ?? 0) * (gear ? gearGradeMultiplier(i.grade) : 1)),
     resists: def?.resists ?? null,
     weapon: weaponInfo(def?.weaponType, {
       upgradeLevel: i.upgradeLevel,
       specials: i.specials,
       runeSlots: i.runeSlots,
+      grade: i.grade,
     }),
-    // Request #78: gathered materials take their rarity from their grade.
-    rarity: i.grade === null ? rarityOf(affixes.length) : gradeRarity(i.grade),
+    // Request #78: gathered materials take their rarity from their grade; gear
+    // keeps the rarity of its bonus effects (request #149).
+    rarity: i.grade === null || gear ? rarityOf(affixes.length) : gradeRarity(i.grade),
     affixes,
     requirements: def ? checkRequirements(itemRequirements(def), base) : [],
     runeSlots:

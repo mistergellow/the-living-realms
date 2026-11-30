@@ -84,6 +84,8 @@ export interface ChanceInput {
   nodeRichness?: number;
   /** Request #82: the hex's deposit, boom and motherlode today. */
   site?: SiteConditions;
+  /** Request #149: better materials than the recipe needs (percentage points). */
+  materialBonus?: number;
 }
 
 /** Success chance (percent). Mastery counts most; tools and attributes add a little. */
@@ -93,7 +95,8 @@ export function activityChance(a: ActivityDef, input: ChanceInput): number {
     MASTERY_RULES.successPerRank * Math.max(0, input.rank - a.rank) +
     toolBonus(input.toolTier ?? 0) +
     (input.attributeBonus ?? 0) +
-    (input.site?.successBonus ?? 0);
+    (input.site?.successBonus ?? 0) +
+    (input.materialBonus ?? 0);
   return Math.max(MASTERY_RULES.minChance, Math.min(MASTERY_RULES.maxChance, raw));
 }
 

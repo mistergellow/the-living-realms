@@ -43,6 +43,12 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
     return city.sort(account(request), id, place);
   });
 
+  // Request #149: buy +20 slots for this capital's storage.
+  app.post('/:id/city/storage/expand', async (request) => {
+    const { id } = parse(params, request.params);
+    return city.expandStorage(account(request), id);
+  });
+
   app.post('/:id/city/storage/deposit', async (request) => {
     const { id } = parse(params, request.params);
     const { itemId } = parse(itemActionSchema, request.body);
@@ -100,8 +106,8 @@ export async function cityRoutes(app: FastifyInstance, { city }: { city: CitySer
   });
   app.post('/:id/locals/caravan/sell', async (request) => {
     const { id } = parse(params, request.params);
-    const { caravanId, index, qty } = parse(caravanTradeSchema, request.body);
-    return city.caravanTrade(account(request), id, caravanId, 'sell', index, qty);
+    const { caravanId, index, qty, grade } = parse(caravanTradeSchema, request.body);
+    return city.caravanTrade(account(request), id, caravanId, 'sell', index, qty, grade);
   });
 
   app.post('/:id/locals/merchant/buy', async (request) => {

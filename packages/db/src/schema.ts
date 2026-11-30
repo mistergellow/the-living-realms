@@ -189,6 +189,11 @@ export const items = pgTable(
     /** In the character's city storage instead of the bag (request #50). */
     inStorage: boolean('in_storage').notNull().default(false),
     /**
+     * Request #149 (D162): which capital's storage it is in (each city has its
+     * own); null when not in storage.
+     */
+    storageCity: text('storage_city'),
+    /**
      * Request #59: position in the bag (0 … 19) or the storage grid (0 …
      * storage_slots − 1); null for equipped items (and until it is placed).
      */
@@ -227,6 +232,22 @@ export const items = pgTable(
     check('items_quantity_positive', sql`${t.quantity} > 0`),
     check('items_grade_range', sql`${t.grade} between 0 and 4`),
   ],
+);
+
+// Request #149 (D162): the size of a character's storage in one capital
+// (no row = the base size); bought in steps of +20.
+export const cityStorages = pgTable(
+  'city_storages',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    /** Capital name (as `mapHexAt().capital`). */
+    capital: text('capital').notNull(),
+    slots: smallint('slots').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.capital] })],
 );
 
 // Profession Mastery per character (request #33, ranks from request #51). A
@@ -602,6 +623,11 @@ export const professionJobs = pgTable(
     /** Tool tier and BASE-attribute bonus when the job started. */
     toolTier: smallint('tool_tier').notNull().default(0),
     attributeBonus: smallint('attribute_bonus').notNull().default(0),
+    /**
+     * Request #149: the material grade used for each input of the recipe (same
+     * order as the activity's inputs; null = not graded).
+     */
+    materialGrades: jsonb('material_grades').notNull().default([]),
     status: text('status').notNull().default('running'),
     result: jsonb('result'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),

@@ -28,7 +28,18 @@ export interface ActivityDto {
   locked: boolean;
   /** Mastery points it gives you now on success (0 = too simple for you). */
   points: number;
-  inputs: Array<{ itemDefId: string; name: string; qty: number; have: number }>;
+  inputs: Array<{
+    itemDefId: string;
+    name: string;
+    qty: number;
+    /** How many you have that the recipe accepts (bag + this capital's storage). */
+    have: number;
+    /** Request #149: the lowest quality the recipe accepts (0 = any) and its text. */
+    minGrade: number;
+    minGradeName: string | null;
+    /** Request #149: what you have of each quality (only those you have). */
+    grades: Array<{ grade: number; name: string; have: number; inStorage: number }>;
+  }>;
   outputs: Array<{ itemDefId: string; name: string; min: number; max: number }>;
   /** Works on one of your items (repair). */
   effect: 'repair' | null;
@@ -141,7 +152,7 @@ export interface JobResultDto {
     grade: string | null;
     gradeIndex?: number | null;
   }>;
-  consumed: Array<{ name: string; qty: number }>;
+  consumed: Array<{ name: string; qty: number; grade?: string }>;
   apSpent: number;
   message: string;
 }
@@ -157,6 +168,8 @@ export interface ProfessionJobDto {
   finishesAt: string;
   status: 'running' | 'done';
   result: JobResultDto | null;
+  /** Request #149: the materials put into the job, with their quality. */
+  materials: Array<{ name: string; qty: number; grade: string | null }>;
 }
 
 /** Start a job: `ap` = all at once for AP; `time` = real time, no AP. */
@@ -164,6 +177,8 @@ export const startJobSchema = z.object({
   /** Request #142: only 'time' is accepted ('ap' is refused). */
   mode: z.enum(['ap', 'time']).default('time'),
   count: z.number().int().min(1).max(50),
+  /** Request #149: material grade per input (same order; null = the cheapest that works). */
+  grades: z.array(z.number().int().min(0).max(4).nullable()).max(8).optional(),
 });
 
 export interface JobResponseDto {

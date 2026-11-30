@@ -842,3 +842,45 @@
   padding-top: 0.4rem;
   border-top: 1px solid rgb(201 169 106 / 0.15);
 }
+
+/* Request #149: storage per capital. */
+.storage-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.storage-elsewhere {
+  margin: 0 0 0.3rem;
+}
+.upgrade-mat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+.upgrade-mat .item-icon,
+.upgrade-mat svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.upgrade-mat .mat-min {
+  color: var(--rarity, var(--accent));
+  font-weight: 700;
+}
+.mat-warn-inline {
+  color: #f0c77a;
+}
+.local-sell-grades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+.local-sell {
+  border-color: color-mix(in srgb, var(--rarity) 55%, transparent);
+}
+.locals .local-offer:has(.local-sell-grades) {
+  flex-wrap: wrap;
+}
