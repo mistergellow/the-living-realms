@@ -19,7 +19,6 @@ import { offhandArtFor, weaponArtFor } from '../avatar/weapon-art';
 import { DefIcon } from '../characters/sheet/ItemIcon';
 import { useProfessions } from '../professions/api';
 import { GatherPanel } from '../professions/GatherPanel';
-import { Rumours } from '../professions/Rumours';
 import { JobBanner } from '../professions/ProfessionsPage';
 import { useActiveRun } from '../rifts/api';
 import { useLobbyOverview } from '../rifts/lobby-api';
@@ -73,7 +72,6 @@ const KIND_LABEL: Record<LocationKind, string> = {
 /** One thing you can do on this hex: a panel here, or a link to its screen. */
 type Station =
   | { key: string; kind: 'gather'; label: string; profession: ProfessionDto; hot: string | null }
-  | { key: string; kind: 'rumours'; label: string }
   | { key: string; kind: 'people'; label: string }
   | { key: string; kind: 'link'; label: string; icon: IconName; to: string | null; hint: string };
 
@@ -115,7 +113,8 @@ export function HomePage() {
     // Request #109: the people of this hex (gatherers, the wandering merchant).
     const people: Station[] = run.data ? [] : [{ key: 'people', kind: 'people', label: 'People' }];
     const links: Station[] = place.actions
-      .filter((a) => a.id !== 'npcs')
+      // Request #143: travelling is the World button, not a station here.
+      .filter((a) => a.id !== 'npcs' && a.id !== 'map')
       .map((a) => ({
         key: `link:${a.id}`,
         kind: 'link',
@@ -124,13 +123,9 @@ export function HomePage() {
         to: a.available ? (ACTION_TO[a.id] ?? null) : null,
         hint: a.description,
       }));
-    // Request #130: in a capital the rumours are told by the People.
-    const rumours: Station[] =
-      profs.data?.rumours.length && place.kind !== 'town'
-        ? [{ key: 'rumours', kind: 'rumours', label: 'Rumours' }]
-        : [];
-    return [...gather, ...people, ...links, ...rumours];
-  }, [profs.data, place.actions, place.kind, run.data]);
+    // Request #148: no more rumours.
+    return [...gather, ...people, ...links];
+  }, [profs.data, place.actions, run.data]);
 
   // The first gathering station is open when you arrive; click again to close.
   // The choice belongs to this hex: travelling elsewhere starts afresh.
@@ -231,15 +226,7 @@ export function HomePage() {
             {open.kind === 'gather' && (
               <GatherPanel p={open.profession} characterId={characterId} jobRunning={jobRunning} />
             )}
-            {open.kind === 'rumours' && profs.data && <Rumours rumours={profs.data.rumours} />}
-            {open.kind === 'people' && (
-              <>
-                <LocalsPanel characterId={characterId} at={placeKey} />
-                {place.kind === 'town' && !!profs.data?.rumours.length && (
-                  <Rumours rumours={profs.data.rumours} />
-                )}
-              </>
-            )}
+            {open.kind === 'people' && <LocalsPanel characterId={characterId} at={placeKey} />}
           </section>
         )}
 
@@ -316,12 +303,12 @@ function StationButton({
       ? `${s.label}: ${disabled ? 'coming in a later update' : s.hint}`
       : s.kind === 'gather'
         ? `${s.label}: see what you can find here`
-        : 'Where gathering pays today';
+        : 'The people of this place';
   const art =
     s.kind === 'gather' ? (
       <DefIcon defId={s.profession.activities[0]?.drops?.[0]?.items[0]?.itemDefId ?? ''} />
     ) : (
-      <Icon name={s.kind === 'rumours' ? 'scroll' : s.kind === 'people' ? 'friends' : s.icon} />
+      <Icon name={s.kind === 'people' ? 'friends' : s.icon} />
     );
   return (
     <button

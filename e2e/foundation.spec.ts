@@ -75,7 +75,9 @@ test('register → create character → enter the world → log out → log in',
   await expect(page.getByTestId('place-name')).toHaveText(REGIONS.west.capital!.name);
   await expect(page.getByTestId('top-ap')).toHaveText('120/120');
   await page.screenshot({ path: 'test-results/screens/02-home.png' });
-  await page.getByRole('button', { name: 'Travel', exact: true }).click();
+  // Request #143: travelling is the World button (no Travel station on the hex).
+  await expect(page.getByRole('button', { name: 'Travel', exact: true })).toHaveCount(0);
+  await page.getByRole('link', { name: 'World', exact: true }).click();
   await expect(page).toHaveURL(/\/world$/);
   await expect(page.getByTestId('player-list')).toContainText(name);
   await expect(page.getByTestId('world-tick')).toBeVisible();
@@ -241,8 +243,7 @@ test('character system: attributes, starting weapon, sheet and equipment', async
     await allocate.getByRole('button', { name: 'Increase Endurance' }).click();
   await allocate.getByRole('button', { name: 'Increase Precision' }).click();
   // Request #131: the attribute table shows once every point is spent.
-  for (let i = 0; i < 2; i++)
-    await allocate.getByRole('button', { name: 'Increase Will' }).click();
+  for (let i = 0; i < 2; i++) await allocate.getByRole('button', { name: 'Increase Will' }).click();
   await page.getByRole('button', { name: 'Confirm attributes' }).click();
   await expect(page.getByTestId('sheet-attr-agility')).toHaveText('10');
   await expect(page.getByTestId('sheet-attr-precision')).toHaveText('6');
@@ -398,13 +399,19 @@ test('friends + private lobby + group Rift with two players', async ({ browser }
   await travel(b, nameB, 'rift');
 
   // A sends a friend request; B accepts.
+  // Request #145: friends live in the Allies menu, top right.
   await a.getByTestId('friends-link').click();
   await a.getByLabel('Add a friend by character name').fill(nameB);
   await a.getByRole('button', { name: 'Send request' }).click();
   await expect(a.getByText('Sent requests')).toBeVisible();
-  await b.goto('/friends');
+  await expect(b.getByTestId('friends-link')).toHaveAccessibleName(/1 requests/, {
+    timeout: 20_000,
+  });
+  await b.getByTestId('friends-link').click();
   await b.getByRole('button', { name: 'Accept' }).click();
   await expect(b.getByTestId('friends')).toContainText(nameA);
+  await b.screenshot({ path: 'test-results/screens/08a-allies.png' });
+  await b.keyboard.press('Escape');
 
   // A creates a private lobby and invites B.
   await a.goto('/rifts');
@@ -482,20 +489,14 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   await expect(page.getByTestId('profession-job')).toHaveAttribute('data-status', 'done');
   await expect(page.getByTestId('profession-job')).toContainText('Mastery');
   await page.screenshot({ path: 'test-results/screens/10-gathering.png' });
-  // Request #82: the day's rumours, a station of their own (request #83).
-  await page.getByRole('button', { name: 'Rumours', exact: true }).click();
-  await expect(page.getByTestId('rumours')).toContainText('booms in');
-  await page.screenshot({ path: 'test-results/screens/10a-rumours.png' });
-  // Pressing the station's key again closes the panel.
-  await page.keyboard.press(
-    String(
-      await page
-        .getByRole('navigation', { name: /What to do/ })
-        .getByRole('button')
-        .count(),
-    ),
-  );
-  await expect(page.getByTestId('rumours')).toHaveCount(0);
+  // Request #147: the People of the hex, a list of who is here and what they offer.
+  await page.getByRole('button', { name: 'People', exact: true }).click();
+  await expect(page.getByTestId('locals')).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/10a-people.png' });
+  // Request #148: no more rumours; the same station closes the panel.
+  await expect(page.getByRole('button', { name: 'Rumours', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'People', exact: true }).click();
+  await expect(page.getByTestId('locals')).toHaveCount(0);
   await page.getByRole('link', { name: 'Crafts', exact: true }).click();
   // Request #51: two sections, Novice ranks, the starter rod in the bag.
   await expect(page.getByTestId('section-gathering')).toContainText('Gathering Mastery');
@@ -567,8 +568,7 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
 test('guild: the Guild tab offers to found one with an emblem (request #57)', async ({ page }) => {
   await register(page, `e2e-guild-${unique()}@example.com`);
   await createCharacter(page, randomName('Founder'));
-  // Request #69: Friends and Guild live together under "Allies".
-  await page.getByTestId('friends-link').click();
+  // Request #144: the Guild has its own entry in the bottom bar.
   await page.getByTestId('guild-link').click();
   await expect(page.getByTestId('guild-found')).toContainText('Found a guild');
   await page.getByLabel('Guild name').fill('Silver Hawks');
@@ -638,7 +638,6 @@ test('screens fit every screen size', async ({ page }) => {
     ['shop', () => expect(page.getByTestId('shop-grid')).toBeVisible()],
     ['market', () => expect(page.getByTestId('market')).toBeVisible()],
     ['guild', () => expect(page.getByTestId('guild-found')).toBeVisible()],
-    ['friends', () => expect(page.getByTestId('friends-link')).toBeVisible()],
   ];
   const paths: Record<string, string> = {
     home: '/home',
@@ -653,7 +652,6 @@ test('screens fit every screen size', async ({ page }) => {
     shop: '/city/shop',
     market: '/city/market',
     guild: '/guild',
-    friends: '/friends',
   };
 
   for (const vp of VIEWPORTS) {

@@ -170,6 +170,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D158 | Pedido #138: **rank de aventureiro E → S** (guilda das animes); o rank dá **missões melhores, acesso a Rifts de tier alto e insígnia**; sobe-se com **pontos + exame**; os contratos diários **viram missões da guilda**. Pedido #139: skills interessantes — **burst que escala com a arma, preparar e rebentar, posturas/auras e reações**                                                                                         | 2026-11-30 | `adventurer.ts`, `world-life.ts`                                                                                                                 |
 | D159 | Pedido #141: as missões são **de aventureiro**, não de guilda (o "guilda" foi só um exemplo). Pedido #142: **atividades só em tempo real** (sem AP); enquanto trabalha não pode fazer mais nada (nem sair do hex, nem entrar em Rifts); pode **cancelar** quando quiser e fica com a parte proporcional ao tempo gasto | 2026-11-30 | `professions.service.ts`, `busy.ts` |
 | D160 | Pedido #140: **dungeons fixas no mundo** (grutas, criptas, ruínas, minas, torres) = **Rifts permanentes** (mapa ramificado até um boss, solo ou lobby; nunca fecham); **loot 1× por dia** por personagem (pode repetir sem loot); **~2 por região** (uma fácil perto da capital, uma difícil longe), tiers 1–5 | 2026-11-30 | `content/dungeons.ts`, `world-map.ts` |
+| D161 | Pedidos #143–#148: sem estação **Travel** no Here (viaja-se pelo World); **Guild** na barra de baixo em vez de Allies; os **Allies (amigos)** passam para o **canto superior direito**; a **guild só tem armazém depois de comprar terreno**; página da guild e **People** reorganizados; **sem rumores** | 2026-11-30 | `HomePage.tsx`, `GameShell.tsx`, `AlliesMenu.tsx`, `guilds.service.ts` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -358,6 +359,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A181 | Rank de aventureiro (pedido #138)                                | Pontos para abrir o exame: E→D 100, D→C 300, C→B 700, B→A 1500, A→S 3000; exame = vencer uma Rift do tier rank+1 (E→D tier 1 … A→S tier 5); tier máximo por rank: E 1, D 2, C 3, B 4, A/S 5; 4 missões por dia (entregar recolha, entregar produto, caçar, vencer uma Rift do tier ≥ rank), +60 % de tamanho e recompensa por rank; pontos: entregar 10, caçar 15, Rift 25 (× rank)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `ADVENTURER_RULES` (`adventurer.ts`), `CONTRACT_RULES` (`world-life.ts`)                                                                          |
 | A182 | Skills novos (pedido #139)                                       | Burst: Flurry 3×55 % da arma (3 Focus), Whirlwind 90 % nos dois mais próximos (3), Headshot 140 % e, contra Marked, +2 Focus de volta (3), Quick Jab 50 % + Bleed 2 (1); Rebentar: Hemorrhage 60 % + 3 por ponto de Bleed e 1 Focus de volta (2), Combust 8–10 mágico + 2 por ponto de Burn e 1 Focus (2 + 3 Mana); Posturas (o combate todo): Berserk +3 Strength + Rage 1 (2), Riposte 3 (2), Iron Skin Thorns 4 (2), Battle Cry +3 Strength ao grupo (3); Reações: Last Stand 40 % uma vez abaixo de 30 % (2), Sniper’s Focus Opportunist 1 (1). Orçamento: golpe de arma de referência 14, postura = 4 rondas, payoff conta 50 %                                                                                                                                                                                                      | `content/skills/*`, `BUDGET_RULES` (`balance.ts`)                                                                                                 |
 | A183 | Dungeons fixas (pedido #140)                                    | 8 dungeons: West — Mossback Cave (gruta, T1, hollow, 4–6 hexes da capital) e The Sunken Crypt (cripta, T3, drowned, ≥ 9); East — Glimmer Mine (mina, T1, crystal) e The Ashen Chapel (ruínas, T2, cult); North — Howling Barrow (cripta, T2, hollow) e Shardspire (torre, T3, crystal); Riftlands — The Weeping Pit (gruta, T4, drowned) e Heartstone Ruins (ruínas, T5, heart, junto ao coração). Repetir no mesmo dia: sem itens, ouro nem troféu; a reputação conta só as vitórias do dia (100 %, 50 %…). Rifts diárias nunca abrem a ≤ 2 hexes de uma dungeon; dungeons a ≥ 4 hexes umas das outras | `DUNGEONS`, `DUNGEON_RULES` (`content/dungeons.ts`) |
+| A184 | Armazém da guild (pedido #146) | Só existe com terreno; depois de comprado usa-se **no terreno ou em qualquer capital** (como antes). Alternativa: só no terreno | `storageHere`/`assertStorage` (`guilds.service.ts`) |
 
 ---
 
@@ -3070,3 +3072,40 @@ Ficheiros: `professions.service.ts` (`startJob`, `cancelJob`, `settleJob`,
 (`assertFreeForRift`), `shared/errors.ts` (`BUSY`), `shared/professions.ts`,
 web `api.ts` (`useCancelJob`), `ProfessionsPage.tsx`, `GatherPanel.tsx`;
 testes `server/test/professions.test.ts`, e2e `foundation.spec.ts`.
+
+### #143–#148 — 2026-11-30 — Here, Guild, Allies, People e rumores
+
+**Pedido:** "Tira o travel do 'here'. Troca o allies por Guild. Os allies vai
+para o canto superior direito e mais organizado. A guild só pode ter storage
+quando comprar um terreno. Mete também a página da guild melhorzinha em termos
+de organização de material. O People do here também está uma confusão. E podes
+tirar os rumors." (D161)
+
+**Resultado:**
+
+- **#143** O Here já não tem a estação Travel; viaja-se pelo botão **World**.
+- **#144** A barra de baixo tem **Guild** (ícone de estandarte, com o número de
+  convites) em vez de Allies.
+- **#145** Os amigos estão num botão no **canto superior direito** (com o
+  número de pedidos) que abre um menu arrumado: adicionar por nome no topo,
+  pedidos recebidos, **Online**, **Offline**, pedidos enviados; cada amigo numa
+  linha com convidar para o lobby, profissões e remover. A página `/friends`
+  deixou de existir (redireciona para o Here).
+- **#146** O armazém da guild **só existe depois de comprar terreno** (A184:
+  usa-se no terreno ou numa capital).
+- **#147** Guild: cabeçalho com emblema e quatro números (reputação, membros,
+  banco, terreno) e separadores **Members / Bank / Land & storage**. People:
+  lista de quem está no hex à esquerda e, à direita, o que a pessoa escolhida
+  oferece em cartões de item; o mercador ambulante, quando não está, aparece
+  numa linha em baixo.
+- **#148** Sem rumores (estação, painel e dados do servidor); os booms e os
+  filões continuam, vistos nas etiquetas de cada recolha.
+
+Ficheiros: `HomePage.tsx`, `GameShell.tsx`, `HudTop.tsx`,
+`social/AlliesMenu.tsx` + `allies.css` (novos; saíram `FriendsPage.tsx`,
+`AlliesTabs.tsx`), `router.tsx`, `LobbyPage.tsx`, `guild/GuildPage.tsx`,
+`guild.css`, `city/Locals.tsx`, `city.css`, `guilds.service.ts`,
+`professions.service.ts`, `shared/professions.ts` (sem `rumours`), saiu
+`professions/Rumours.tsx`; testes `guilds.test.ts`, `professions.test.ts`,
+e2e `foundation.spec.ts`.
+

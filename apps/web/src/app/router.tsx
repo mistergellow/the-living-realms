@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link } from 'react-router';
+import { createBrowserRouter, Link, Navigate } from 'react-router';
 import { GuestOnly, RequireAuth } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
@@ -15,7 +15,6 @@ import { WorldBossPage } from '../features/worldboss/WorldBossPage';
 import { HousePage } from '../features/housing/HousePage';
 import { CityPage } from '../features/city/CityPage';
 import { LobbyPage } from '../features/rifts/LobbyPage';
-import { FriendsPage } from '../features/social/FriendsPage';
 import { GuildPage } from '../features/guild/GuildPage';
 import { Screen } from '../shared/ui/Screen';
 import { GameShell } from '../features/game/GameShell';
@@ -35,7 +34,7 @@ import { AdminPage } from '../features/admin/AdminPage';
  *   /rifts                   Rift list, lobbies (in GameShell)
  *   /rifts/runs/:runId       a Rift run: map/exploration screen, combat screen for fights
  *   /rifts/lobbies/:lobbyId  group lobby (up to 6)
- *   /friends                 friends list and requests (in GameShell)
+ *   /friends                 → /home (friends: Allies menu, top right, request #145)
  *   /admin                   admin tools (ADMIN_EMAILS only): characters, custom items/abilities
  */
 export const router = createBrowserRouter([
@@ -62,7 +61,8 @@ export const router = createBrowserRouter([
           { path: '/hero', element: <HeroPage /> },
           { path: '/world', element: <WorldPage /> },
           { path: '/rifts', element: <RiftsPage /> },
-          { path: '/friends', element: <FriendsPage /> },
+          // Request #145: friends are in the top-right Allies menu.
+          { path: '/friends', element: <Navigate to="/home" replace /> },
           { path: '/guild', element: <GuildPage /> },
           { path: '/professions', element: <ProfessionsPage /> },
           { path: '/professions/inspect/:name', element: <InspectPage /> },

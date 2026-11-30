@@ -422,14 +422,6 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.rumours ul {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
 /* Request #81: professions in the character sheet, survival-game style. */
 .skills {
   display: grid;
@@ -514,10 +506,6 @@
 .place-panel .gather-head {
   padding-right: 2rem;
 }
-.rumours-lead {
-  margin: 0 0 var(--space-2);
-}
-
 /* Request #87: what a job brought back, revealed like loot. */
 .loot-reveal {
   display: grid;

@@ -15,7 +15,6 @@ import {
   dropChances,
   findActivity,
   gatheringDay,
-  gatheringRumours,
   siteConditions,
   boomRegion,
   REGIONS,
@@ -139,19 +138,6 @@ function dropsDto(
   };
 }
 
-/** Request #82: the day's word on the roads. */
-function rumoursDto(): ProfessionsDto['rumours'] {
-  const day = gatheringDay();
-  const endsAt = new Date((day + 1) * 86_400_000).toISOString();
-  return gatheringRumours(day).map((r) => ({
-    professionId: r.professionId,
-    professionName: getProfession(r.professionId)?.name ?? r.professionId,
-    regionName: r.regionName,
-    near: r.near,
-    endsAt,
-  }));
-}
-
 /**
  * Professions (request #33; Mastery, tools and BASE attributes from request
  * #51). Every character can practise all 15. Not available inside a Rift.
@@ -185,7 +171,6 @@ export class ProfessionsService {
         this.toDto(p, rows.get(p.id) ?? NEW, owned, c, history.get(p.id) ?? [], nodes.get(p.id)),
       ),
       job,
-      rumours: rumoursDto(),
     };
   }
 

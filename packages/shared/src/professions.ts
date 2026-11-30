@@ -63,17 +63,6 @@ export interface GatherSiteDto {
   boomRegion: string;
 }
 
-/** Request #82: the day's word on the roads for one gathering profession. */
-export interface GatherRumourDto {
-  professionId: string;
-  professionName: string;
-  regionName: string;
-  /** A hex near the day's motherlode (null = none). */
-  near: { q: number; r: number } | null;
-  /** When the boom moves on (ISO). */
-  endsAt: string;
-}
-
 export interface ProfessionToolDto {
   type: string;
   /** Generic name, e.g. "Fishing Rod". */
@@ -136,8 +125,6 @@ export interface ProfessionsDto {
   professions: ProfessionDto[];
   /** The running (or finished, not yet dismissed) real-time job (request #56). */
   job: ProfessionJobDto | null;
-  /** Request #82: where each gathering profession booms today. */
-  rumours: GatherRumourDto[];
 }
 
 /** Summary of several attempts (request #56). */

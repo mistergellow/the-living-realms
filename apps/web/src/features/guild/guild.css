@@ -69,3 +69,96 @@
   border: 1px solid var(--accent);
   color: var(--accent);
 }
+
+/* Request #147: a tidy guild screen. */
+.guild-head {
+  gap: var(--space-3);
+}
+.guild-title {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 10rem;
+}
+.guild-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0 auto;
+}
+.guild-stats > div {
+  min-width: 5.5rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
+}
+.guild-stats dt {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.guild-stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.guild-stats .icon,
+.guild-big .icon {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: -0.1em;
+}
+.guild-head-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+.guild-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.guild-pane {
+  min-height: 0;
+}
+.guild-members {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(26rem, 50dvh);
+  overflow-y: auto;
+}
+.guild-member {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.25rem;
+  background: rgb(255 255 255 / 0.03);
+}
+.guild-member:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.guild-invite {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+.guild-invite input {
+  max-width: 16rem;
+}
+.guild-big {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.guild-h {
+  margin: 0;
+}
+.guild-land .city-list {
+  max-height: min(20rem, 40dvh);
+  overflow-y: auto;
+}

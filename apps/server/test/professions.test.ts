@@ -330,7 +330,7 @@ describe('professions', () => {
     expect(r.json().error.code).toBe('IN_RIFT');
   });
 
-  it('gathering is one action with a drop table; rumours name the booming regions (#81, #82)', async () => {
+  it('gathering is one action with a drop table; the site knows the booming region (#81, #82)', async () => {
     const h = await hero();
     const mountain = worldMapHexes().find((x) => x.terrain === 'mountain')!;
     await placeCharacter(t, h.id, { q: mountain.q, r: mountain.r });
@@ -345,7 +345,6 @@ describe('professions', () => {
     const sum = a.drops!.reduce((n, d) => n + d.chance, 0) + a.nothingChance!;
     expect(sum).toBeCloseTo(100, 0);
     expect(mining.site).toMatchObject({ boomRegion: expect.any(String) });
-    expect(res.rumours.map((r) => r.professionId)).toContain('mining');
     // Crafting has no drop table.
     const carpentry = res.professions.find((p) => p.id === 'carpentry')!;
     expect(carpentry.activities[0]!.drops).toBeNull();

@@ -10,6 +10,7 @@ import { CharacterToken } from '../../characters/CharacterToken';
 import { fullIn, liveAp } from '../../world/ap';
 import { useWorldStore } from '../../world/world-store';
 import './hud.css';
+import { AlliesMenu } from '../../social/AlliesMenu';
 import { VIEW_TRANSITIONS } from '../../../lib/view-transitions';
 import { NationFlag } from '../../../shared/ui/NationFlag';
 import { RankBadge } from '../../../shared/ui/RankBadge';
@@ -405,6 +406,7 @@ export function HudTop(props: {
         {props.online} online
         {props.tick !== null && <span data-testid="world-tick"> · tick {props.tick}</span>}
       </span>
+      <AlliesMenu characterId={props.characterId} />
       {AUDIO_ENABLED && <SoundMenu />}
       <FullscreenButton />
       <button

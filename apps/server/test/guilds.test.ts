@@ -109,17 +109,13 @@ describe('guilds (request #57)', () => {
     await found(leader);
     const bank = (await call(leader, 'POST', '/bank/deposit', { amount: 3000 })).json();
     expect(bank.guild.gold).toBe(3000);
-    // Storage works in a capital (new characters start in theirs).
+    // Request #146: no storage until the guild owns land.
     let v = await view(leader);
-    expect(v.storageHere).toBe(true);
+    expect(v.storageHere).toBe(false);
     const rod = v.bag.find((i) => i.defId === 'fishing_rod')!;
-    v = (await call(leader, 'POST', '/storage/deposit', { itemId: rod.id })).json();
-    expect(v.guild!.storage.map((i) => i.defId)).toEqual(['fishing_rod']);
-    expect(v.bag.some((i) => i.id === rod.id)).toBe(false);
-    v = (
-      await call(leader, 'POST', '/storage/withdraw', { itemId: v.guild!.storage[0]!.id })
-    ).json();
-    expect(v.bag.some((i) => i.defId === 'fishing_rod')).toBe(true);
+    const early = await call(leader, 'POST', '/storage/deposit', { itemId: rod.id });
+    expect(early.statusCode).toBe(409);
+    expect(early.json().error.message).toContain('buy a plot of land');
     // Land: not in a capital; somewhere valid it costs bank gold.
     expect((await call(leader, 'POST', '/land')).statusCode).toBe(400);
     const plot = worldMapHexes().find((h) => !checkGuildLand(h))!;
@@ -127,8 +123,17 @@ describe('guilds (request #57)', () => {
     v = (await call(leader, 'POST', '/land')).json();
     expect(v.guild!.land).toEqual({ q: plot.q, r: plot.r });
     expect(v.guild!.gold).toBe(3000 - GUILD_RULES.landCost);
-    // On the guild's land, the storage works too.
+    // On the guild's land the storage now works…
     expect(v.storageHere).toBe(true);
+    v = (await call(leader, 'POST', '/storage/deposit', { itemId: rod.id })).json();
+    expect(v.guild!.storage.map((i) => i.defId)).toEqual(['fishing_rod']);
+    expect(v.bag.some((i) => i.id === rod.id)).toBe(false);
+    // …and from a capital too.
+    await placeCharacter(t, leader.id, REGIONS.west.capital!.hex);
+    v = (
+      await call(leader, 'POST', '/storage/withdraw', { itemId: v.guild!.storage[0]!.id })
+    ).json();
+    expect(v.bag.some((i) => i.defId === 'fishing_rod')).toBe(true);
     expect(REGIONS).toBeDefined();
   });
 

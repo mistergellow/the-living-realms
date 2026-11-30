@@ -203,7 +203,7 @@ export function LobbyPage() {
             <div className="panel-title">Invite friends</div>
             {inviteable.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>
-                No friends to invite. <Link to="/friends">Add friends</Link>
+                No friends to invite. Add friends in the Allies menu (top right).
               </p>
             ) : (
               <ul className="friend-list">

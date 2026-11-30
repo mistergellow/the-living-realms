@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../../shared/ui/Icon';
 import { Screen } from '../../shared/ui/Screen';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
-import { useFriends } from '../social/api';
+import { useGuild } from '../guild/api';
 import { useWorldConnection } from '../world/useWorldConnection';
 import { useWorldStore } from '../world/world-store';
 import { TradeWindow } from '../exchange/TradeWindow';
@@ -124,11 +124,11 @@ export function GameShell() {
 }
 
 function BottomNav({ characterId }: { characterId: string }) {
-  const friends = useFriends(characterId);
-  const pending = friends.data?.incoming.length ?? 0;
+  const guild = useGuild(characterId);
+  const invites = guild.data?.invites.length ?? 0;
   const { pathname } = useLocation();
-  // Request #69: five places, named for what you do there. Friends and Guild
-  // share "Allies"; the crafts got their own entry.
+  // Request #69: five places, named for what you do there. Request #144: the
+  // Guild has its own entry; friends moved to the top-right corner (#145).
   const items: Array<{
     to: string;
     label: string;
@@ -148,14 +148,7 @@ function BottomNav({ characterId }: { characterId: string }) {
       also: ['/city', '/rifts', '/world-boss'],
     },
     { to: '/professions', label: 'Crafts', icon: 'gear' },
-    {
-      to: '/friends',
-      label: 'Allies',
-      icon: 'friends',
-      badge: pending,
-      testId: 'friends-link',
-      also: ['/guild'],
-    },
+    { to: '/guild', label: 'Guild', icon: 'banner', badge: invites, testId: 'guild-link' },
   ];
   return (
     <nav className="game-nav" aria-label="Main">

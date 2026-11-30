@@ -41,7 +41,8 @@ const guildError = (code: ErrorCode, message: string, status = 409) =>
 /**
  * Guilds (request #57): up to 16 members led by one leader, an emblem (icon +
  * colour), reputation earned in Rifts fought together, a gold bank, shared
- * storage (in a capital or on the guild's land) and a plot of land.
+ * storage (once it owns land — request #146; reached in a capital or on the
+ * land) and a plot of land.
  */
 export class GuildsService {
   constructor(
@@ -69,7 +70,8 @@ export class GuildsService {
   }
 
   private storageHere(c: Character, g: Guild | null): boolean {
-    if (!g) return false;
+    // Request #146: the guild storage is built on the guild's land.
+    if (!g || g.landQ === null) return false;
     if (mapHexAt({ q: c.hexQ, r: c.hexR })?.capital) return true;
     return g.landQ === c.hexQ && g.landR === c.hexR;
   }
@@ -444,6 +446,11 @@ export class GuildsService {
   }
 
   private assertStorage(c: Character, g: Guild) {
+    if (g.landQ === null)
+      throw guildError(
+        ErrorCode.NOT_HERE,
+        'The guild has no storage yet: buy a plot of land first.',
+      );
     if (!this.storageHere(c, g))
       throw guildError(
         ErrorCode.NOT_HERE,

@@ -1,6 +1,5 @@
 import type { GuildViewDto, ItemDto } from '@realms/shared';
 import { PageHeader } from '../../shared/ui/PageHeader';
-import { AlliesTabs } from '../social/AlliesTabs';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
@@ -30,7 +29,6 @@ export function GuildPage() {
         className={`contain stack guild${guild.data && !guild.data.guild ? ' narrow' : ''}`}
         data-testid="guild"
       >
-        <AlliesTabs />
         <FormError error={guild.error ?? action.error} />
         {v?.message && (
           <p className="city-message" data-testid="guild-message">
@@ -102,7 +100,7 @@ function NoGuild({ v, run, busy }: Props) {
     <>
       <PageHeader
         title="Guilds"
-        lead="A guild is a banner you share: a common bank, common reputation and, later, land. Join through an invitation, or found your own."
+        lead="A guild is a banner you share: a common bank, common reputation, land and, on it, a storage. Join through an invitation, or found your own."
       />
       {v.invites.length > 0 && (
         <section className="panel" data-testid="guild-invites">
@@ -170,41 +168,72 @@ function NoGuild({ v, run, busy }: Props) {
   );
 }
 
+type GuildTab = 'members' | 'bank' | 'land';
+
+/**
+ * Request #147: one guild screen, tidy — the banner with four numbers at a
+ * glance, then one thing at a time (members, bank, land & storage).
+ */
 function MyGuild({ v, run, busy }: Props) {
   const g = v.guild!;
   const leader = v.role === 'leader';
-  const [invite, setInvite] = useState('');
-  const [gold, setGold] = useState(100);
+  const [tab, setTab] = useState<GuildTab>('members');
   const [editing, setEditing] = useState(false);
+  const tabs: Array<[GuildTab, string]> = [
+    ['members', `Members ${g.members.length}/${g.maxMembers}`],
+    ['bank', 'Bank'],
+    ['land', g.land ? 'Land & storage' : 'Land'],
+  ];
   return (
     <>
       <header className="panel guild-head" style={{ ['--emblem' as string]: g.color }}>
-        <GuildEmblem icon={g.icon} color={g.color} size={72} />
-        <div className="stack" style={{ gap: '0.2rem' }}>
+        <GuildEmblem icon={g.icon} color={g.color} size={64} />
+        <div className="guild-title">
           <h1 className="page-title" style={{ margin: 0 }} data-testid="guild-name">
             {g.name}
           </h1>
-          <span className="muted">
-            <Icon name="star" /> {g.reputation} reputation · {g.members.length}/{g.maxMembers}{' '}
-            members · <Icon name="coin" /> {g.gold} gold in the bank
-            {g.land ? ` · land at (${g.land.q}, ${g.land.r})` : ''}
-          </span>
+          <span className="muted small">{leader ? 'You lead this guild' : 'Member'}</span>
         </div>
-        <span className="spacer" />
-        {leader && (
-          <button className="btn btn-sm btn-ghost" onClick={() => setEditing(!editing)}>
-            Emblem
+        <dl className="guild-stats">
+          <div>
+            <dt>Reputation</dt>
+            <dd>
+              <Icon name="star" /> {g.reputation}
+            </dd>
+          </div>
+          <div>
+            <dt>Members</dt>
+            <dd>
+              {g.members.length}/{g.maxMembers}
+            </dd>
+          </div>
+          <div>
+            <dt>Bank</dt>
+            <dd>
+              <Icon name="coin" /> {g.gold}
+            </dd>
+          </div>
+          <div>
+            <dt>Land</dt>
+            <dd>{g.land ? `(${g.land.q}, ${g.land.r})` : 'None'}</dd>
+          </div>
+        </dl>
+        <div className="guild-head-actions">
+          {leader && (
+            <button className="btn btn-sm btn-ghost" onClick={() => setEditing(!editing)}>
+              Emblem
+            </button>
+          )}
+          <button
+            className="btn btn-sm btn-ghost"
+            disabled={busy}
+            onClick={() => {
+              if (confirm(`Leave ${g.name}?`)) run('/leave');
+            }}
+          >
+            Leave
           </button>
-        )}
-        <button
-          className="btn btn-sm"
-          disabled={busy}
-          onClick={() => {
-            if (confirm(`Leave ${g.name}?`)) run('/leave');
-          }}
-        >
-          Leave
-        </button>
+        </div>
       </header>
       {leader && editing && (
         <section className="panel">
@@ -218,132 +247,175 @@ function MyGuild({ v, run, busy }: Props) {
         </section>
       )}
 
-      <div className="city-cols">
-        <section className="panel stack" data-testid="guild-members">
-          <div className="panel-title">
-            <span>
-              Members ({g.members.length}/{g.maxMembers})
-            </span>
-          </div>
-          <ul className="city-list">
-            {g.members.map((m) => (
-              <li key={m.characterId} className="city-row">
-                <strong>{m.name}</strong>
-                {m.role === 'leader' && <span className="guild-role">Leader</span>}
-                <span className="spacer" />
-                <Link className="small" to={`/professions/inspect/${encodeURIComponent(m.name)}`}>
-                  Professions
-                </Link>
-                {leader && m.role !== 'leader' && (
-                  <>
-                    <button
-                      className="btn btn-sm btn-ghost"
-                      disabled={busy}
-                      onClick={() => {
-                        if (confirm(`Make ${m.name} the leader?`))
-                          run('/leader', { characterId: m.characterId });
-                      }}
-                    >
-                      Make leader
-                    </button>
-                    <button
-                      className="btn btn-sm"
-                      disabled={busy}
-                      onClick={() => {
-                        if (confirm(`Remove ${m.name} from the guild?`))
-                          run('/kick', { characterId: m.characterId });
-                      }}
-                      aria-label={`Kick ${m.name}`}
-                    >
-                      Kick
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          {leader && (
-            <form
-              className="row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (invite.trim()) run('/invites', { name: invite.trim() });
-                setInvite('');
-              }}
-            >
-              <input
-                value={invite}
-                onChange={(e) => setInvite(e.target.value)}
-                placeholder="Character name"
-                aria-label="Invite a character"
-              />
-              <button className="btn btn-sm btn-primary" disabled={busy || !invite.trim()}>
-                Invite
-              </button>
-            </form>
-          )}
-          {leader && g.invited.length > 0 && (
-            <p className="muted small" style={{ margin: 0 }}>
-              Invited: {g.invited.map((i) => i.name).join(', ')}
-            </p>
-          )}
-        </section>
-
-        <section className="panel stack">
-          <div className="panel-title">
-            <span>Bank and land</span>
-          </div>
-          <form
-            className="row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              run('/bank/deposit', { amount: gold });
-            }}
+      <nav className="page-tabs" role="tablist" aria-label="Guild">
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={`page-tab guild-tab${tab === id ? ' active' : ''}`}
+            data-testid={`guild-tab-${id}`}
+            onClick={() => setTab(id)}
           >
-            <input
-              type="number"
-              min={1}
-              value={gold}
-              onChange={(e) => setGold(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
-              aria-label="Gold to give"
-              style={{ width: '7rem' }}
-            />
-            <button className="btn btn-sm" disabled={busy || v.gold < gold}>
-              Give gold (you have {v.gold})
-            </button>
-          </form>
-          {g.land ? (
-            <p style={{ margin: 0 }}>
-              Your guild owns the land at ({g.land.q}, {g.land.r}). Guild buildings come later.
-            </p>
-          ) : (
-            <div className="stack" style={{ gap: '0.3rem' }}>
-              <p className="muted small" style={{ margin: 0 }}>
-                The leader can buy the hex they stand on for {v.rules.landCost} gold from the bank.
-              </p>
-              {leader && (
-                <div>
-                  <button
-                    className="btn btn-sm btn-primary"
-                    disabled={busy || !!v.landHere || g.gold < v.rules.landCost}
-                    onClick={() => run('/land')}
-                    title={v.landHere ?? undefined}
-                  >
-                    Buy this land · {v.rules.landCost} gold
-                  </button>
-                  {v.landHere && <span className="muted small"> · {v.landHere}</span>}
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+            {label}
+          </button>
+        ))}
+      </nav>
 
-      <GuildStorage v={v} run={run} busy={busy} />
+      {tab === 'members' && <Members v={v} run={run} busy={busy} />}
+      {tab === 'bank' && <Bank v={v} run={run} busy={busy} />}
+      {tab === 'land' && <Land v={v} run={run} busy={busy} />}
     </>
   );
 }
 
+function Members({ v, run, busy }: Props) {
+  const g = v.guild!;
+  const leader = v.role === 'leader';
+  const [invite, setInvite] = useState('');
+  return (
+    <section className="panel guild-pane" data-testid="guild-members">
+      {leader && (
+        <form
+          className="row guild-invite"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (invite.trim()) run('/invites', { name: invite.trim() });
+            setInvite('');
+          }}
+        >
+          <input
+            value={invite}
+            onChange={(e) => setInvite(e.target.value)}
+            placeholder="Character name"
+            aria-label="Invite a character"
+          />
+          <button className="btn btn-sm btn-primary" disabled={busy || !invite.trim()}>
+            Invite
+          </button>
+          {g.invited.length > 0 && (
+            <span className="muted small">Waiting: {g.invited.map((i) => i.name).join(', ')}</span>
+          )}
+        </form>
+      )}
+      <ul className="guild-members">
+        {g.members.map((m) => (
+          <li key={m.characterId} className="guild-member">
+            <strong>{m.name}</strong>
+            {m.role === 'leader' && <span className="guild-role">Leader</span>}
+            <span className="muted small">since {new Date(m.joinedAt).toLocaleDateString()}</span>
+            <span className="spacer" />
+            <Link className="small" to={`/professions/inspect/${encodeURIComponent(m.name)}`}>
+              Professions
+            </Link>
+            {leader && m.role !== 'leader' && (
+              <>
+                <button
+                  className="btn btn-sm btn-ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm(`Make ${m.name} the leader?`))
+                      run('/leader', { characterId: m.characterId });
+                  }}
+                >
+                  Make leader
+                </button>
+                <button
+                  className="btn btn-sm btn-ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    if (confirm(`Remove ${m.name} from the guild?`))
+                      run('/kick', { characterId: m.characterId });
+                  }}
+                  aria-label={`Kick ${m.name}`}
+                >
+                  Kick
+                </button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Bank({ v, run, busy }: Props) {
+  const g = v.guild!;
+  const [gold, setGold] = useState(100);
+  return (
+    <section className="panel guild-pane stack">
+      <p className="guild-big">
+        <Icon name="coin" /> {g.gold} <span className="muted small">gold in the bank</span>
+      </p>
+      <p className="muted small" style={{ margin: 0 }}>
+        Members give gold; the leader spends it on the guild&apos;s land ({v.rules.landCost} gold).
+      </p>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run('/bank/deposit', { amount: gold });
+        }}
+      >
+        <input
+          type="number"
+          min={1}
+          value={gold}
+          onChange={(e) => setGold(Math.max(1, Math.floor(Number(e.target.value)) || 1))}
+          aria-label="Gold to give"
+          style={{ width: '7rem' }}
+        />
+        <button className="btn btn-sm btn-primary" disabled={busy || v.gold < gold}>
+          Give gold (you have {v.gold})
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/** Request #146: no land, no storage — the storage is built on the land. */
+function Land({ v, run, busy }: Props) {
+  const g = v.guild!;
+  const leader = v.role === 'leader';
+  if (!g.land)
+    return (
+      <section className="panel guild-pane stack" data-testid="guild-no-land">
+        <h3 className="guild-h">Buy a plot of land</h3>
+        <p className="muted small" style={{ margin: 0 }}>
+          The guild storage ({v.rules.storageSlots} slots) is built on the guild&apos;s land. The
+          leader buys the hex they stand on for {v.rules.landCost} gold from the bank (bank:{' '}
+          {g.gold}). Not on a river, nor within 3 hexes of a capital.
+        </p>
+        {leader ? (
+          <div>
+            <button
+              className="btn btn-primary"
+              disabled={busy || !!v.landHere || g.gold < v.rules.landCost}
+              onClick={() => run('/land')}
+              title={v.landHere ?? undefined}
+            >
+              Buy this land · {v.rules.landCost} gold
+            </button>
+            {v.landHere && <span className="muted small"> · {v.landHere}</span>}
+          </div>
+        ) : (
+          <p className="muted small" style={{ margin: 0 }}>
+            Only the leader can buy land.
+          </p>
+        )}
+      </section>
+    );
+  return (
+    <div className="stack guild-land">
+      <p className="muted small" style={{ margin: 0 }}>
+        Your guild owns the land at ({g.land.q}, {g.land.r}). Reach the storage there or from any
+        capital.
+      </p>
+      <GuildStorage v={v} run={run} busy={busy} />
+    </div>
+  );
+}
 function Row({ item, children }: { item: ItemDto; children: React.ReactNode }) {
   return (
     <li className="city-row" data-rarity={item.rarity} data-testid={`guild-item-${item.defId}`}>
@@ -366,7 +438,6 @@ function Row({ item, children }: { item: ItemDto; children: React.ReactNode }) {
 }
 
 function GuildStorage({ v, run, busy }: Props) {
-  const g = v.guild!;
   const [search, setSearch] = useState('');
   if (!v.storageHere)
     return (
@@ -375,10 +446,11 @@ function GuildStorage({ v, run, busy }: Props) {
           <span>Guild storage</span>
         </div>
         <p className="muted small">
-          Reach the guild storage from a capital{g.land ? ' or from your guild’s land' : ''}.
+          Reach the guild storage from a capital or from your guild’s land.
         </p>
       </section>
     );
+  const g = v.guild!;
   const bag = v.bag.filter((i) => itemMatches(i, 'all', search));
   const stored = g.storage.filter((i) => itemMatches(i, 'all', search));
   return (

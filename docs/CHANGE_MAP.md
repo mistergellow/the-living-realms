@@ -840,3 +840,12 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Web: `dungeonMarker` (`world/map-scene.ts`), etiqueta `hex-dungeon` (`WorldPage.tsx`), `dungeon-note` (`RiftsPage.tsx`), `daily-loot-used` (`EndOverlay.tsx`)
 - Testes: `game-core/test/dungeons.test.ts`, `server/test/dungeons.test.ts`; quem procura "a Rift de tier 1 mais próxima" exclui dungeons (`firstRiftSite` em `helpers.ts`, `world-systems.test.ts`, e2e `foundation.spec.ts`/`mobile.spec.ts`)
 
+## Navegação do jogo e amigos (pedidos #143–#148)
+
+- Barra de baixo: `BottomNav` em `GameShell.tsx` (Character, World, Here, Crafts, **Guild** com convites)
+- Amigos: `AlliesMenu` (`features/social/AlliesMenu.tsx`, `allies.css`) no `HudTop.tsx`; testids `friends-link` (botão), `allies-menu`, `friends`, `friend-row`; `/friends` redireciona (`router.tsx`)
+- Estações do Here: `HomePage.tsx` filtra `map` e `npcs` das ações de `locationAt` (o `ACTION.map` continua em `locations.ts`)
+- People: `LocalsPanel` (`city/Locals.tsx`: lista `locals-who` + `locals-talk`, `Offer`), CSS `.locals-*` em `city.css`
+- Guild: `GuildPage.tsx` (`MyGuild` com `guild-stats` e separadores `guild-tab-*`: `Members`, `Bank`, `Land`); armazém só com terreno em `storageHere`/`assertStorage` (`guilds.service.ts`, A184)
+- Rumores removidos da UI e do `ProfessionsDto`; `gatheringRumours` continua em `game-core/gathering.ts` (sem uso no servidor)
+
