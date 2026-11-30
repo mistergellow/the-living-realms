@@ -1,4 +1,4 @@
-import { ATTRIBUTE_NAMES, getCondition, testChance } from '@realms/game-core';
+import { ATTRIBUTE_NAMES, getCondition } from '@realms/game-core';
 import { EffectIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 import type { CombatAction, RunDto, TestRollView } from '@realms/shared';
 import { useEffect, useState } from 'react';
@@ -98,12 +98,9 @@ function ExplorationScreen({
   secondsLeft: number | null;
 }) {
   const send = (a: CombatAction) => action.mutate(a);
-  const me = run.party.find((m) => m.characterId === characterId);
   const myVote = run.votes.find((v) => v.characterId === characterId) ?? null;
   const active = run.party.filter((m) => !m.left);
   const nameOf = (id: string) => run.party.find((m) => m.characterId === id)?.name ?? '?';
-  const [tester, setTester] = useState<string>(characterId);
-  const testerMember = run.party.find((m) => m.characterId === tester) ?? me;
   const deciding =
     run.status === 'active' &&
     (run.phase === 'map' || (run.phase === 'event' && !run.event?.result));
@@ -246,48 +243,56 @@ function ExplorationScreen({
                 <p>{run.event.text}</p>
                 {!run.event.result ? (
                   <>
-                    {active.length > 1 && (
-                      <label className="field">
-                        Who attempts it?
-                        <select value={tester} onChange={(e) => setTester(e.target.value)}>
-                          {active.map((m) => (
-                            <option key={m.characterId} value={m.characterId}>
-                              {m.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
+                    {/* Request #132: what is at stake in each choice; the best hero tries. */}
                     <div className="approaches">
                       {run.event.approaches.map((a) => {
                         const voters = run.votes.filter((v) => v.optionId === a.id);
-                        const base =
-                          a.attribute && testerMember
-                            ? testerMember.baseAttributes[a.attribute]
-                            : null;
+                        const t = a.tester;
                         return (
                           <button
                             key={a.id}
                             className="btn approach"
                             data-mine={myVote?.optionId === a.id}
+                            data-safe={!a.attribute || undefined}
                             disabled={action.isPending}
-                            onClick={() =>
-                              send({
-                                type: 'vote',
-                                optionId: a.id,
-                                ...(a.attribute ? { testerId: tester } : {}),
-                              })
-                            }
+                            onClick={() => send({ type: 'vote', optionId: a.id })}
                           >
-                            <strong>{a.label}</strong>
+                            <span className="approach-head">
+                              <strong>{a.label}</strong>
+                              {t && a.attribute ? (
+                                <span
+                                  className="approach-chance"
+                                  data-tone={
+                                    t.chancePct >= 60 ? 'good' : t.chancePct >= 35 ? 'mid' : 'bad'
+                                  }
+                                  title={`${t.name} tries: ${ATTRIBUTE_NAMES[a.attribute]} ${t.value} (base) + d10 vs ${a.difficulty}`}
+                                >
+                                  {t.chancePct}%
+                                </span>
+                              ) : (
+                                <span className="approach-chance" data-tone="safe">
+                                  Safe
+                                </span>
+                              )}
+                            </span>
                             <span className="muted small">{a.description}</span>
-                            {a.attribute && a.difficulty !== null && base !== null && (
-                              <span className="small">
-                                {ATTRIBUTE_NAMES[a.attribute]} {base} (base) vs {a.difficulty} ·{' '}
-                                {Math.round(testChance(base, a.difficulty) * 100)}%
+                            {t && a.attribute && (
+                              <span className="approach-who small">
+                                {t.name} tries · {ATTRIBUTE_NAMES[a.attribute]} {t.value}
                               </span>
                             )}
-                            {voters.length > 0 && (
+                            {(a.onSuccess?.length ?? 0) > 0 && (
+                              <span className="approach-out" data-kind="win">
+                                {a.onFailure?.length ? '✓ ' : ''}
+                                {a.onSuccess!.join(' · ')}
+                              </span>
+                            )}
+                            {(a.onFailure?.length ?? 0) > 0 && (
+                              <span className="approach-out" data-kind="lose">
+                                ✗ {a.onFailure!.join(' · ')}
+                              </span>
+                            )}
+                            {voters.length > 0 && active.length > 1 && (
                               <span className="small">
                                 Votes: {voters.map((v) => nameOf(v.characterId)).join(', ')}
                               </span>
@@ -296,9 +301,6 @@ function ExplorationScreen({
                         );
                       })}
                     </div>
-                    <p className="muted small">
-                      Tests use BASE attributes only — equipment and buffs do not count.
-                    </p>
                   </>
                 ) : (
                   <>

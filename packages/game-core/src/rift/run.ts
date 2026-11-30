@@ -1,5 +1,6 @@
 import type { LootRollState } from './loot-roll.js';
 import type {
+  AttributeKey,
   Attributes,
   CharacterAppearance,
   ConditionView,
@@ -19,7 +20,7 @@ import type {
   VoteView,
   WeaponSpecial,
 } from '@realms/shared';
-import { getEvent, type EventEffect, type EventTarget } from '../content/events.js';
+import { EVENT_RULES, getEvent, type EventEffect, type EventTarget } from '../content/events.js';
 import { getItemDef } from '../content/items.js';
 import type { EnemyId } from '../content/enemies.js';
 import { championRulesForTier } from '../content/champions.js';
@@ -389,7 +390,8 @@ export function vote(
   if (prev.phase === 'event') {
     const approach = getEvent(prev.event!.eventId)!.approaches.find((a) => a.id === optionId)!;
     if (approach.attribute) {
-      tester = testerId ?? characterId;
+      // Request #132: the best hero at that attribute tries (unless one is named).
+      tester = testerId ?? bestTester(prev, approach.attribute) ?? characterId;
       const t = member(prev, tester);
       if (!t || t.left) return fail('Choose someone in the party to attempt it.');
     }
@@ -444,7 +446,9 @@ function resolveDecision(s: RunState): void {
         forIt.map((v) => v.testerId!),
         order,
         leaderVote?.optionId === winner ? (leaderVote.testerId ?? undefined) : undefined,
-      ) ?? order[0];
+      ) ??
+      bestTester(s, approach.attribute) ??
+      order[0];
   }
   s.votes = [];
   resolveEvent(s, approach.id, testerId);
@@ -770,6 +774,13 @@ function applyEventEffect(
   }
 }
 
+/** Request #132: the hero still in the run with the highest BASE value of an attribute. */
+export function bestTester(s: RunState, attribute: AttributeKey): string | undefined {
+  return [...activeMembers(s)].sort(
+    (a, b) => b.baseAttributes[attribute] - a.baseAttributes[attribute],
+  )[0]?.characterId;
+}
+
 function resolveEvent(s: RunState, approachId: string, testerId: string | undefined): void {
   const event = getEvent(s.event!.eventId)!;
   const approach = event.approaches.find((a) => a.id === approachId)!;
@@ -786,6 +797,16 @@ function resolveEvent(s: RunState, approachId: string, testerId: string | undefi
     effects.push(`Threat +${THREAT_RULES.failedTest}`);
   }
   for (const e of outcome.effects) applyEventEffect(s, rng, e, testerId, effects);
+  // Request #132: a success pays everyone (gold kept on victory).
+  if (test?.success && approach.difficulty) {
+    const tier = getRift(s.riftId)?.tier ?? 1;
+    const amount = Math.round(
+      approach.difficulty * EVENT_RULES.goldPerDifficulty * goldTierMultiplier(tier),
+    );
+    s.gold = s.gold ?? {};
+    for (const m of activeMembers(s)) s.gold[m.characterId] = (s.gold[m.characterId] ?? 0) + amount;
+    effects.push(`Everyone finds ${amount} gold`);
+  }
   s.event!.result = { approachId, test, text: outcome.text, effects };
   s.rng = rng.state;
 }

@@ -1634,3 +1634,159 @@
     flex: 1;
   }
 }
+
+/* Request #132: event choices say what is at stake. */
+.approach {
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+}
+.approach-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.approach-chance {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  border: 1px solid currentColor;
+}
+.approach-chance[data-tone='good'],
+.approach-chance[data-tone='safe'] {
+  color: #7fcf79;
+}
+.approach-chance[data-tone='mid'] {
+  color: #e6b84a;
+}
+.approach-chance[data-tone='bad'] {
+  color: #ff8a6b;
+}
+.approach-who {
+  color: var(--text-muted);
+}
+.approach-out {
+  font-size: 0.82rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.approach-out[data-kind='win'] {
+  color: #9fdc8f;
+}
+.approach-out[data-kind='lose'] {
+  color: #ff9b85;
+}
+
+/* Request #134: the combat log as pictures. */
+.combat-log.cl {
+  gap: 0.35rem;
+  font-size: 0.82rem;
+}
+.cl-round {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid #3a3128;
+  font-family: var(--font-display);
+  color: var(--gold-1, #f3dc9a);
+}
+.cl-round small {
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.cl-line {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.cl-action {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.3rem 0.4rem;
+  border-left: 3px solid #5f8fd6;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.03);
+}
+.cl-action[data-side='enemies'] {
+  border-left-color: #c8331f;
+}
+.cl-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.cl-icon {
+  position: relative;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+}
+.cl-text {
+  color: var(--text);
+  line-height: 1.25;
+}
+.cl-action[data-side='party'] .cl-actor {
+  color: #9cc2ff;
+}
+.cl-action[data-side='enemies'] .cl-actor {
+  color: #ff9b85;
+}
+.cl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding-left: 2rem;
+}
+.cl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid #3a3128;
+  color: var(--text-muted);
+}
+.cl-chip b {
+  font-weight: 800;
+}
+.cl-chip[data-kind='damage'] b {
+  color: #ff7a66;
+}
+.cl-chip[data-kind='heal'] b,
+.cl-chip[data-kind='heal'] {
+  color: #8fdc7f;
+}
+.cl-chip[data-kind='dodge'] b {
+  color: #8fb8ff;
+}
+.cl-chip[data-kind='down'] {
+  color: #ffb0a3;
+  border-color: #8f2a1f;
+}
+.cl-chip .effect-icon,
+.cl-chip .fx-hover {
+  transform: scale(0.7);
+  margin: -0.35rem -0.2rem;
+}
+.cl-tag {
+  font-style: normal;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.cl-tag.crit {
+  color: #ffd166;
+}
+.cl-tag.weak {
+  color: #ff9b3d;
+}
+.cl-tag.dodge {
+  color: #8fb8ff;
+}

@@ -32,6 +32,7 @@ export function ItemGrid({
   selected,
   badge,
   testId,
+  start = 0,
 }: {
   place: Place;
   items: ItemDto[];
@@ -54,12 +55,24 @@ export function ItemGrid({
   /** Small label on the tile, e.g. a price. */
   badge?: (item: ItemDto) => ReactNode;
   testId?: string;
+  /** Request #131: first slot shown (pages of a big grid); `size` is then the end. */
+  start?: number;
 }) {
   const bySlot = new Map(items.filter((i) => i.slot !== null).map((i) => [i.slot!, i]));
-  const last = Math.max(size, ...items.map((i) => (i.slot ?? 0) + 1));
+  // Items beyond the size show as extra cells (only on the last page).
+  const last = start > 0 ? size : Math.max(size, ...items.map((i) => (i.slot ?? 0) + 1));
   return (
-    <div className="bag-grid" data-testid={testId} style={{ ['--cols' as string]: cols }}>
-      {Array.from({ length: last }, (_, n) => {
+    <div
+      className="bag-grid"
+      data-testid={testId}
+      style={{
+        ['--cols' as string]: cols,
+        // Request #131: rows, so a grid can size its cells to fit its box.
+        ['--rows' as string]: Math.max(1, Math.ceil((last - start) / cols)),
+      }}
+    >
+      {Array.from({ length: last - start }, (_, k) => {
+        const n = start + k;
         const item = bySlot.get(n);
         const key = cellKey(place, n);
         const extra = n >= size ? true : undefined;

@@ -426,3 +426,41 @@ export type EventId = keyof typeof EVENTS;
 export function getEvent(id: string): EventDef | undefined {
   return (EVENTS as Record<string, EventDef>)[id];
 }
+
+/**
+ * Request #132: events must matter. A success on a test also pays every hero
+ * still in the run `goldPerDifficulty` × the difficulty (× the Rift tier's
+ * gold multiplier), kept on victory like other gold found on the way.
+ * PROVISIONAL (A179).
+ */
+export const EVENT_RULES = { goldPerDifficulty: 3 } as const;
+
+/** Request #132: what an outcome does, in words, for the choice cards. */
+export function describeEventEffects(
+  effects: EventEffect[],
+  conditionName: (id: string) => string,
+): string[] {
+  const who = (t: EventTarget) => (t === 'party' ? 'everyone' : 'the one who tries');
+  return effects.map((e) => {
+    switch (e.kind) {
+      case 'hp':
+        return e.percent >= 0
+          ? `Heals ${who(e.target)} ${e.percent}% HP`
+          : `${who(e.target) === 'everyone' ? 'Everyone loses' : 'The one who tries loses'} ${-e.percent}% HP`;
+      case 'mana':
+        return e.percent >= 0
+          ? `Restores ${e.percent}% Mana to ${who(e.target)}`
+          : `${who(e.target) === 'everyone' ? 'Everyone loses' : 'The one who tries loses'} ${-e.percent}% Mana`;
+      case 'condition':
+        return `${conditionName(e.condition)} (${who(e.target)})`;
+      case 'removeDebuffs':
+        return `Removes the debuffs of ${who(e.target)}`;
+      case 'item':
+        return e.table === 'secret'
+          ? `A rare item for ${who(e.target)}`
+          : `An item for ${who(e.target)}`;
+      case 'revealSecret':
+        return 'Opens a secret room';
+    }
+  });
+}

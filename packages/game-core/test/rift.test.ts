@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bestTester,
   addThreat,
   createEncounter,
   THREAT_RULES,
@@ -240,6 +241,26 @@ describe('exploration run', () => {
     if (r.test!.success) expect(s.revealed.length).toBe(1);
     else
       expect(s.party.find((m) => m.characterId === 'b')!.hp).toBeLessThan(s.party[1]!.stats.maxHp);
+  });
+
+  it('events (request #132): the best hero tries without being named; success pays gold', () => {
+    let s = runAt('event', [
+      hero('a', { might: 5, agility: 5, precision: 5, endurance: 5, intellect: 5, will: 5 }),
+      hero('b', { might: 14, agility: 5, precision: 5, endurance: 5, intellect: 5, will: 5 }),
+    ]);
+    const ev = childrenOf(s.map, 'start').find((id) => findNode(s.map, id)!.type === 'event')!;
+    findNode(s.map, ev)!.eventId = 'ancient_sealed_door';
+    s = ok(vote(s, 'a', ev));
+    s = ok(vote(s, 'b', ev));
+    expect(bestTester(s, 'might')).toBe('b');
+    s = ok(vote(s, 'a', 'force'));
+    s = ok(vote(s, 'b', 'force'));
+    const r = s.event!.result!;
+    expect(r.test!.testerId).toBe('b');
+    if (r.test!.success) {
+      expect(s.gold?.a).toBeGreaterThan(0);
+      expect(r.effects.some((e) => e.includes('gold'))).toBe(true);
+    }
   });
 
   it('secret rooms are not sent to players until found', () => {

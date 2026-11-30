@@ -253,43 +253,50 @@ export function EquipmentTab({
                     onSave={(add) => allocate.mutate({ add })}
                   />
                 )}
-                <table className="kv">
-                  <tbody>
-                    {ATTRIBUTE_KEYS.map((k) => {
-                      const bonus = s.attributes[k] - s.baseAttributes[k];
-                      return (
-                        <tr key={k} className="attr-row">
-                          <th>
-                            <span className="attr-name" tabIndex={0} data-testid={`attr-help-${k}`}>
-                              {ATTRIBUTE_NAMES[k]}
-                              {/* Request #50: what the attribute does, for new players. */}
-                              <span className="attr-tip" role="tooltip">
-                                <strong>{ATTRIBUTE_NAMES[k]}</strong>
-                                <span className="muted">{ATTRIBUTE_SUMMARIES[k]}</span>
-                                <ul>
-                                  {attributeEffects(k).map((line) => (
-                                    <li key={line}>
-                                      <Rich text={line} />
-                                    </li>
-                                  ))}
-                                </ul>
-                                <span className="muted small">
-                                  Base {s.baseAttributes[k]}
-                                  {bonus !== 0 ? `, gear ${fmt(bonus)}` : ''}. Requirements and
-                                  exploration tests use the base value only.
+                {/* Request #131: while spending points the picker already shows them all. */}
+                {s.attributePoints === 0 && (
+                  <table className="kv attr-table">
+                    <tbody>
+                      {ATTRIBUTE_KEYS.map((k) => {
+                        const bonus = s.attributes[k] - s.baseAttributes[k];
+                        return (
+                          <tr key={k} className="attr-row">
+                            <th>
+                              <span
+                                className="attr-name"
+                                tabIndex={0}
+                                data-testid={`attr-help-${k}`}
+                              >
+                                {ATTRIBUTE_NAMES[k]}
+                                {/* Request #50: what the attribute does, for new players. */}
+                                <span className="attr-tip" role="tooltip">
+                                  <strong>{ATTRIBUTE_NAMES[k]}</strong>
+                                  <span className="muted">{ATTRIBUTE_SUMMARIES[k]}</span>
+                                  <ul>
+                                    {attributeEffects(k).map((line) => (
+                                      <li key={line}>
+                                        <Rich text={line} />
+                                      </li>
+                                    ))}
+                                  </ul>
+                                  <span className="muted small">
+                                    Base {s.baseAttributes[k]}
+                                    {bonus !== 0 ? `, gear ${fmt(bonus)}` : ''}. Requirements and
+                                    exploration tests use the base value only.
+                                  </span>
                                 </span>
                               </span>
-                            </span>
-                          </th>
-                          <td data-testid={`sheet-attr-${k}`}>
-                            {s.attributes[k]}
-                            {bonus !== 0 && <span className="bonus"> ({fmt(bonus)})</span>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            </th>
+                            <td data-testid={`sheet-attr-${k}`}>
+                              {s.attributes[k]}
+                              {bonus !== 0 && <span className="bonus"> ({fmt(bonus)})</span>}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </>
             ) : (
               <table className="kv">

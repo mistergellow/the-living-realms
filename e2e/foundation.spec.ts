@@ -240,6 +240,9 @@ test('character system: attributes, starting weapon, sheet and equipment', async
   for (let i = 0; i < 4; i++)
     await allocate.getByRole('button', { name: 'Increase Endurance' }).click();
   await allocate.getByRole('button', { name: 'Increase Precision' }).click();
+  // Request #131: the attribute table shows once every point is spent.
+  for (let i = 0; i < 2; i++)
+    await allocate.getByRole('button', { name: 'Increase Will' }).click();
   await page.getByRole('button', { name: 'Confirm attributes' }).click();
   await expect(page.getByTestId('sheet-attr-agility')).toHaveText('10');
   await expect(page.getByTestId('sheet-attr-precision')).toHaveText('6');

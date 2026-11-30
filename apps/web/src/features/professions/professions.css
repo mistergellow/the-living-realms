@@ -224,7 +224,7 @@
 }
 @media (max-width: 56.25em) {
   .professions {
-    grid-template-rows: 12rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 }
 
@@ -745,4 +745,13 @@
 }
 .recipe-actions .job-controls {
   margin: 0;
+}
+
+/* Request #131: the whole list fits without scrolling. */
+.prof-list {
+  gap: 0.1rem;
+}
+.prof-list .prof-row {
+  padding: 0.12rem 0.5rem;
+  font-size: 0.85rem;
 }

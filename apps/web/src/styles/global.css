@@ -1764,3 +1764,18 @@ fieldset.field {
   width: 76%;
   height: 76%;
 }
+
+/* Request #131: phones — nothing wider than the screen, nothing scrolling sideways. */
+@media (max-width: 36em) {
+  .sheet-tabs,
+  .prof-inspect {
+    flex-wrap: wrap;
+  }
+  .station-bar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .rank-ladder {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}

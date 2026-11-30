@@ -21,6 +21,9 @@ import { useCity, useCityAction, useInventoryActions, useMarket, useMarketAction
 import './city.css';
 import { BoardTab, MailTab } from './Trade';
 
+/** Request #131: storage slots per page (10 × 5). */
+const STORAGE_PAGE = 50;
+
 type Tab =
   'shop' | 'market' | 'storage' | 'blacksmith' | 'artisans' | 'contracts' | 'mail' | 'board';
 const TABS: Array<{ id: Tab; label: string }> = [
@@ -148,6 +151,8 @@ function Artisans({ city, busy, run }: Props) {
   }, []);
   /** Selected recipe per craftsman. */
   const [pick, setPick] = useState<Record<string, string>>({});
+  const [npcId, setNpcId] = useState('');
+  const chosen = list.find((n) => n.id === npcId) ?? list[0];
   return (
     <div className="stack" data-testid="artisans">
       {orders.length > 0 && (
@@ -195,78 +200,109 @@ function Artisans({ city, busy, run }: Props) {
         </section>
       )}
       {!city.capital && <p className="muted">Craftsmen work in the capitals.</p>}
-      {list.map((npc) => {
-        const r = npc.recipes.find((x) => x.activityId === pick[npc.id]);
-        const missing = r ? r.inputs.some((i) => i.have < i.qty) : true;
-        const full = npc.busy >= npc.queue;
-        return (
-          <section key={npc.id} className="panel stack npc-artisan" data-testid="npc-artisan">
-            <header className="npc-head">
+      {/* Request #131: the craftsmen as a list; the chosen one on the right. */}
+      <div className="artisans-layout">
+        <nav className="artisan-list" aria-label="Craftsmen">
+          {list.map((npc) => (
+            <button
+              key={npc.id}
+              type="button"
+              className="artisan-pick"
+              aria-pressed={chosen?.id === npc.id}
+              onClick={() => setNpcId(npc.id)}
+            >
               <NpcPortrait name={npc.name} professionId={npc.professionId} />
-              <strong>{npc.name}</strong>
-              <span className="muted small">
-                {npc.rankName} · your orders {npc.busy}/{npc.queue}
+              <span>
+                <strong>{npc.name}</strong>
+                <small>
+                  {npc.rankName}
+                  {npc.busy ? ` · ${npc.busy}/${npc.queue} orders` : ''}
+                </small>
               </span>
-            </header>
-            <div className="npc-grid" role="listbox" aria-label={`${npc.name} can make`}>
-              {npc.recipes.map((x) => (
-                <button
-                  key={x.activityId}
-                  type="button"
-                  role="option"
-                  aria-selected={pick[npc.id] === x.activityId}
-                  className="npc-recipe"
-                  title={x.name}
-                  onClick={() =>
-                    setPick((p) => ({
-                      ...p,
-                      [npc.id]: p[npc.id] === x.activityId ? '' : x.activityId,
-                    }))
-                  }
-                >
-                  <ItemIcon item={x.outputs[0]!.item} />
-                  {x.outputs[0]!.max > 1 && <b className="npc-qty">×{x.outputs[0]!.max}</b>}
-                </button>
-              ))}
-            </div>
-            {r && (
-              <div className="npc-detail" data-testid="npc-recipe">
-                <strong>{r.name}</strong>
-                <span className="npc-inputs">
-                  {r.inputs.map((i) => (
-                    <span
-                      key={i.defId}
-                      className="npc-input"
-                      data-missing={i.have < i.qty}
-                      title={`${i.name}: you have ${i.have}`}
-                    >
-                      <ItemIcon item={i.item} />
-                      <b>
-                        {i.have}/{i.qty}
-                      </b>
-                    </span>
-                  ))}
-                </span>
-                <span className="npc-facts">
-                  <span title="Gold">
-                    <Icon name="coin" /> {r.gold}
+            </button>
+          ))}
+        </nav>
+        {chosen &&
+          (() => {
+            const npc = chosen;
+            const r = npc.recipes.find((x) => x.activityId === pick[npc.id]);
+            const missing = r ? r.inputs.some((i) => i.have < i.qty) : true;
+            const full = npc.busy >= npc.queue;
+            return (
+              <section className="panel stack npc-artisan" data-testid="npc-artisan">
+                <header className="npc-head">
+                  <NpcPortrait name={npc.name} professionId={npc.professionId} />
+                  <strong>{npc.name}</strong>
+                  <span className="muted small">
+                    {npc.rankName} · your orders {npc.busy}/{npc.queue}
                   </span>
-                  <span title="Time">⏳ {minutes(r.seconds)}</span>
-                  <span title="Chance of success">{r.chance}%</span>
-                </span>
-                <button
-                  className="btn btn-sm btn-primary"
-                  disabled={busy || missing || city.sheet.gold < r.gold || full}
-                  title={full ? 'Collect one of your orders first' : undefined}
-                  onClick={() => run('artisans/order', { npcId: npc.id, activityId: r.activityId })}
-                >
-                  Order
-                </button>
-              </div>
-            )}
-          </section>
-        );
-      })}
+                </header>
+                <div className="npc-grid" role="listbox" aria-label={`${npc.name} can make`}>
+                  {npc.recipes.map((x) => (
+                    <button
+                      key={x.activityId}
+                      type="button"
+                      role="option"
+                      aria-selected={pick[npc.id] === x.activityId}
+                      className="npc-recipe"
+                      title={x.name}
+                      onClick={() =>
+                        setPick((p) => ({
+                          ...p,
+                          [npc.id]: p[npc.id] === x.activityId ? '' : x.activityId,
+                        }))
+                      }
+                    >
+                      <ItemIcon item={x.outputs[0]!.item} />
+                      {x.outputs[0]!.max > 1 && <b className="npc-qty">×{x.outputs[0]!.max}</b>}
+                    </button>
+                  ))}
+                </div>
+                {r ? (
+                  <div className="npc-detail" data-testid="npc-recipe">
+                    <strong>{r.name}</strong>
+                    <span className="npc-inputs">
+                      {r.inputs.map((i) => (
+                        <span
+                          key={i.defId}
+                          className="npc-input"
+                          data-missing={i.have < i.qty}
+                          title={`${i.name}: you have ${i.have}`}
+                        >
+                          <ItemIcon item={i.item} />
+                          <b>
+                            {i.have}/{i.qty}
+                          </b>
+                        </span>
+                      ))}
+                    </span>
+                    <span className="npc-facts">
+                      <span title="Gold">
+                        <Icon name="coin" /> {r.gold}
+                      </span>
+                      <span title="Time">⏳ {minutes(r.seconds)}</span>
+                      <span title="Chance of success">{r.chance}%</span>
+                    </span>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      disabled={busy || missing || city.sheet.gold < r.gold || full}
+                      title={full ? 'Collect one of your orders first' : undefined}
+                      onClick={() =>
+                        run('artisans/order', { npcId: npc.id, activityId: r.activityId })
+                      }
+                    >
+                      Order
+                    </button>
+                  </div>
+                ) : (
+                  <p className="muted small" style={{ margin: 0 }}>
+                    Pick what you want made.
+                  </p>
+                )}
+              </section>
+            );
+          })()}
+      </div>
     </div>
   );
 }
@@ -458,7 +494,7 @@ function Shop({ city, busy, run }: Props) {
           <div className="panel-title">
             <span>For sale</span>
           </div>
-          <div className="pane-scroll">
+          <div className="pane-fit">
             <ItemGrid
               place="storage"
               items={offers.map((o) => o.item)}
@@ -520,7 +556,7 @@ function Shop({ city, busy, run }: Props) {
           <div className="panel-title">
             <span>Sell from your bag</span>
           </div>
-          <div className="pane-scroll">
+          <div className="pane-fit">
             <ItemGrid
               place="bag"
               items={city.sheet.inventory}
@@ -597,6 +633,8 @@ function Storage({ city, busy }: Props) {
   const [search, setSearch] = useState('');
   const [split, setSplit] = useState<{ item: ItemDto; to: GridPlace; slot: number } | null>(null);
   const tip = useHover<ItemDto>();
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(city.storageSlots / STORAGE_PAGE));
   const working = busy || inv.move.isPending || inv.sort.isPending || !city.capital;
   const dnd = useDragAndDrop<{ item: ItemDto; from: GridPlace }>((d, target, mods) => {
     tip.clear();
@@ -616,13 +654,14 @@ function Storage({ city, busy }: Props) {
   const inStore = useItemSelection(city.storage);
   const pickedBag = city.sheet.inventory.filter((i) => inBag.selected.has(i.id));
   const pickedStore = city.storage.filter((i) => inStore.selected.has(i.id));
-  const grid = (place: GridPlace, items: ItemDto[], size: number, cols: number) => {
+  const grid = (place: GridPlace, items: ItemDto[], size: number, cols: number, start = 0) => {
     const sel = place === 'bag' ? inBag : inStore;
     return (
       <ItemGrid
         place={place}
         items={items}
         size={size}
+        start={start}
         cols={cols}
         over={dnd.drag?.over ?? null}
         dimmed={dim}
@@ -725,7 +764,34 @@ function Storage({ city, busy }: Props) {
               Storage ({city.storage.length}/{city.storageSlots})
             </span>
           </div>
-          <div className="pane-scroll">{grid('storage', city.storage, city.storageSlots, 12)}</div>
+          {/* Request #131: pages instead of a scrolling grid. */}
+          <nav className="storage-pages" aria-label="Storage pages">
+            {Array.from({ length: pages }, (_, p) => {
+              const used = city.storage.filter(
+                (i) => (i.slot ?? 0) >= p * STORAGE_PAGE && (i.slot ?? 0) < (p + 1) * STORAGE_PAGE,
+              ).length;
+              return (
+                <button
+                  key={p}
+                  aria-pressed={page === p}
+                  onClick={() => setPage(p)}
+                  title={`${used}/${STORAGE_PAGE} used`}
+                >
+                  {p + 1}
+                  <small>{used}</small>
+                </button>
+              );
+            })}
+          </nav>
+          <div className="pane-fit">
+            {grid(
+              'storage',
+              city.storage,
+              Math.min(city.storageSlots, (page + 1) * STORAGE_PAGE),
+              10,
+              page * STORAGE_PAGE,
+            )}
+          </div>
           {moveBar('storage')}
         </section>
         <section className="panel storage-pane bag-pane">
@@ -734,7 +800,7 @@ function Storage({ city, busy }: Props) {
               Bag ({city.bag.used}/{city.bag.slots})
             </span>
           </div>
-          <div className="pane-scroll">{grid('bag', city.sheet.inventory, city.bag.slots, 5)}</div>
+          <div className="pane-fit">{grid('bag', city.sheet.inventory, city.bag.slots, 5)}</div>
           {moveBar('bag')}
         </section>
       </div>
@@ -943,7 +1009,7 @@ function Market() {
           <div className="panel-title">
             <span>For sale in {m.capital ?? 'the city'}</span>
           </div>
-          <div className="pane-scroll">
+          <div className="pane-fit">
             {listings.length === 0 ? (
               <p className="muted small">Nobody is selling anything here yet.</p>
             ) : (
@@ -1009,7 +1075,7 @@ function Market() {
               Sell · {m.mine.length}/{m.maxListings} for sale
             </span>
           </div>
-          <div className="pane-scroll">
+          <div className="pane-fit">
             <ItemGrid
               place="bag"
               items={m.bag}

@@ -68,6 +68,11 @@ import {
   dayKey,
   trophyFor,
   TROPHY_RULES,
+  bestTester,
+  describeEventEffects,
+  EVENT_RULES,
+  getCondition,
+  testChance,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -1029,13 +1034,46 @@ export class RiftsService {
               eventId: event.id,
               title: event.title,
               text: event.text,
-              approaches: event.approaches.map((a) => ({
-                id: a.id,
-                label: a.label,
-                description: a.description,
-                attribute: a.attribute,
-                difficulty: a.difficulty,
-              })),
+              approaches: event.approaches.map((a) => {
+                // Request #132: what is at stake, and who would try.
+                const cond = (id: string) => getCondition(id)?.name ?? id;
+                const testerId = a.attribute ? bestTester(state, a.attribute) : undefined;
+                const tm = testerId
+                  ? state.party.find((m) => m.characterId === testerId)
+                  : undefined;
+                const value = tm && a.attribute ? tm.baseAttributes[a.attribute] : 0;
+                const gold =
+                  a.attribute && a.difficulty
+                    ? Math.round(
+                        a.difficulty *
+                          EVENT_RULES.goldPerDifficulty *
+                          goldTierMultiplier(getRift(state.riftId)?.tier ?? 1),
+                      )
+                    : 0;
+                return {
+                  id: a.id,
+                  label: a.label,
+                  description: a.description,
+                  attribute: a.attribute,
+                  difficulty: a.difficulty,
+                  onSuccess: [
+                    ...describeEventEffects(a.success.effects, cond),
+                    ...(gold ? [`Everyone finds ${gold} gold`] : []),
+                  ],
+                  onFailure: a.failure
+                    ? [...describeEventEffects(a.failure.effects, cond), 'Threat +1']
+                    : [],
+                  tester:
+                    tm && a.attribute && a.difficulty !== null
+                      ? {
+                          characterId: tm.characterId,
+                          name: tm.name,
+                          value,
+                          chancePct: Math.round(testChance(value, a.difficulty) * 100),
+                        }
+                      : null,
+                };
+              }),
               result: state.event.result,
             }
           : null,

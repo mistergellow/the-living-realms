@@ -1431,3 +1431,42 @@ button.bag-cell:focus-visible {
   font-size: 0.8rem;
   color: #d9b26b;
 }
+
+/* Request #131: no scrolling — the attribute picker on the sheet is compact
+   (two columns, the explanations live in the attribute tooltips). */
+.allocate .attr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.75rem;
+}
+.allocate .attr-row {
+  padding: 0.05rem 0;
+  min-height: 0;
+}
+.allocate {
+  gap: 0.35rem;
+  margin-bottom: 0.4rem;
+}
+.allocate .field-hint {
+  display: none;
+}
+.attr-table th,
+.attr-table td {
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+.equip-tab .eq-doll .hero-stage {
+  height: min(26vh, 15rem);
+}
+@media (max-width: 36em) {
+  .allocate .attr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.allocate .attr-controls .btn {
+  min-height: 1.5rem;
+  padding-block: 0;
+}
+.allocate .attr-row strong {
+  font-size: 0.85rem;
+}

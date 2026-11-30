@@ -166,6 +166,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D154 | Pedido #124: avançar com o passo seguinte da economia viva — **caravanas, correio pago, quadro de encomendas, selo do artesão e o começo da ligação à guerra (preços por região)**; escoltas e raids às caravanas esperam pelas regras da guerra                                                                                                                                                                                     | 2026-11-29 | `caravans.ts`, `trade-services.ts`, `modules/trade/`                                                                                             |
 | D155 | Pedido #128: **casas e terrenos** — lote num **bairro de cada capital**; construção **por fases com materiais das profissões** + ouro; mobília **da loja (básica) e das profissões/Rifts (a boa)**; decorar **estilo Habbo**; **decoração primeiro**, salas com bónus depois                                                                                                                                                         | 2026-11-29 | `housing.ts`, `furniture.ts`, `modules/housing/`, `features/housing/`                                                                            |
 | D156 | Pedido #129: **há casas à venda logo** (uma casa acabada comprada aos construtores, só com ouro) e **os jogadores podem vender as suas casas**                                                                                                                                                                                                                                                                                       | 2026-11-29 | `housing.ts`, `modules/housing/`                                                                                                                 |
+| D157 | Pedidos #131–#133: **nada de barras de deslizar** (tudo a caber no ecrã como num jogo); eventos das Rifts **importantes** (ganhos e riscos claros, tenta o melhor do grupo, sem lista de escolha)                                                                                                                                                                                                                                    | 2026-11-30 | `events.ts`, `run.ts`, várias páginas                                                                                                            |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -349,6 +350,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A176 | Casas (pedido #128)                                              | Lote 150 ouro; fases: fundações (10 troncos + 40 ouro), paredes (16 tábuas + 80), telhado (10 tábuas + 4 lingotes de ferro + 2 linho + 120); sala 6×6, depois 8×8 (20 tábuas + 6 lingotes + 250) e 10×10 (30 tábuas + 10 lingotes + 2 gemas lapidadas + 500); até 40 peças por sala; uma casa por personagem; mexer na casa só na capital dela; visitas: estar na capital da casa                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `HOUSE_RULES`, `BUILD_STAGES`, `ROOM_SIZES` (`housing.ts`)                                                                                        |
 | A177 | Mobília (pedido #128)                                            | 24 peças (nomes, tamanhos e cores placeholder, desenho gerado); loja: banco 12, mesa 20, cama de palha 25, caixote 10, vaso 15, castiçal 18, tapete 22; profissões: cadeira/mesa/cama/estante/arca de carvalho (Carpentry), tapete e estandarte (Tailoring), poltrona (Leatherworking), braseiro e suporte de armadura (Blacksmithing), candeeiro de cristal (Jewelcrafting); troféu do tema de cada Rift: 20 % por herói quando o boss cai                                                                                                                                                                                                                                                                                                                                                                                               | `furniture.ts`, `FURNITURE_SHOP`, `TROPHY_RULES`, receitas em `professions.ts`                                                                    |
 | A178 | Casas à venda (pedido #129)                                      | Casa acabada (sala 6×6) aos construtores: 1200 ouro; um jogador põe a casa à venda pelo preço que quiser (até 1 000 000) e **a mobília lá dentro vai com a casa**; só compra quem não tem casa e está nessa capital                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `HOUSE_RULES.readyHousePrice`, `housing.service.ts` (`sell`, `buyHouse`)                                                                          |
+| A179 | Ouro dos eventos (pedido #132)                                   | Um sucesso num teste de evento dá a cada herói dificuldade × 3 ouro (× multiplicador de ouro do tier), guardado se vencerem a Rift                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `EVENT_RULES` (`events.ts`)                                                                                                                       |
 
 ---
 
@@ -2863,3 +2865,45 @@ página da cidade tem os mesmos 4 lugares no topo e, por baixo, só os
 separadores desse lugar. O Healer só aparece quando estás ferido.
 `locations.ts` (`CAPITAL_PLACES`), `HomePage.tsx`, `CityPage.tsx`
 (`GROUPS`, `.city-subtabs`), e2e "city storage".
+
+### #131–#134 — 2026-11-30 — Sem scroll, eventos que importam, log do combate visual
+
+**Pedidos:** (#131) tirar os scrolls — demasiadas barras de deslizar, em todos
+os ecrãs; (#132) a janela dos eventos (ex.: Whispering Idol) é irrelevante e
+pouco intuitiva; (#133) "continua tudo muito browser" — o dono escolheu
+"barras de scroll e páginas" como o que mais incomoda; (#134) o log do
+combate tem de ser mais visual.
+
+**Resultado:**
+
+- **#131/#133 — sem scroll:** medição ecrã a ecrã (1366×768, 1920×1080,
+  telemóvel). Em computador nenhuma zona desliza:
+  - ficha: atributos compactos (2 colunas; a tabela some enquanto há pontos
+    por gastar), herói um pouco mais baixo;
+  - profissões: lista compacta;
+  - loja, mercado, armazém, saco: as grelhas **ajustam o tamanho das células
+    ao espaço** (largura e altura);
+  - **armazém com páginas 1–4** (50 lugares cada, com quantos tem cada uma)
+    em vez de uma grelha de 200 a deslizar;
+  - artesãos: lista de mestres à esquerda, o escolhido à direita (antes 10
+    painéis empilhados).
+    No telemóvel nada fica mais largo do que o ecrã (separadores, barra de
+    estações e profissões passam a várias linhas); fica só um scroll por
+    ecrã quando o conteúdo não cabe.
+- **#132 — eventos:** cada escolha mostra a **percentagem** (verde/amarelo/
+  vermelho, "Safe" sem teste), **quem tenta** (sempre o melhor do grupo nesse
+  atributo — saiu a lista "Who attempts it?"), **✓ o que ganhas** e **✗ o que
+  perdes** (incluindo Threat +1). Um sucesso dá ouro a todos (A179).
+- **#134 — log:** cada ação é um cartão com o ícone da habilidade, quem age
+  (azul = equipa, vermelho = inimigos) → alvo, e o resultado em etiquetas:
+  dano a vermelho (crítico, ponto fraco, Thorns, Dodge), cura a verde, Dodge
+  a azul, estados com o ícone, ☠ quando alguém cai. Rondas como títulos com
+  a iniciativa.
+
+Ficheiros: `sheet.css`, `EquipmentTab.tsx`, `professions.css`, `theme.css`,
+`global.css`, `ItemGrid.tsx` (`start`, `--rows`), `CityPage.tsx`
+(`STORAGE_PAGE`, artesãos), `city.css` (`.pane-fit`), `events.ts`
+(`EVENT_RULES`, `describeEventEffects`), `run.ts` (`bestTester`, ouro),
+`rifts.service.ts` (`onSuccess`/`onFailure`/`tester`), `combat.ts`
+(`EventApproachView`), `RunPage.tsx`, `CombatLog.tsx`, `CombatPage.tsx`,
+`combat.css`.

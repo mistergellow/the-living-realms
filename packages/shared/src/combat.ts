@@ -341,6 +341,11 @@ export interface EventApproachView {
   /** Attribute tested (BASE value + roll vs difficulty); null = no test. */
   attribute: AttributeKey | null;
   difficulty: number | null;
+  /** Request #132: what happens if it works / if it fails, in words. */
+  onSuccess?: string[];
+  onFailure?: string[];
+  /** Request #132: who tries (the best in the party at that attribute) and their chance. */
+  tester?: { characterId: string; name: string; value: number; chancePct: number } | null;
 }
 
 export interface TestRollView {

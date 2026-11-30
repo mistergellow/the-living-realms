@@ -982,25 +982,24 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
   }
+  /* Request #131: chips that wrap (no sideways scrolling). */
   :root .prof-list {
-    flex-direction: row;
+    flex-direction: column;
     max-height: none;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
     padding: var(--space-2);
-    scrollbar-width: none;
   }
   :root .prof-list > section {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
-    flex: none;
   }
   :root .prof-list .panel-title {
     display: none;
   }
   :root .prof-list .prof-row {
     width: auto;
-    min-width: 8.5rem;
+    min-width: 0;
     border-color: #2c251e;
   }
 

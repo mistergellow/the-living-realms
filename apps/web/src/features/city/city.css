@@ -578,8 +578,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  max-height: 11rem;
-  overflow-y: auto;
 }
 .trade-reward {
   white-space: nowrap;
@@ -608,4 +606,101 @@
 .city-subtabs button[aria-selected='true'] {
   color: var(--text);
   border-bottom-color: var(--accent);
+}
+
+/* Request #131: grids that fit (no scrolling); the storage has pages. */
+.pane-fit {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.storage-pages {
+  display: flex;
+  gap: 0.3rem;
+}
+.storage-pages button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.3);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+.storage-pages button small {
+  font-size: 0.7rem;
+  color: var(--text-faint, #7d7160);
+}
+.storage-pages button[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+}
+/* Cells as big as fit in the box (width AND height), never bigger than 4.4rem. */
+.pane-fit {
+  container-type: size;
+}
+.pane-fit .bag-grid {
+  --gap: 0.3rem;
+  --cell: min(
+    calc((100cqw - 0.8rem - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+    calc((100cqh - 0.8rem - (var(--rows) - 1) * var(--gap)) / var(--rows)),
+    4.4rem
+  );
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: var(--gap);
+  justify-content: center;
+  align-content: start;
+}
+
+/* Request #131: craftsmen list on the left, the chosen one on the right. */
+.artisans-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+@media (max-width: 56em) {
+  .artisans-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.artisan-list {
+  display: grid;
+  gap: 0.25rem;
+}
+.artisan-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.3);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.artisan-pick .npc-portrait {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.85rem;
+}
+.artisan-pick span {
+  display: grid;
+  line-height: 1.15;
+}
+.artisan-pick small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.artisan-pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgb(208 145 47 / 0.12);
+}
+.npc-orders {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }

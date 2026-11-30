@@ -795,3 +795,18 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - Estações: `CAPITAL_PLACES` em `packages/game-core/src/content/locations.ts` (cada lugar abre o primeiro serviço do grupo), ícones/rotas em `HomePage.tsx` (`ACTION_ICON`, `ACTION_TO`); Rumours dentro de People nas capitais (`HomePage.tsx`)
 - Página da cidade: `GROUPS` em `CityPage.tsx` (lugar → separadores), `.city-subtabs` em `city.css`. **Serviço novo na cidade:** acrescentar o separador a `TABS` e ao grupo certo em `GROUPS`
+
+## Ecrãs sem scroll (pedido #131, D157)
+
+- Grelhas que cabem: `.pane-fit` (`city.css`, células calculadas com `--cols`/`--rows` postos por `ItemGrid.tsx`); páginas do armazém `STORAGE_PAGE` (`CityPage.tsx`, prop `start` de `ItemGrid`)
+- Atributos compactos: `.allocate` em `sheet.css`; lista de profissões `professions.css`/`theme.css`; telemóvel em `global.css` (fim do ficheiro)
+- **Ecrã novo:** medir com uma passagem de Playwright (zonas com `scrollHeight > clientHeight`) antes de dar por acabado
+
+## Eventos das Rifts (pedido #132)
+
+- Conteúdo `content/events.ts` (`EVENTS`, `EVENT_RULES`, `describeEventEffects`); regras `rift/run.ts` (`bestTester`, ouro em `resolveEvent`); vista `rifts.service.ts` → `EventApproachView` (`onSuccess`, `onFailure`, `tester`) em `packages/shared/src/combat.ts`; janela `RunPage.tsx` (`.approach*` em `combat.css`)
+- Testes `game-core/test/rift.test.ts` ("events (request #132)")
+
+## Log do combate (pedido #134)
+
+- `apps/web/src/features/rifts/CombatLog.tsx` (agrupa por ação; texto de apoio em `combat-text.ts`), usado em `CombatPage.tsx`; estilos `.cl-*` em `combat.css`. **Entrada de log nova:** um `case` em `group`/`chip` (e em `describeLog`)

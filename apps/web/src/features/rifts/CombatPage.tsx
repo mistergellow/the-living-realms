@@ -32,7 +32,7 @@ import { shownStatuses } from './UnitChips';
 import { AbilityIcon, abilitySchool } from './AbilityIcon';
 import { Rich } from '../../shared/ui/Rich';
 import { CombatStage } from './CombatStage';
-import { describeLog } from './combat-text';
+import { CombatLog } from './CombatLog';
 import './combat.css';
 import { EndOverlay } from './EndOverlay';
 import type { useRunAction } from './api';
@@ -175,12 +175,8 @@ export function CombatScreen({
       : { type: 'plan', abilityId, targetId: u.id };
 
   const byId = (id: string) => combat.combatants.find((c) => c.id === id);
-  const lines = combat.log
-    .filter((e) => e.seq <= replay.logUpTo)
-    .map((e) => ({ seq: e.seq, text: describeLog(e, combat) }))
-    .filter((l): l is { seq: number; text: string } => !!l.text)
-    .slice(-40)
-    .reverse();
+  // Request #134: the log as pictures (CombatLog groups it by action).
+  const logEntries = combat.log.filter((e) => e.seq <= replay.logUpTo).slice(-120);
   const boss = run.roomType === 'boss';
   const mySide = me?.side ?? 'party';
   const pvp = run.mode === 'pvp';
@@ -354,11 +350,7 @@ export function CombatScreen({
               {combat.plan.length === 0 && <li className="muted small">No actions planned yet.</li>}
             </ol>
           )}
-          <ol className="combat-log" data-testid="combat-log">
-            {lines.map((l) => (
-              <li key={l.seq}>{l.text}</li>
-            ))}
-          </ol>
+          <CombatLog entries={logEntries} combat={combat} />
         </aside>
       </div>
 
