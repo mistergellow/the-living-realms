@@ -116,8 +116,8 @@ export interface ContractDef {
   qty: number;
   gold: number;
   reputation: number;
-  /** Request #138: Adventurers' Guild points (towards the rank exam). */
-  guildPoints: number;
+  /** Request #138: adventurer points (towards the rank exam). */
+  adventurePoints: number;
   /** Request #138: the mission's rank (index in ADVENTURER_RANKS). */
   rank: number;
   /** [story] placeholder: who posted it. */
@@ -125,7 +125,7 @@ export interface ContractDef {
 }
 
 export const CONTRACT_RULES = {
-  /** Request #138: four missions a day on the Adventurers' Guild board. */
+  /** Request #138: four missions a day on the adventurer board. */
   perDay: 4,
   /** Gather deliveries (basic resources). */
   gatherItems: ['log', 'iron_ore', 'herb', 'raw_fish', 'raw_hide', 'flax', 'grain'],
@@ -137,8 +137,8 @@ export const CONTRACT_RULES = {
   goldPerKill: 8,
   goldPerRift: 60,
   reputation: { deliver: 3, hunt: 5, rift: 8 },
-  /** Request #138: guild points per mission kind (× the rank factor). */
-  guildPoints: { deliver: 10, hunt: 15, rift: 25 },
+  /** Request #138: adventure points per mission kind (× the rank factor). */
+  adventurePoints: { deliver: 10, hunt: 15, rift: 25 },
   /** Each rank above E makes missions bigger and pay this much more (+60 % per rank). */
   rankRewardPct: 60,
 } as const;
@@ -151,7 +151,7 @@ const POSTERS = [
 ];
 
 /**
- * The four missions a character has today on the Adventurers' Guild board
+ * The four missions a character has today on the adventurer board
  * (same all day, new tomorrow), sized for their rank (request #138).
  */
 export function dailyContracts(characterId: string, day: string, rank = 0): ContractDef[] {
@@ -173,7 +173,7 @@ export function dailyContracts(characterId: string, day: string, rank = 0): Cont
       qty: gatherQty,
       gold: pay(gatherQty * R.goldPerGather),
       reputation: R.reputation.deliver,
-      guildPoints: pay(R.guildPoints.deliver),
+      adventurePoints: pay(R.adventurePoints.deliver),
       rank,
       from: pick(POSTERS),
     },
@@ -184,7 +184,7 @@ export function dailyContracts(characterId: string, day: string, rank = 0): Cont
       qty: craftQty,
       gold: pay(craftQty * R.goldPerCraft),
       reputation: R.reputation.deliver,
-      guildPoints: pay(R.guildPoints.deliver),
+      adventurePoints: pay(R.adventurePoints.deliver),
       rank,
       from: pick(POSTERS),
     },
@@ -195,7 +195,7 @@ export function dailyContracts(characterId: string, day: string, rank = 0): Cont
       qty: huntQty,
       gold: pay(huntQty * R.goldPerKill),
       reputation: R.reputation.hunt,
-      guildPoints: pay(R.guildPoints.hunt),
+      adventurePoints: pay(R.adventurePoints.hunt),
       rank,
       from: pick(POSTERS),
     },
@@ -206,7 +206,7 @@ export function dailyContracts(characterId: string, day: string, rank = 0): Cont
       qty: 1,
       gold: pay(R.goldPerRift),
       reputation: R.reputation.rift,
-      guildPoints: pay(R.guildPoints.rift),
+      adventurePoints: pay(R.adventurePoints.rift),
       rank,
       from: pick(POSTERS),
     },

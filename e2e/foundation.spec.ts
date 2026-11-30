@@ -461,23 +461,26 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   // Fishing needs a river (request #43).
   await travel(page, angler, 'river');
   await expect(page.getByTestId('place-name')).toContainText('River');
-  // The test travelled through the API, not the UI: reload to see the new AP.
   await page.reload();
-  await expect(page.getByTestId('top-ap')).not.toHaveText('120/120');
-  const apBefore = Number((await page.getByTestId('top-ap').innerText()).split('/')[0]);
   // Request #81: gathering happens on the hex — one action, its drops with %.
   const fishing = page.getByTestId('gather-fishing');
   await expect(fishing.getByTestId('drop-raw_fish')).toContainText('%');
   await expect(fishing.getByTestId('profession-node')).toContainText('left');
-  // One attempt, then three (request #56), paid in AP; the slider chooses how many.
-  await fishing.getByLabel('Attempts of Fish').fill('1');
-  await fishing.getByRole('button', { name: /Fish now · 2 AP/ }).click();
-  await expect(fishing.getByTestId('job-result')).toContainText('Mastery');
+  // Request #142: only real time (no AP); you can cancel; the reward comes at the end.
   await fishing.getByLabel('Attempts of Fish').fill('3');
-  await fishing.getByRole('button', { name: /Fish now · 6 AP/ }).click();
-  await expect(fishing.getByTestId('job-result')).toContainText('Fish × 3');
-  // Request #59: the header's AP follows at once (2 + 6).
-  await expect(page.getByTestId('top-ap')).toContainText(`${apBefore - 8}/`);
+  await fishing.getByTestId('gather-time-fishing').click();
+  await expect(page.getByTestId('profession-job')).toHaveAttribute('data-status', 'running');
+  await expect(page.getByTestId('cancel-job')).toBeVisible();
+  {
+    const { sql, close } = createDb(
+      process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
+    );
+    await sql`update profession_jobs set finishes_at = now() - interval '1 second' where character_id = (select id from characters where name = ${angler})`;
+    await close();
+  }
+  await page.reload();
+  await expect(page.getByTestId('profession-job')).toHaveAttribute('data-status', 'done');
+  await expect(page.getByTestId('profession-job')).toContainText('Mastery');
   await page.screenshot({ path: 'test-results/screens/10-gathering.png' });
   // Request #82: the day's rumours, a station of their own (request #83).
   await page.getByRole('button', { name: 'Rumours', exact: true }).click();
@@ -501,7 +504,7 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   await expect(page.getByTestId('profession-fishing')).toContainText('Novice');
   await page.getByTestId('profession-fishing').click();
   await expect(page.getByTestId('profession-tool')).toContainText('Fishing Rod');
-  await expect(page.getByTestId('profession-stats')).toContainText('4 attempts');
+  await expect(page.getByTestId('profession-stats')).toContainText('3 attempts');
   await page.screenshot({ path: 'test-results/screens/10-professions.png' });
   // Crafting: higher recipes are listed as not unlocked yet.
   await page.getByTestId('profession-carpentry').click();
@@ -510,7 +513,7 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   await page.getByLabel('Character to inspect').fill(angler);
   await page.getByRole('button', { name: 'Inspect' }).click();
   await expect(page.getByTestId('profession-profile')).toContainText(angler);
-  await expect(page.getByTestId('profile-fishing')).toContainText('4 attempts');
+  await expect(page.getByTestId('profile-fishing')).toContainText('3 attempts');
   await page.screenshot({ path: 'test-results/screens/10b-profession-profile.png' });
 });
 

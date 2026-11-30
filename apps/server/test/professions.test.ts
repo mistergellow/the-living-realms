@@ -5,7 +5,7 @@ import type {
   ProfessionsDto,
 } from '@realms/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AP_RULES, worldMapHexes } from '@realms/game-core';
+import { worldMapHexes } from '@realms/game-core';
 import {
   createCharacter,
   firstRiftSite,
@@ -44,6 +44,19 @@ const perform = (h: H, prof: string, activity: string, body: Record<string, unkn
     headers: { cookie: h.cookie },
     payload: body,
   });
+/** Request #142: activities are real-time jobs; `finish` makes the time pass. */
+const startJob = (h: H, prof: string, activity: string, count: number, mode = 'time') =>
+  t.app.inject({
+    method: 'POST',
+    url: `/api/characters/${h.id}/professions/${prof}/activities/${activity}/jobs`,
+    headers: { cookie: h.cookie },
+    payload: { mode, count },
+  });
+const finish = async (h: H) => {
+  await t.dbHandle
+    .sql`update profession_jobs set finishes_at = now() - interval '1 second' where character_id = ${h.id}`;
+  return (await list(h)).json() as ProfessionsDto;
+};
 const ready = (h: H) =>
   t.dbHandle.sql`update character_professions set ready_at = null where character_id = ${h.id}`;
 const give = (h: H, def: string, qty: number) =>
@@ -75,7 +88,7 @@ describe('professions', () => {
     const h = await hero();
     await t.dbHandle
       .sql`update items set in_storage = true where character_id = ${h.id} and item_def_id = 'fishing_rod'`;
-    const r = await perform(h, 'fishing', 'fish');
+    const r = await startJob(h, 'fishing', 'fish', 1);
     expect(r.statusCode).toBe(400);
     expect(r.json().error.message).toContain('Fishing Rod');
   });
@@ -107,7 +120,8 @@ describe('professions', () => {
 
   it('other players can inspect a professional profile (by id or name)', async () => {
     const h = await hero();
-    await perform(h, 'fishing', 'fish');
+    await startJob(h, 'fishing', 'fish', 1);
+    await finish(h);
     const other = await registerUser(t.app);
     const byId = await t.app.inject({
       url: `/api/characters/${h.id}/professions/profile`,
@@ -134,29 +148,24 @@ describe('professions', () => {
     expect(missing.statusCode).toBe(404);
   });
 
-  it('gathering costs AP (no waiting), gives graded materials and stacks by grade', async () => {
+  it('gathering takes real time, gives graded materials and stacks by grade (#142)', async () => {
     const h = await hero();
-    let got = 0;
+    expect((await startJob(h, 'fishing', 'fish', 6)).statusCode).toBe(200);
+    const done = await finish(h);
+    const result = done.job!.result!;
+    expect(result.attempts).toBe(6);
+    expect(result.pointsGained).toBeGreaterThan(0);
     const grades = new Map<string, number>();
-    for (let i = 0; i < 6; i++) {
-      const r = (await perform(h, 'fishing', 'fish')).json() as ActivityResultDto;
-      expect(r.pointsGained).toBeGreaterThan(0);
-      expect(r.apSpent).toBe(AP_RULES.gatherCost);
-      for (const p of r.produced) {
-        expect(p.grade).toBeTruthy();
-        grades.set(p.grade!, (grades.get(p.grade!) ?? 0) + p.qty);
-        got += p.qty;
-      }
+    let got = 0;
+    for (const p of result.produced) {
+      expect(p.grade).toBeTruthy();
+      grades.set(p.grade!, (grades.get(p.grade!) ?? 0) + p.qty);
+      got += p.qty;
     }
-    const fishing = ((await list(h)).json() as ProfessionsDto).professions.find(
-      (p) => p.id === 'fishing',
-    )!;
-    expect(fishing.readyAt).toBeNull();
-    expect(fishing.activities[0]!.apCost).toBe(AP_RULES.gatherCost);
+    const fishing = done.professions.find((p) => p.id === 'fishing')!;
+    expect(fishing.activities[0]!.apCost).toBe(0);
     expect(fishing.stats.attempts).toBe(6);
     expect(fishing.stats.itemsMade).toBe(got);
-    const [c] = await t.dbHandle.sql`select ap from characters where id = ${h.id}`;
-    expect(Number(c!.ap)).toBeLessThanOrEqual(AP_RULES.max - 6 * AP_RULES.gatherCost + 0.1);
     const sheet = (
       await t.app.inject({ url: `/api/characters/${h.id}`, headers: { cookie: h.cookie } })
     ).json();
@@ -166,11 +175,10 @@ describe('professions', () => {
     for (const f of fish) expect(f.quantity).toBe(grades.get(f.grade.name));
   });
 
-  it('gathering needs AP', async () => {
+  it('activities are never instant nor paid in AP (#142)', async () => {
     const h = await hero();
-    await t.dbHandle.sql`update characters set ap = 1, ap_updated_at = now() where id = ${h.id}`;
-    const r = await perform(h, 'fishing', 'fish');
-    expect(r.json().error.code).toBe('NOT_ENOUGH_AP');
+    expect((await perform(h, 'fishing', 'fish')).statusCode).toBe(400);
+    expect((await startJob(h, 'fishing', 'fish', 2, 'ap')).statusCode).toBe(400);
   });
 
   it('resource nodes run out and regrow; players share them', async () => {
@@ -179,21 +187,13 @@ describe('professions', () => {
       (p) => p.id === 'fishing',
     )!.node!;
     expect(node.amount).toBe(node.max);
-    // Leave one charge, written now: a success empties it.
+    // An exhausted spot, written now.
     await t.dbHandle
       .sql`insert into resource_nodes (world_id, hex_q, hex_r, profession_id, amount, updated_at)
-      select world_id, hex_q, hex_r, 'fishing', 1, now() from characters where id = ${h.id}`;
-    let emptied = false;
-    for (let i = 0; i < 20 && !emptied; i++) {
-      const r = (await perform(h, 'fishing', 'fish')).json() as ActivityResultDto;
-      emptied = r.success;
-    }
-    expect(emptied).toBe(true);
-    const other = await hero('Fisher');
-    const blocked = await perform(other, 'fishing', 'fish');
+      select world_id, hex_q, hex_r, 'fishing', 0, now() from characters where id = ${h.id}`;
+    const blocked = await startJob(h, 'fishing', 'fish', 1);
     expect(blocked.statusCode).toBe(400);
-    expect(blocked.json().error.message).toContain('exhausted');
-    const state = ((await list(other)).json() as ProfessionsDto).professions.find(
+    const state = ((await list(h)).json() as ProfessionsDto).professions.find(
       (p) => p.id === 'fishing',
     )!.node!;
     expect(state.amount).toBe(0);
@@ -201,27 +201,39 @@ describe('professions', () => {
     // Two hours later it has regrown.
     await t.dbHandle
       .sql`update resource_nodes set updated_at = now() - interval '2 hours' where profession_id = 'fishing'`;
-    expect((await perform(other, 'fishing', 'fish')).statusCode).toBe(200);
+    const other = await hero('Fisher');
+    expect((await startJob(other, 'fishing', 'fish', 1)).statusCode).toBe(200);
   });
 
-  it('jobs paid in AP give everything at once (request #56)', async () => {
+  it('cancelling gives the share of the time spent and returns the rest (#142)', async () => {
     const h = await hero();
-    const job = (count: number) =>
-      t.app.inject({
-        method: 'POST',
-        url: `/api/characters/${h.id}/professions/fishing/activities/fish/jobs`,
-        headers: { cookie: h.cookie },
-        payload: { mode: 'ap', count },
-      });
-    const r = (await job(5)).json() as JobResponseDto;
-    expect(r.result!.attempts).toBe(5);
-    expect(r.result!.apSpent).toBe(5 * AP_RULES.gatherCost);
-    expect(r.job).toBeNull();
-    expect(r.profession.stats.attempts).toBe(5);
-    // Not enough AP for 5 more attempts.
-    await t.dbHandle.sql`update characters set ap = 3, ap_updated_at = now() where id = ${h.id}`;
-    const tooMany = await job(5);
-    expect(tooMany.json().error.code).toBe('NOT_ENOUGH_AP');
+    await give(h, 'log', 4);
+    await startJob(h, 'carpentry', 'saw_planks', 4);
+    // Busy: no travel, no other activity.
+    const move = await t.app.inject({
+      method: 'POST',
+      url: `/api/characters/${h.id}/move`,
+      headers: { cookie: h.cookie },
+      payload: { to: { q: RIVER.q + 1, r: RIVER.r } },
+    });
+    expect(move.json().error.code).toBe('BUSY');
+    // Half the time has passed.
+    await t.dbHandle.sql`update profession_jobs
+      set started_at = now() - (finishes_at - started_at) / 2,
+          finishes_at = now() + (finishes_at - started_at) / 2
+      where character_id = ${h.id}`;
+    const cancelled = await t.app.inject({
+      method: 'POST',
+      url: `/api/characters/${h.id}/professions/jobs/cancel`,
+      headers: { cookie: h.cookie },
+    });
+    expect(cancelled.statusCode).toBe(200);
+    const job = (cancelled.json() as ProfessionsDto).job!;
+    expect(job.status).toBe('done');
+    expect(job.result!.attempts).toBe(2);
+    const logs = await t.dbHandle
+      .sql`select coalesce(sum(quantity), 0)::int as n from items where character_id = ${h.id} and item_def_id = 'log'`;
+    expect(logs[0]!.n).toBe(2);
   });
 
   it('jobs in real time take the inputs now and give the items when they end (request #56)', async () => {
@@ -240,7 +252,7 @@ describe('professions', () => {
       .sql`select count(*)::int as n from items where character_id = ${h.id} and item_def_id = 'log'`;
     expect(logs[0]!.n).toBe(0);
     // Busy until it ends: no other activity.
-    expect((await perform(h, 'fishing', 'fish')).json().error.message).toContain('busy');
+    expect((await startJob(h, 'fishing', 'fish', 1)).json().error.message).toContain('busy');
     let listed = (await list(h)).json() as ProfessionsDto;
     expect(listed.job!.status).toBe('running');
     // Time passes.
@@ -260,7 +272,7 @@ describe('professions', () => {
       headers: { cookie: h.cookie },
     });
     expect((dismissed.json() as ProfessionsDto).job).toBeNull();
-    expect((await perform(h, 'fishing', 'fish')).statusCode).toBe(200);
+    expect((await startJob(h, 'fishing', 'fish', 1)).statusCode).toBe(200);
   });
 
   it('real-time gathering reserves node charges and returns the unused ones', async () => {
@@ -348,11 +360,11 @@ describe('professions', () => {
       method: 'POST',
       url: `/api/characters/${h.id}/professions/mining/activities/mine_iron/jobs`,
       headers: { cookie: h.cookie },
-      payload: { mode: 'ap', count: 2 },
+      payload: { mode: 'time', count: 2 },
     });
     expect(res.statusCode).toBe(200);
-    const body = res.json() as JobResponseDto;
-    expect(body.result!.attempts).toBe(2);
-    expect(body.result!.produced.every((p) => p.name === 'Iron Ore')).toBe(true);
+    const done = await finish(h);
+    expect(done.job!.result!.attempts).toBe(2);
+    expect(done.job!.result!.produced.every((p) => p.name === 'Iron Ore')).toBe(true);
   });
 });

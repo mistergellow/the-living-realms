@@ -1,11 +1,9 @@
-import { AP_RULES, JOB_RULES, jobApCost, jobSeconds } from '@realms/game-core';
+import { JOB_RULES, jobSeconds } from '@realms/game-core';
 import type { ActivityDto, JobResultDto, ProfessionDto } from '@realms/shared';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { DefIcon } from '../characters/sheet/ItemIcon';
-import { liveAp } from '../world/ap';
-import { useWorldStore } from '../world/world-store';
 import { useStartJob } from './api';
 import { LootReveal } from './LootReveal';
 
@@ -34,7 +32,7 @@ function blockedReason(p: ProfessionDto, jobRunning: boolean): string | null {
 /**
  * Request #81: a gathering profession as ONE action. Shows what the hex can
  * give (icons, % per attempt), the hot zone of the day (request #82), and a
- * slider to choose how long to work — paid in AP now or in real time.
+ * slider to choose how long to work — always real time (request #142).
  */
 export function GatherPanel({
   p,
@@ -64,7 +62,6 @@ function GatherBody({
   const [count, setCount] = useState(5);
   const [result, setResult] = useState<JobResultDto | null>(null);
   const start = useStartJob(characterId);
-  const apNow = useWorldStore((s) => (s.self ? liveAp(s.self.ap) : null));
   const drops = a.drops ?? [];
   const blocked = blockedReason(p, jobRunning);
   const maxCount = Math.max(
@@ -72,10 +69,8 @@ function GatherBody({
     Math.min(JOB_RULES.maxCount, p.node ? Math.max(1, p.node.amount) : JOB_RULES.maxCount),
   );
   const n = Math.max(1, Math.min(maxCount, count));
-  const ap = jobApCost('gathering', n, AP_RULES.gatherCost);
   const seconds = jobSeconds('gathering', a, n);
-  const short = apNow !== null && apNow < ap;
-  const go = (mode: 'ap' | 'time') => {
+  const go = (mode: 'time') => {
     setResult(null);
     start.mutate(
       { professionId: p.id, activityId: a.id, mode, count: n },
@@ -227,21 +222,12 @@ function GatherBody({
         <div className="gather-buttons">
           <button
             className="btn btn-primary"
-            disabled={!!blocked || short || start.isPending}
-            onClick={() => go('ap')}
-            title={short ? `You have ${apNow} AP` : 'All at once, paid in Action Points'}
-            data-testid={`gather-now-${p.id}`}
-          >
-            {a.name} now · {ap} AP
-          </button>
-          <button
-            className="btn"
             disabled={!!blocked || start.isPending}
             onClick={() => go('time')}
-            title="No AP: the finds arrive when the time is up"
+            title="It takes real time; you cannot leave this hex until it ends (or you cancel)"
             data-testid={`gather-time-${p.id}`}
           >
-            Over time · {clock(seconds)}
+            {a.name} · {clock(seconds)}
           </button>
         </div>
         {blocked && (

@@ -168,6 +168,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D156 | Pedido #129: **há casas à venda logo** (uma casa acabada comprada aos construtores, só com ouro) e **os jogadores podem vender as suas casas**                                                                                                                                                                                                                                                                                       | 2026-11-29 | `housing.ts`, `modules/housing/`                                                                                                                 |
 | D157 | Pedidos #131–#133: **nada de barras de deslizar** (tudo a caber no ecrã como num jogo); eventos das Rifts **importantes** (ganhos e riscos claros, tenta o melhor do grupo, sem lista de escolha)                                                                                                                                                                                                                                    | 2026-11-30 | `events.ts`, `run.ts`, várias páginas                                                                                                            |
 | D158 | Pedido #138: **rank de aventureiro E → S** (guilda das animes); o rank dá **missões melhores, acesso a Rifts de tier alto e insígnia**; sobe-se com **pontos + exame**; os contratos diários **viram missões da guilda**. Pedido #139: skills interessantes — **burst que escala com a arma, preparar e rebentar, posturas/auras e reações**                                                                                         | 2026-11-30 | `adventurer.ts`, `world-life.ts`                                                                                                                 |
+| D159 | Pedido #141: as missões são **de aventureiro**, não de guilda (o "guilda" foi só um exemplo). Pedido #142: **atividades só em tempo real** (sem AP); enquanto trabalha não pode fazer mais nada (nem sair do hex, nem entrar em Rifts); pode **cancelar** quando quiser e fica com a parte proporcional ao tempo gasto | 2026-11-30 | `professions.service.ts`, `busy.ts` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -2998,3 +2999,48 @@ Ficheiros: `abilities.ts` (`AbilityEffect`, `describeEffects`, estados),
 `engine.ts` (`weaponBasic`, consume, reações), `balance.ts`, `skills.ts`
 (`skillAtLevel` com `weaponPct`), `elements.ts`, `combat.ts` (`STATUS_IDS`),
 `EffectIcon.tsx`, `combat-scene.ts`, skills em `content/skills/*`.
+
+### #140 — 2026-11-30 — Dungeons fixas no mundo (grutas, etc.)
+
+**Pedido:** "também pode haver dungeons 'fixas' no mundo. Tipo grutas e isso.
+Assim o mapa vai-se tornando mais interessante."
+
+**Estado:** registado, ainda por desenhar (ver proposta de masmorra a pé,
+`docs/DUNGEON_CRAWL.md`, que espera respostas do dono).
+
+### #141 — 2026-11-30 — Missões de aventureiro, não de guilda
+
+**Pedido:** "as missões não são de guilda. São de aventureiro. Eu só
+exemplifiquei." (D159)
+
+**Resultado:** "guild points" passam a **adventure points** (`adventurePoints`
+no código e contratos; a coluna da BD continua `guild_points`); o separador da
+capital chama-se **Missions** e o grupo **Adventurer missions**; os textos
+dizem "mission board" e "Rank up with adventurer missions".
+
+Ficheiros: `world-life.ts`, `shared/city.ts`, `city.service.ts`,
+`rifts.service.ts`, `schema.ts`, `CityPage.tsx`, `RiftsPage.tsx`, `locations.ts`.
+
+### #142 — 2026-11-30 — Atividades só em tempo real
+
+**Pedido:** tirar o AP das atividades; só se fazem com tempo real; enquanto
+está a fazer não pode fazer mais nada (a minar num sítio, não pode sair); pode
+cancelar quando quiser para fazer outra; ganha o proporcional ao tempo gasto.
+(D159)
+
+**Resultado:**
+
+- Recolha e crafting **só por tempo** (`mode: 'ap'` é recusado; o "Make now"
+  com AP desapareceu; só a reparação continua imediata).
+- Com um trabalho a correr, **viajar e entrar em Rifts/lobbies** dá erro
+  `BUSY` (`assertNotWorking`).
+- **Cancel** no banner do trabalho: faz as tentativas correspondentes à
+  fração de tempo gasta (arredondada para baixo) e devolve os materiais das
+  que não chegou a fazer; o nó só gasta o que foi encontrado.
+
+Ficheiros: `professions.service.ts` (`startJob`, `cancelJob`, `settleJob`,
+`perform`), `professions.routes.ts` (`…/professions/jobs/cancel`),
+`professions/busy.ts`, `characters.service.ts` (`move`), `rifts.service.ts`
+(`assertFreeForRift`), `shared/errors.ts` (`BUSY`), `shared/professions.ts`,
+web `api.ts` (`useCancelJob`), `ProfessionsPage.tsx`, `GatherPanel.tsx`;
+testes `server/test/professions.test.ts`, e2e `foundation.spec.ts`.

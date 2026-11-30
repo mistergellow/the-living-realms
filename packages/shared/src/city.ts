@@ -9,7 +9,7 @@ export interface CityDto {
   healer: { price: number; lost: number };
   /** Request #105: NPC craftsmen here, and your orders with NPCs anywhere. */
   artisans: NpcArtisansDto;
-  /** Request #110/#138: today's missions on the Adventurers' Guild board. */
+  /** Request #110/#138: today's missions on the adventurer board. */
   contracts: ContractDto[];
   /** Request #138: your adventurer rank. */
   adventurer: AdventurerDto;
@@ -193,7 +193,7 @@ export const caravanTradeSchema = z.object({
 });
 
 /** Request #110: a daily contract on a capital's board. */
-/** Request #138: your place in the Adventurers' Guild. */
+/** Request #138: your place in the adventurer. */
 export interface AdventurerDto {
   /** 0 = E … 5 = S. */
   rank: number;
@@ -212,8 +212,8 @@ export interface AdventurerDto {
 export interface ContractDto {
   slot: number;
   kind: 'deliver' | 'hunt' | 'rift';
-  /** Request #138: guild points and the mission's rank letter. */
-  guildPoints: number;
+  /** Request #138: adventure points and the mission's rank letter. */
+  adventurePoints: number;
   rankLetter: string;
   /** What it asks, in words ("Deliver 6 × Log", "Kill 5 hollow monsters in Rifts"). */
   title: string;

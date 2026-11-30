@@ -1,6 +1,6 @@
 /*
- * Request #138 (D158): the Adventurers' Guild rank, like the guilds of the
- * anime. Everyone starts at E; S is the highest. Guild missions give points;
+ * Request #138 (D158): the adventurer rank (like the adventurer ranks of the
+ * anime; request #141: missions are an adventurer's, not a guild's). Everyone starts at E; S is the highest. Guild missions give points;
  * with enough points the rank exam opens — beat a Rift of the exam's tier —
  * and passing it raises the rank. The rank opens bigger missions and higher
  * Rift tiers, and shows next to the name. ALL NUMBERS PROVISIONAL (A181).
@@ -10,7 +10,7 @@ export const ADVENTURER_RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const;
 export type AdventurerRank = (typeof ADVENTURER_RANKS)[number];
 
 export const ADVENTURER_RULES = {
-  /** Guild points (in total) to open the exam for the NEXT rank (E→D, D→C, …, A→S). */
+  /** Adventure points (in total) to open the exam for the NEXT rank (E→D, D→C, …, A→S). */
   examPoints: [100, 300, 700, 1500, 3000],
   /** Highest Rift tier each rank may enter (E … S). */
   maxRiftTier: [1, 2, 3, 4, 5, 5],

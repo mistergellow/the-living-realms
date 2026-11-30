@@ -152,7 +152,7 @@ export function RiftsPage() {
                       {tooLow && (
                         <p className="field-error" style={{ flex: '1 1 100%', margin: 0 }}>
                           Tier {here.tier} Rifts need adventurer rank {rankForTier(here.tier ?? 1)}.
-                          Rank up at the Adventurers' Guild in a capital.
+                          Rank up with adventurer missions in a capital.
                         </p>
                       )}
                       <button

@@ -102,6 +102,7 @@ import { settleWorldBossFight } from '../worldboss/worldboss.repository.js';
 import { AppError, errors } from '../../lib/errors.js';
 import type { CharacterSheetService } from '../characters/sheet.service.js';
 import { riftsRepository as repo } from './rifts.repository.js';
+import { assertNotWorking } from '../professions/busy.js';
 
 /** Request #110: add kills (by family) to today's hunting contracts of these characters. */
 async function addHuntProgress(
@@ -188,7 +189,7 @@ export function assertAtRift(
     throw new AppError(
       409,
       ErrorCode.RANK_TOO_LOW,
-      `Tier ${tier} Rifts need adventurer rank ${rankForTier(tier)} — ${low.map((c) => c.name).join(', ')} ${low.length > 1 ? 'are' : 'is'} not there yet. Rank up at the Adventurers' Guild.`,
+      `Tier ${tier} Rifts need adventurer rank ${rankForTier(tier)} — ${low.map((c) => c.name).join(', ')} ${low.length > 1 ? 'are' : 'is'} not there yet. Rank up with adventurer missions in a capital.`,
     );
 }
 
@@ -228,6 +229,8 @@ export async function assertFreeForRift(
 ): Promise<void> {
   if (await repo.activeRunIdFor(tx, characterId))
     throw new AppError(409, ErrorCode.IN_RIFT, 'This character is already inside a Rift.');
+  // Request #142: busy with an activity (mining, crafting…).
+  await assertNotWorking(tx, characterId);
   const [lobby] = await tx
     .select({ id: riftLobbies.id })
     .from(riftLobbyMembers)
@@ -809,7 +812,7 @@ export class RiftsService {
       // Request #138: the rank exam — with the points, beating a Rift of the
       // exam's tier (or higher) raises the adventurer rank.
       const [adv] = await tx
-        .select({ rank: characters.adventurerRank, points: characters.guildPoints })
+        .select({ rank: characters.adventurerRank, points: characters.adventurePoints })
         .from(characters)
         .where(eq(characters.id, p.characterId));
       const need = adv ? examTier(adv.rank) : null;

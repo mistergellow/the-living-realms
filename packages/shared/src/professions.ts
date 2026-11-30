@@ -174,7 +174,8 @@ export interface ProfessionJobDto {
 
 /** Start a job: `ap` = all at once for AP; `time` = real time, no AP. */
 export const startJobSchema = z.object({
-  mode: z.enum(['ap', 'time']),
+  /** Request #142: only 'time' is accepted ('ap' is refused). */
+  mode: z.enum(['ap', 'time']).default('time'),
   count: z.number().int().min(1).max(50),
 });
 

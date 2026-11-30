@@ -1,8 +1,6 @@
 import {
-  AP_RULES,
   ATTRIBUTE_NAMES,
   JOB_RULES,
-  jobApCost,
   jobSeconds,
   MASTERY_RANK_NAMES,
   MASTERY_RANKS,
@@ -22,7 +20,13 @@ import { useCharacterSheet } from '../characters/api';
 import { DefIcon } from '../characters/sheet/ItemIcon';
 import { GatherPanel } from './GatherPanel';
 import { LootReveal } from './LootReveal';
-import { useDismissJob, usePerformActivity, useProfessions, useStartJob } from './api';
+import {
+  useCancelJob,
+  useDismissJob,
+  usePerformActivity,
+  useProfessions,
+  useStartJob,
+} from './api';
 import './professions.css';
 import '../city/city.css';
 
@@ -175,15 +179,31 @@ const clock = (s: number) =>
 export function JobBanner({ job, characterId }: { job: ProfessionJobDto; characterId: string }) {
   const left = useSecondsUntil(job.status === 'running' ? job.finishesAt : null);
   const dismiss = useDismissJob(characterId);
+  const cancel = useCancelJob(characterId);
   const r = job.result;
   return (
     <section className="panel prof-job" data-testid="profession-job" data-status={job.status}>
       {job.status === 'running' ? (
-        <p style={{ margin: 0 }}>
-          Working: <strong>{job.activityName}</strong> × {job.count} ({job.professionName}) ·{' '}
-          {left > 0 ? `${clock(left)} left` : 'finishing…'}
-          <span className="muted small"> · the items arrive when it ends</span>
-        </p>
+        <div className="row" style={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+          <span>
+            Working: <strong>{job.activityName}</strong> × {job.count} ({job.professionName}) ·{' '}
+            {left > 0 ? `${clock(left)} left` : 'finishing…'}
+            <span className="muted small">
+              {' '}
+              · you cannot travel or fight meanwhile; cancel to stop (you keep what you made so far)
+            </span>
+          </span>
+          <span className="spacer" />
+          {/* Request #142: stop now, the reward is proportional to the time spent. */}
+          <button
+            className="btn btn-sm"
+            data-testid="cancel-job"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate()}
+          >
+            Cancel
+          </button>
+        </div>
       ) : (
         <div className="row" style={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
           <span>
@@ -210,7 +230,7 @@ export function JobBanner({ job, characterId }: { job: ProfessionJobDto; charact
   );
 }
 
-/** Several attempts at once: pay with AP now, or with real time (request #56). */
+/** Several attempts in real time (requests #56, #142). */
 function JobControls({
   p,
   a,
@@ -227,11 +247,11 @@ function JobControls({
   const [count, setCount] = useState(5);
   const start = useStartJob(characterId);
   const n = Math.max(1, Math.min(JOB_RULES.maxCount, Math.floor(count) || 1));
-  const ap = jobApCost(p.category, n, AP_RULES.gatherCost);
   const seconds = jobSeconds(p.category, a, n);
-  const go = (mode: 'ap' | 'time') =>
+  // Request #142: activities only take real time (no AP).
+  const go = () =>
     start.mutate(
-      { professionId: p.id, activityId: a.id, mode, count: n },
+      { professionId: p.id, activityId: a.id, mode: 'time', count: n },
       { onSuccess: (res) => res.result && onResult(res.result) },
     );
   return (
@@ -248,20 +268,12 @@ function JobControls({
         />
       </label>
       <button
-        className="btn btn-sm"
+        className="btn btn-sm btn-primary"
         disabled={disabled || start.isPending}
-        onClick={() => go('ap')}
-        title="All at once, paid in Action Points"
+        onClick={go}
+        title="It takes real time; you cannot travel or fight until it ends (or you cancel)"
       >
-        Now · {ap} AP
-      </button>
-      <button
-        className="btn btn-sm"
-        disabled={disabled || start.isPending}
-        onClick={() => go('time')}
-        title="No AP: the items arrive when the time is up"
-      >
-        Wait · {clock(seconds)}
+        Start · {clock(seconds)}
       </button>
       <FormError error={start.error} />
     </div>
@@ -498,21 +510,24 @@ function ProfessionDetail({
                   </select>
                 )}
                 <div className="recipe-actions">
-                  <button
-                    className="btn btn-primary"
-                    disabled={
-                      !p.availableHere ||
-                      (!!p.tool && !p.tool.best) ||
-                      missing ||
-                      needsTarget ||
-                      busy > 0 ||
-                      jobRunning ||
-                      perform.isPending
-                    }
-                    onClick={() => run(a)}
-                  >
-                    {a.effect ? a.name : 'Make 1'}
-                  </button>
+                  {/* Request #142: making things takes real time (JobControls); only repairs are instant. */}
+                  {a.effect && (
+                    <button
+                      className="btn btn-primary"
+                      disabled={
+                        !p.availableHere ||
+                        (!!p.tool && !p.tool.best) ||
+                        missing ||
+                        needsTarget ||
+                        busy > 0 ||
+                        jobRunning ||
+                        perform.isPending
+                      }
+                      onClick={() => run(a)}
+                    >
+                      {a.name}
+                    </button>
+                  )}
                   {!a.effect && (
                     <JobControls
                       p={p}

@@ -193,7 +193,7 @@ describe('city services (request #50)', () => {
     const done = (await post(h, 'contracts/turn-in', { slot: deliver.slot })).json() as CityDto;
     expect(done.contracts.find((k) => k.slot === deliver.slot)!.done).toBe(true);
     expect(done.sheet.gold).toBe(deliver.gold);
-    expect(done.adventurer.points).toBe(deliver.guildPoints);
+    expect(done.adventurer.points).toBe(deliver.adventurePoints);
     // A hunt needs kills from Rifts.
     const hunt = city.contracts.find((k) => k.kind === 'hunt')!;
     expect((await post(h, 'contracts/turn-in', { slot: hunt.slot })).statusCode).toBe(400);

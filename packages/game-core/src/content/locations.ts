@@ -150,11 +150,11 @@ const CAPITAL_PLACES = {
     description: 'The blacksmith (weapon upgrades) and the NPC craftsmen.',
     available: true,
   },
-  // Request #138: the Adventurers' Guild (missions and the rank).
+  // Request #138/#141: adventurer missions and the rank (not a guild).
   guild: {
     id: 'contracts',
-    label: "Adventurers' Guild",
-    description: 'Daily missions, guild points and the rank exam (E → S).',
+    label: 'Adventurer missions',
+    description: 'Daily adventurer missions, adventure points and the rank exam (E → S).',
     available: true,
   },
   square: {

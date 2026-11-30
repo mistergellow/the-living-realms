@@ -30,7 +30,7 @@ export function useStartJob(characterId: string | null) {
     mutationFn: (v: {
       professionId: string;
       activityId: string;
-      mode: 'ap' | 'time';
+      mode: 'time';
       count: number;
     }) =>
       api<JobResponseDto>(
@@ -51,6 +51,19 @@ export function useDismissJob(characterId: string | null) {
     mutationFn: () =>
       api<ProfessionsDto>('POST', `/characters/${characterId}/professions/jobs/dismiss`, {}),
     onSuccess: (data) => qc.setQueryData(professionsKey(characterId), data),
+  });
+}
+
+/** Request #142: stop the running activity now (proportional reward). */
+export function useCancelJob(characterId: string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<ProfessionsDto>('POST', `/characters/${characterId}/professions/jobs/cancel`, {}),
+    onSuccess: (data) => {
+      qc.setQueryData(professionsKey(characterId), data);
+      void qc.invalidateQueries({ queryKey: ['characters'] });
+    },
   });
 }
 

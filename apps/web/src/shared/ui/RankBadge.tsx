@@ -1,6 +1,6 @@
 import { rankLetter } from '@realms/game-core';
 
-/** Request #138: the Adventurers' Guild rank (E … S) as a small badge next to a name. */
+/** Request #138: the adventurer rank (E … S) as a small badge next to a name. */
 export function RankBadge({ rank, size = 'sm' }: { rank?: number; size?: 'sm' | 'md' }) {
   if (rank === undefined) return null;
   const letter = rankLetter(rank);

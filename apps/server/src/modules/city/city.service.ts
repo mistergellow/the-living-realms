@@ -1006,7 +1006,7 @@ export class CityService {
             : k.kind === 'hunt'
               ? `Kill ${k.qty} ${k.family} monsters in Rifts`
               : `Beat a Rift of tier ${k.tier} or higher`,
-        guildPoints: k.guildPoints,
+        adventurePoints: k.adventurePoints,
         rankLetter: rankLetter(k.rank),
         from: k.from,
         item: k.item ? this.catalogueItem(k.item, base) : null,
@@ -1023,7 +1023,7 @@ export class CityService {
   /** Request #138: rank, points and the exam (read fresh: missions change the points). */
   private async adventurerView(db: DbOrTx, c: Character): Promise<AdventurerDto> {
     const [row] = await db
-      .select({ rank: characters.adventurerRank, points: characters.guildPoints })
+      .select({ rank: characters.adventurerRank, points: characters.adventurePoints })
       .from(characters)
       .where(eq(characters.id, c.id));
     const rank = row?.rank ?? 0;
@@ -1076,11 +1076,11 @@ export class CityService {
         .set({
           gold: sql`${characters.gold} + ${k.gold}`,
           reputation: sql`${characters.reputation} + ${k.reputation}`,
-          guildPoints: sql`${characters.guildPoints} + ${k.guildPoints}`,
+          adventurePoints: sql`${characters.adventurePoints} + ${k.adventurePoints}`,
         })
         .where(eq(characters.id, c.id));
       return {
-        message: `Mission done: +${k.gold} gold, +${k.reputation} reputation, +${k.guildPoints} guild points.`,
+        message: `Mission done: +${k.gold} gold, +${k.reputation} reputation, +${k.adventurePoints} adventure points.`,
         upgrade: null,
       };
     });

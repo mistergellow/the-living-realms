@@ -35,6 +35,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { publishControl, publishToWorld } from '@realms/server-kit';
 import type { AppContext } from '../../context.js';
 import { AppError, errors, isUniqueViolation } from '../../lib/errors.js';
+import { assertNotWorking } from '../professions/busy.js';
 import { charactersRepository as repo } from './characters.repository.js';
 import { itemsRepository } from './items.repository.js';
 import { assertNotInRift } from './sheet.service.js';
@@ -216,6 +217,8 @@ export class CharactersService {
         .for('update');
       if (!c) throw errors.notFound('Character');
       await assertNotInRift(tx, c.id);
+      // Request #142: you cannot leave while working (mining here, crafting…).
+      await assertNotWorking(tx, c.id);
       const now = new Date();
       const ap = currentAp(c.ap, c.apUpdatedAt, now);
       const check = checkMove({ q: c.hexQ, r: c.hexR }, to, ap);

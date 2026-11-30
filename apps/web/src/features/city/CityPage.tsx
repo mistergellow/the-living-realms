@@ -33,7 +33,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'artisans', label: 'Artisans' },
-  { id: 'contracts', label: "Adventurers' Guild" },
+  { id: 'contracts', label: 'Missions' },
   // Request #124: paid mail and the order board.
   { id: 'mail', label: 'Mail' },
   { id: 'board', label: 'Order board' },
@@ -46,7 +46,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
 const GROUPS: Array<{ id: string; label: string; tabs: Tab[] }> = [
   { id: 'shops', label: 'Shops', tabs: ['shop', 'market'] },
   { id: 'workshops', label: 'Workshops', tabs: ['blacksmith', 'artisans'] },
-  { id: 'guild', label: "Adventurers' Guild", tabs: ['contracts'] },
+  { id: 'missions', label: 'Adventurer missions', tabs: ['contracts'] },
   { id: 'square', label: 'Town square', tabs: ['board', 'mail'] },
   { id: 'storage', label: 'Storage', tabs: ['storage'] },
 ];
@@ -311,12 +311,12 @@ function Artisans({ city, busy, run }: Props) {
 
 /** Request #110: today's contracts on the board — three a day, new tomorrow. */
 function Contracts({ city, busy, run }: Props) {
-  if (!city.capital) return <p className="muted">The guild board is in the capitals.</p>;
+  if (!city.capital) return <p className="muted">The mission board is in the capitals.</p>;
   const g = city.adventurer;
   const pct = g.examPoints ? Math.min(100, (g.points / g.examPoints) * 100) : 100;
   return (
     <div className="contracts" data-testid="contracts">
-      {/* Request #138: your rank in the Adventurers' Guild and the next exam. */}
+      {/* Request #138: your adventurer rank and the next exam. */}
       <section className="panel guild-rank" data-testid="adventurer-rank">
         <RankBadge rank={g.rank} size="md" />
         <span className="guild-rank-body">
@@ -329,7 +329,7 @@ function Contracts({ city, busy, run }: Props) {
               <span className="small">
                 {g.examOpen
                   ? `Exam open: beat a tier ${g.examTier} Rift (or higher) to become rank ${g.nextLetter}.`
-                  : `${g.points}/${g.examPoints} guild points to open the exam for rank ${g.nextLetter}.`}
+                  : `${g.points}/${g.examPoints} adventure points to open the exam for rank ${g.nextLetter}.`}
               </span>
             </>
           ) : (
@@ -359,7 +359,7 @@ function Contracts({ city, busy, run }: Props) {
               <span className="muted small">{k.from}</span>
               <span className="small">
                 {Math.min(k.progress, k.qty)}/{k.qty} · <Icon name="coin" /> {k.gold} · +
-                {k.reputation} reputation · +{k.guildPoints} guild points
+                {k.reputation} reputation · +{k.adventurePoints} adventure points
               </span>
             </span>
             <button

@@ -20,9 +20,6 @@ import {
   boomRegion,
   REGIONS,
   type SiteConditions,
-  AP_RULES,
-  currentAp,
-  jobApCost,
   jobSeconds,
   gradeName,
   NODE_RICHNESS,
@@ -67,7 +64,6 @@ import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
 import { AppError, errors } from '../../lib/errors.js';
-import { spendAp } from '../characters/ap.js';
 import { giveItem } from '../characters/bag.js';
 import {
   assertNotInRift,
@@ -234,33 +230,9 @@ export class ProfessionsService {
         toolTier: tool?.tier ?? 0,
         attributeBonus: attributeBonus(prof, baseAttributesOf(c)),
       };
-      const site = gathering ? siteOf(c, prof) : undefined;
-
-      if (mode === 'ap') {
-        const cost = jobApCost(prof.category, count, AP_RULES.gatherCost);
-        const ap = currentAp(c.ap, c.apUpdatedAt);
-        if (ap < cost)
-          throw new AppError(
-            409,
-            ErrorCode.NOT_ENOUGH_AP,
-            `${count} attempts cost ${cost} AP (you have ${Math.floor(ap)}). Use real time instead, or fewer attempts.`,
-          );
-        const run = await this.runAttempts(tx, accountId, c, prof, activity, row, count, {
-          ...base,
-          node,
-          ...(site ? { site } : {}),
-          consumeInputs: true,
-        });
-        const apSpent = jobApCost(prof.category, run.result.attempts, AP_RULES.gatherCost);
-        await spendAp(tx, c, apSpent, activity.name.toLowerCase());
-        const result = { ...run.result, apSpent };
-        return {
-          result,
-          job: null,
-          profession: await this.dtoFor(tx, c, prof, run.saved, node),
-        };
-      }
-
+      // Request #142: activities only take real time (no AP any more).
+      if (mode === 'ap')
+        throw this.invalid('Activities take real time now: start it and wait (or cancel).');
       // Real time: take the inputs and reserve the node's charges now.
       for (const i of activity.inputs) await this.consume(tx, c.id, i.item, i.qty * count);
       if (node) {
@@ -322,15 +294,36 @@ export class ProfessionsService {
     );
   }
 
+  /**
+   * Request #142: stop the running job now. The attempts that fit in the time
+   * spent are resolved (the reward is proportional); the inputs of the rest go
+   * back to the bag and their node charges to the spot.
+   */
+  async cancelJob(accountId: string, characterId: string): Promise<ProfessionsDto> {
+    await this.db.transaction(async (tx) => {
+      const c = await this.sheets.getOwnedCharacter(tx, accountId, characterId, true);
+      const job = await this.jobOf(tx, c.id);
+      if (!job || job.status !== 'running') throw this.invalid('You are not doing anything.');
+      await this.settleJob(tx, accountId, c, true);
+    });
+    return this.list(accountId, characterId);
+  }
+
   /** Resolve the character's real-time job if it has ended (character row locked). */
   private async settleJob(
     tx: DbOrTx,
     accountId: string,
     c: Character,
+    cancel = false,
   ): Promise<ProfessionJobDto | null> {
     const job = await this.jobOf(tx, c.id);
     if (!job) return null;
-    if (job.status !== 'running' || job.finishesAt.getTime() > Date.now()) return this.jobDto(job);
+    if (job.status !== 'running' || (!cancel && job.finishesAt.getTime() > Date.now()))
+      return this.jobDto(job);
+    // Request #142: cancelled early — only the attempts that fit in the time spent.
+    const total = Math.max(1, job.finishesAt.getTime() - job.startedAt.getTime());
+    const spent = Math.min(total, Math.max(0, Date.now() - job.startedAt.getTime()));
+    const count = cancel ? Math.min(job.count, Math.floor((job.count * spent) / total)) : job.count;
     const prof = getProfession(job.professionId);
     const activity = prof ? findActivity(prof, job.activityId) : undefined;
     if (!prof || !activity) {
@@ -338,7 +331,11 @@ export class ProfessionsService {
       return null;
     }
     const row = (await this.rows(tx, c.id)).get(prof.id) ?? NEW;
-    const run = await this.runAttempts(tx, accountId, c, prof, activity, row, job.count, {
+    // Request #142: the inputs of attempts not made come back.
+    if (count < job.count)
+      for (const i of activity.inputs)
+        await this.give(tx, c.id, i.item, i.qty * (job.count - count), null);
+    const run = await this.runAttempts(tx, accountId, c, prof, activity, row, count, {
       toolTier: job.toolTier,
       attributeBonus: job.attributeBonus,
       ...(job.nodeRichness !== null ? { richness: job.nodeRichness } : {}),
@@ -358,6 +355,7 @@ export class ProfessionsService {
     if (job.nodeQ !== null && job.nodeR !== null) {
       const def = resourceNodeAt({ q: job.nodeQ, r: job.nodeR }, prof.id);
       const unused = job.count - run.result.successes;
+      // (Attempts not made count as unused too: job.count − successes.)
       if (def && unused > 0) {
         const [n] = await tx.select().from(resourceNodes).where(this.nodeWhere(def)).for('update');
         if (n)
@@ -625,6 +623,9 @@ export class ProfessionsService {
       if (row.rank < activity.rank)
         throw this.invalid(`${activity.name} needs ${rankName(activity.rank)} ${prof.title}.`);
       const gathering = prof.category === 'gathering';
+      // Request #142: gathering only in real time (a job), never for AP.
+      if (gathering)
+        throw this.invalid('Gathering takes real time: start it and wait (you can cancel).');
       if (!gathering && row.readyAt && row.readyAt.getTime() > Date.now()) {
         const s = Math.ceil((row.readyAt.getTime() - Date.now()) / 1000);
         throw this.invalid(`You are still busy (${s}s).`);
@@ -652,7 +653,6 @@ export class ProfessionsService {
             `This spot is exhausted. It regrows in about ${min} min — or try another hex.`,
           );
         }
-        await spendAp(tx, c, AP_RULES.gatherCost, activity.name.toLowerCase());
       }
 
       // Repairs work on one of your items.
@@ -737,7 +737,7 @@ export class ProfessionsService {
           qty: o.qty,
           grade: o.grade === null ? null : gradeName(o.grade),
         })),
-        apSpent: gathering ? AP_RULES.gatherCost : 0,
+        apSpent: 0,
         consumed: activity.inputs.map((i) => ({ name: itemName(i.item), qty: i.qty })),
         profession: this.toDto(
           prof,
@@ -942,7 +942,8 @@ export class ProfessionsService {
         complexity: a.complexity,
         chance: activityChance(a, chanceInput),
         cooldownSeconds: gathering ? 0 : a.cooldownSeconds,
-        apCost: gathering ? AP_RULES.gatherCost : 0,
+        // Request #142: activities cost no AP.
+        apCost: 0,
         locked: row.rank < a.rank,
         points: masteryPoints(a, row.rank, true),
         inputs: a.inputs.map((i) => ({

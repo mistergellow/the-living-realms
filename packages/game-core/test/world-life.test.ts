@@ -44,7 +44,7 @@ describe('daily contracts', () => {
     for (let i = 0; i < e.length; i++) {
       expect(b[i]!.qty).toBeGreaterThanOrEqual(e[i]!.qty);
       expect(b[i]!.gold).toBeGreaterThan(e[i]!.gold);
-      expect(b[i]!.guildPoints).toBeGreaterThan(e[i]!.guildPoints);
+      expect(b[i]!.adventurePoints).toBeGreaterThan(e[i]!.adventurePoints);
     }
     expect(b.find((k) => k.kind === 'rift')!.tier).toBe(3);
   });

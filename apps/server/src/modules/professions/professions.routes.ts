@@ -43,6 +43,12 @@ export async function professionsRoutes(
     return service.startJob(request.auth!.account.id, id, professionId, activityId, mode, count);
   });
 
+  // Request #142: stop the job now (proportional reward).
+  app.post('/:id/professions/jobs/cancel', async (request) => {
+    const { id } = parse(characterParams, request.params);
+    return service.cancelJob(request.auth!.account.id, id);
+  });
+
   app.post('/:id/professions/jobs/dismiss', async (request) => {
     const { id } = parse(characterParams, request.params);
     return service.dismissJob(request.auth!.account.id, id);
