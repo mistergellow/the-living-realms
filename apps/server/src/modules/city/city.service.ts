@@ -62,7 +62,7 @@ import {
   upgradeQuote,
   storageExpansion,
   upgradeMinGrade,
-  armorMultiplier,
+  armorValue,
   gradedPrice,
   gradeOf,
   gradeName,
@@ -513,8 +513,8 @@ export class CityService {
         },
         power: Math.round((upgradeMultiplier(level) - 1) * 100),
         // Request #150: armour upgrades raise armour and magic resistance.
-        armor: Math.round((idef?.armor ?? 0) * armorMultiplier(level, i.grade)),
-        magicResist: Math.round((idef?.magicResist ?? 0) * armorMultiplier(level, i.grade)),
+        armor: armorValue(idef?.armor, level, i.grade),
+        magicResist: armorValue(idef?.magicResist, level, i.grade),
       });
       if (q.ok)
         upgrades[i.id] = {

@@ -366,6 +366,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A186 | Qualidade no crafting (pedido #149) | O item feito tem a qualidade do **pior** material usado; equipamento: números −5 % (Poor) … +15 % (Exceptional) e efeitos bónus Fine 1, Superior 2, Exceptional 3; materiais feitos guardam a qualidade (minério → lingote → espada); +4 pontos de sucesso por grau acima do mínimo da receita; mínimo por rank da receita: Novice qualquer, Apprentice Common, Journeyman+ Fine; caravanas pagam ×0,7 / ×1 / ×1,4 / ×2 / ×3; materiais das Rifts: 0–99 + 15 por tier acima de 1 (Poor < 20, Common < 70, Fine < 92, Superior < 110). Por omissão usa-se a qualidade mais barata que chega | `QUALITY_RULES` (`quality.ts`) |
 | A187 | Qualidade nos upgrades (pedido #149) | +1…+3 qualquer, +4/+5 Fine, +6/+7 Superior, +8…+10 Exceptional; gasta-se o pior que serve (mochila, depois armazém desta cidade). A Void Essence e o Blessing Scroll não pedem qualidade | `upgradeMinGrade` (`quality.ts`) |
 | A188 | Melhorias de armadura (pedido #150) | Mesmo ouro, probabilidades, Void Essence e escada de qualidade das armas; a partir de +4 pede o material da classe: leve **Leather**, média **Linen**, pesada **Iron Ingot**; cada nível +10 % à armadura e à resistência mágica (como as armas); só armaduras (escudos e acessórios não) | `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial` (`economy.ts`), `armorMultiplier` (`stats.ts`) |
+| A189 | Ganho por nível de armadura (pedido #154) | Cada nível dá 10 % do valor da peça, **nunca menos de +1** (armadura e resistência mágica, se a peça a tiver). Ex.: capacete leve 2 → 3, 4 … 12 em +10; peitoral pesado 11 → 21. As Rifts não foram reequilibradas (a simulação usa equipamento +0) | `ARMOR_UPGRADE_RULES`, `armorValue` (`stats.ts`) |
 
 ---
 
@@ -3239,4 +3240,22 @@ Blessing Scroll é uma casa opcional que se liga. O botão diz **"Upgrade to
 Ficheiros: `CityPage.tsx` (`Blacksmith`, `SmithCompare`, `SmithNeed`; saíram
 `UpgradeCompare`/`CompareRow`), `city.css` (`.smith-*`), e2e
 `foundation.spec.ts`.
+
+### #154 — 2026-11-30 — Cada melhoria tem de mudar alguma coisa
+
+**Pedido:** "se tudo dá upgrade, tem que haver um balance maior no jogo. Visto
+que o capacete +1 nem sequer muda nada do +0. Diria que tem que mudar sempre
+algo. Mesmo que envolva dar balance aos rifts todos."
+
+**Resultado (A189):** a armadura tem números pequenos (2 a 11), e +10 %
+arredondava para zero. Agora cada nível dá 10 % do valor da peça mas **nunca
+menos de +1** à armadura (e à resistência mágica, se a peça a tiver): o
+capacete leve passa de 2 para 3, 4, … até 12 em +10. As armas já mudavam
+sempre (+10 % às habilidades da arma). As Rifts **não** foram reequilibradas:
+a simulação do equilíbrio usa equipamento +0, por isso nada muda a +0; ficou
+em aberto decidir que nível de melhorias cada tier deve esperar.
+
+Ficheiros: `stats.ts` (`ARMOR_UPGRADE_RULES`, `armorValue`; saiu
+`armorMultiplier`), `sheet.service.ts`, `city.service.ts`, teste
+`quality.test.ts`.
 

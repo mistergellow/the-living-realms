@@ -1,5 +1,4 @@
 import { gearGradeMultiplier } from './quality-core.js';
-import { upgradeMultiplier } from './content/weapons.js';
 import type { Attributes, DerivedStatsDto, GearCombatEffects } from '@realms/shared';
 import { namedEffects } from './content/named.js';
 import { addAttributes } from './attributes.js';
@@ -108,7 +107,7 @@ export function computeStats(base: Attributes, items: OwnedItem[] = []): Charact
   // Request #149: crafted quality scales armor and resistance; request #150:
   // armour upgrades (+1…+10) raise them like weapon levels do.
   const graded = (v: number | undefined, i: (typeof equipped)[number]) =>
-    Math.round((v ?? 0) * armorMultiplier(i.upgradeLevel, i.grade));
+    armorValue(v, i.upgradeLevel, i.grade);
   const armor = equipped.reduce((sum, i) => sum + graded(i.def.armor, i), 0) + g.stats.armor;
   const resist =
     equipped.reduce((sum, i) => sum + graded(i.def.magicResist, i), 0) + g.stats.magicResist;
@@ -180,10 +179,25 @@ export function attributeEffects(k: keyof Attributes): string[] {
   }
 }
 
-/** Request #150: armour and magic resistance multiplier of a piece (upgrade × quality). */
-export function armorMultiplier(
+/**
+ * Request #154 (A189): every armour upgrade level must change something. Armour
+ * numbers are small (2–11), so +10 % often rounded to nothing: each level now
+ * adds 10 % of the piece's value, but never less than +1.
+ */
+export const ARMOR_UPGRADE_RULES = { pctPerLevel: 0.1, minPerLevel: 1 } as const;
+
+/** Request #150/#154: a piece's armour (or magic resistance) at an upgrade level and quality. */
+export function armorValue(
+  base: number | undefined,
   level: number | undefined,
   grade: number | null | undefined,
 ): number {
-  return upgradeMultiplier(level ?? 0) * gearGradeMultiplier(grade);
+  if (!base || base <= 0) return 0;
+  const b = Math.round(base * gearGradeMultiplier(grade));
+  const step = Math.max(
+    ARMOR_UPGRADE_RULES.minPerLevel,
+    Math.round(b * ARMOR_UPGRADE_RULES.pctPerLevel),
+  );
+  const l = Math.max(0, Math.min(10, Math.floor(level ?? 0)));
+  return b + step * l;
 }

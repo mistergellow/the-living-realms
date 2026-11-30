@@ -862,7 +862,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Melhorias de armadura (pedido #150, A188)
 
-- `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`, `upgradeQuote` (`economy.ts`); `armorMultiplier` (`stats.ts`, usado em `computeStats`, `toItemDto` em `sheet.service.ts` e na comparação do ferreiro em `city.service.ts`); `UpgradeStatsDto` (`shared/city.ts`); web `Blacksmith`/`UpgradeCompare` (`CityPage.tsx`)
+- `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`, `upgradeQuote` (`economy.ts`); `armorValue`/`ARMOR_UPGRADE_RULES` (`stats.ts`, pedido #154: +10 % por nível, mínimo +1; usado em `computeStats`, `toItemDto` em `sheet.service.ts` e na comparação do ferreiro em `city.service.ts`); `UpgradeStatsDto` (`shared/city.ts`); web `Blacksmith`/`UpgradeCompare` (`CityPage.tsx`)
 
 ## Ícones de itens nos textos (pedido #151)
 

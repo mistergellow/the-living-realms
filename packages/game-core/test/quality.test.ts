@@ -14,7 +14,7 @@ import {
   upgradeMinGrade,
   weaponDamage,
   upgradeQuote,
-  armorMultiplier,
+  armorValue,
 } from '../src/index.js';
 
 describe('material quality (request #149)', () => {
@@ -59,8 +59,11 @@ describe('material quality (request #149)', () => {
     const q = upgradeQuote('leather_cap', 3);
     expect(q.ok && q.quote.material).toEqual({ item: 'leather', qty: 1 });
     expect(upgradeQuote('leather_cap', 10).ok).toBe(false);
-    expect(armorMultiplier(10, null)).toBeCloseTo(2);
-    expect(armorMultiplier(0, 4)).toBeCloseTo(1.15);
+    // Request #154: every level changes something (at least +1).
+    expect([0, 1, 2, 10].map((l) => armorValue(2, l, null))).toEqual([2, 3, 4, 12]);
+    expect(armorValue(11, 10, null)).toBe(21);
+    expect(armorValue(0, 10, null)).toBe(0);
+    expect(armorValue(20, 0, 4)).toBe(23);
   });
 
   it('storage: +20 slots, the price doubling, up to the maximum', () => {
