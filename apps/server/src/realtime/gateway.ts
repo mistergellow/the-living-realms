@@ -190,6 +190,7 @@ export class RealtimeGateway {
       appearance: character.appearance as CharacterAppearance,
       position: { q: character.hexQ, r: character.hexR },
       nation: (character.nation as NationId | null) ?? null,
+      adventurerRank: character.adventurerRank,
     };
     conn.presence = {
       player,

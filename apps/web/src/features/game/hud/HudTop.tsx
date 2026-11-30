@@ -12,6 +12,7 @@ import { useWorldStore } from '../../world/world-store';
 import './hud.css';
 import { VIEW_TRANSITIONS } from '../../../lib/view-transitions';
 import { NationFlag } from '../../../shared/ui/NationFlag';
+import { RankBadge } from '../../../shared/ui/RankBadge';
 import type { NationId } from '@realms/shared';
 
 /*
@@ -329,6 +330,8 @@ export function HudTop(props: {
   name: string | null;
   /** Request #123: nation flag next to the name. */
   nation?: NationId | null;
+  /** Request #138: adventurer rank badge. */
+  adventurerRank?: number;
   appearance: Parameters<typeof CharacterToken>[0]['appearance'] | null;
   worldName: string;
   tick: number | null;
@@ -368,6 +371,7 @@ export function HudTop(props: {
               {props.name ?? '…'}
             </span>
             <NationFlag nation={props.nation} size={15} />
+            <RankBadge rank={props.adventurerRank} />
           </span>
           {/* Request #84: being online is the normal state — only problems are shown. */}
           <span

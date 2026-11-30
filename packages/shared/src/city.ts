@@ -9,8 +9,10 @@ export interface CityDto {
   healer: { price: number; lost: number };
   /** Request #105: NPC craftsmen here, and your orders with NPCs anywhere. */
   artisans: NpcArtisansDto;
-  /** Request #110: today's contracts on the board (3 per day). */
+  /** Request #110/#138: today's missions on the Adventurers' Guild board. */
   contracts: ContractDto[];
+  /** Request #138: your adventurer rank. */
+  adventurer: AdventurerDto;
   sheet: CharacterSheetDto;
   storage: ItemDto[];
   bag: { used: number; slots: number };
@@ -191,9 +193,28 @@ export const caravanTradeSchema = z.object({
 });
 
 /** Request #110: a daily contract on a capital's board. */
+/** Request #138: your place in the Adventurers' Guild. */
+export interface AdventurerDto {
+  /** 0 = E … 5 = S. */
+  rank: number;
+  letter: string;
+  points: number;
+  /** Points to open the next exam (null at S). */
+  examPoints: number | null;
+  /** The exam is open: beat a Rift of `examTier` (or higher) to rank up. */
+  examOpen: boolean;
+  examTier: number | null;
+  nextLetter: string | null;
+  /** Highest Rift tier you may enter. */
+  maxRiftTier: number;
+}
+
 export interface ContractDto {
   slot: number;
-  kind: 'deliver' | 'hunt';
+  kind: 'deliver' | 'hunt' | 'rift';
+  /** Request #138: guild points and the mission's rank letter. */
+  guildPoints: number;
+  rankLetter: string;
   /** What it asks, in words ("Deliver 6 × Log", "Kill 5 hollow monsters in Rifts"). */
   title: string;
   from: string;

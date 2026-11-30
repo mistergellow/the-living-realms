@@ -103,23 +103,30 @@ export const dayKey = (now: Date = new Date()) => now.toISOString().slice(0, 10)
 // Daily contracts (the board in every capital).
 // ---------------------------------------------------------------------------
 
-export type ContractKind = 'deliver' | 'hunt';
+export type ContractKind = 'deliver' | 'hunt' | 'rift';
 
 export interface ContractDef {
   slot: number;
   kind: ContractKind;
-  /** deliver: the item and how many; hunt: the family and how many kills. */
+  /** deliver: the item and how many; hunt: the family and how many kills; rift: how many wins. */
   item?: string;
   family?: EnemyFamily;
+  /** rift: the lowest Rift tier that counts. */
+  tier?: number;
   qty: number;
   gold: number;
   reputation: number;
+  /** Request #138: Adventurers' Guild points (towards the rank exam). */
+  guildPoints: number;
+  /** Request #138: the mission's rank (index in ADVENTURER_RANKS). */
+  rank: number;
   /** [story] placeholder: who posted it. */
   from: string;
 }
 
 export const CONTRACT_RULES = {
-  perDay: 3,
+  /** Request #138: four missions a day on the Adventurers' Guild board. */
+  perDay: 4,
   /** Gather deliveries (basic resources). */
   gatherItems: ['log', 'iron_ore', 'herb', 'raw_fish', 'raw_hide', 'flax', 'grain'],
   /** Crafted deliveries (the professions' work). */
@@ -128,33 +135,46 @@ export const CONTRACT_RULES = {
   goldPerGather: 6,
   goldPerCraft: 18,
   goldPerKill: 8,
-  reputation: { deliver: 3, hunt: 5 },
+  goldPerRift: 60,
+  reputation: { deliver: 3, hunt: 5, rift: 8 },
+  /** Request #138: guild points per mission kind (× the rank factor). */
+  guildPoints: { deliver: 10, hunt: 15, rift: 25 },
+  /** Each rank above E makes missions bigger and pay this much more (+60 % per rank). */
+  rankRewardPct: 60,
 } as const;
 
 const POSTERS = [
-  '[story] The quartermaster',
-  '[story] A worried farmer',
   '[story] The guild clerk',
+  '[story] A worried farmer',
+  '[story] The quartermaster',
+  '[story] A travelling scholar',
 ];
 
-/** The three contracts a character has today (same all day, new tomorrow). */
-export function dailyContracts(characterId: string, day: string): ContractDef[] {
+/**
+ * The four missions a character has today on the Adventurers' Guild board
+ * (same all day, new tomorrow), sized for their rank (request #138).
+ */
+export function dailyContracts(characterId: string, day: string, rank = 0): ContractDef[] {
   let seed = 7;
   for (const ch of `${characterId}:${day}`) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
   const rng = new Rng(seed >>> 0);
   const R = CONTRACT_RULES;
   const pick = <T>(xs: readonly T[]) => xs[rng.int(xs.length)]!;
-  const gatherQty = 4 + rng.int(5);
-  const craftQty = 1 + rng.int(3);
-  const huntQty = 4 + rng.int(5);
+  const pay = (n: number) => Math.round(n * (1 + (R.rankRewardPct / 100) * rank));
+  const gatherQty = 4 + rng.int(5) + rank * 2;
+  const craftQty = 1 + rng.int(3) + rank;
+  const huntQty = 4 + rng.int(5) + rank * 3;
+  const riftTier = Math.min(5, Math.max(1, rank));
   return [
     {
       slot: 0,
       kind: 'deliver',
       item: pick(R.gatherItems),
       qty: gatherQty,
-      gold: gatherQty * R.goldPerGather,
+      gold: pay(gatherQty * R.goldPerGather),
       reputation: R.reputation.deliver,
+      guildPoints: pay(R.guildPoints.deliver),
+      rank,
       from: pick(POSTERS),
     },
     {
@@ -162,8 +182,10 @@ export function dailyContracts(characterId: string, day: string): ContractDef[] 
       kind: 'deliver',
       item: pick(R.craftItems),
       qty: craftQty,
-      gold: craftQty * R.goldPerCraft,
+      gold: pay(craftQty * R.goldPerCraft),
       reputation: R.reputation.deliver,
+      guildPoints: pay(R.guildPoints.deliver),
+      rank,
       from: pick(POSTERS),
     },
     {
@@ -171,8 +193,21 @@ export function dailyContracts(characterId: string, day: string): ContractDef[] 
       kind: 'hunt',
       family: pick(R.huntFamilies),
       qty: huntQty,
-      gold: huntQty * R.goldPerKill,
+      gold: pay(huntQty * R.goldPerKill),
       reputation: R.reputation.hunt,
+      guildPoints: pay(R.guildPoints.hunt),
+      rank,
+      from: pick(POSTERS),
+    },
+    {
+      slot: 3,
+      kind: 'rift',
+      tier: riftTier,
+      qty: 1,
+      gold: pay(R.goldPerRift),
+      reputation: R.reputation.rift,
+      guildPoints: pay(R.guildPoints.rift),
+      rank,
       from: pick(POSTERS),
     },
   ];

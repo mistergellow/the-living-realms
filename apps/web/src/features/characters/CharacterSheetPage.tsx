@@ -11,6 +11,7 @@ import { AbilitiesTab } from './sheet/AbilitiesTab';
 import { EquipmentTab } from './sheet/EquipmentTab';
 import './sheet/sheet.css';
 import { NationFlag } from '../../shared/ui/NationFlag';
+import { RankBadge } from '../../shared/ui/RankBadge';
 
 /*
  * Character sheet (request #39): three tabs — Equipment (paper doll, bag with
@@ -88,6 +89,7 @@ function SheetHeading({ sheet: s }: { sheet: CharacterSheetDto }) {
         <h1 className="row" style={{ gap: 0 }}>
           <span data-testid="sheet-name">{s.character.name}</span>
           <NationFlag nation={s.character.nation} size={22} />
+          <RankBadge rank={s.character.adventurerRank} size="md" />
         </h1>
         <span className="rep-badge">
           Reputation <strong data-testid="reputation">{s.reputation}</strong>

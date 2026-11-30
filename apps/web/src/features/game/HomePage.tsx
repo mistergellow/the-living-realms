@@ -43,9 +43,9 @@ const ACTION_ICON: Record<LocationActionId, IconName> = {
   storage: 'lock',
   blacksmith: 'sword',
   artisans: 'scroll',
-  contracts: 'banner',
+  contracts: 'star',
   mail: 'scroll',
-  board: 'scroll',
+  board: 'banner',
   house: 'home',
 };
 const ACTION_TO: Partial<Record<LocationActionId, string>> = {

@@ -47,6 +47,7 @@ export function toCharacterDto(c: Character, now: Date = new Date()): CharacterD
     appearance: c.appearance as CharacterAppearance,
     position: { q: c.hexQ, r: c.hexR },
     nation: (c.nation as NationId | null) ?? null,
+    adventurerRank: c.adventurerRank,
     ap: {
       current: Math.floor(ap),
       max: AP_RULES.max,

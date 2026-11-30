@@ -12,6 +12,8 @@ export interface CharacterRefDto {
   appearance: CharacterAppearance;
   /** Request #123: nation of origin (flag); null for characters made before nations. */
   nation?: NationId | null;
+  /** Request #138: adventurer rank (0 = E … 5 = S). */
+  adventurerRank?: number;
   /** In the world right now. */
   online: boolean;
 }

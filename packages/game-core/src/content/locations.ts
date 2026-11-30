@@ -150,10 +150,17 @@ const CAPITAL_PLACES = {
     description: 'The blacksmith (weapon upgrades) and the NPC craftsmen.',
     available: true,
   },
-  square: {
+  // Request #138: the Adventurers' Guild (missions and the rank).
+  guild: {
     id: 'contracts',
+    label: "Adventurers' Guild",
+    description: 'Daily missions, guild points and the rank exam (E → S).',
+    available: true,
+  },
+  square: {
+    id: 'board',
     label: 'Town square',
-    description: 'Daily contracts, the order board and the post office.',
+    description: 'The order board and the post office.',
     available: true,
   },
 } satisfies Record<string, LocationAction>;
@@ -197,6 +204,7 @@ export function locationAt(hex: HexCoord, opts: { worldBossHere?: boolean } = {}
       actions: [
         CAPITAL_PLACES.shops,
         CAPITAL_PLACES.workshops,
+        CAPITAL_PLACES.guild,
         CAPITAL_PLACES.square,
         ACTION.storage,
         ACTION.house,

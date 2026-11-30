@@ -9,6 +9,7 @@ import { useFriends } from '../social/api';
 import { useWorldConnection } from '../world/useWorldConnection';
 import { useWorldStore } from '../world/world-store';
 import { TradeWindow } from '../exchange/TradeWindow';
+
 import './game.css';
 import { HudTop } from './hud/HudTop';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
@@ -72,6 +73,7 @@ export function GameShell() {
         statusLabel={STATUS_LABEL[status]}
         name={self?.name ?? null}
         nation={self?.nation ?? null}
+        adventurerRank={self?.adventurerRank}
         appearance={self?.appearance ?? null}
         worldName={world?.name ?? 'The Living Realms'}
         tick={tick}

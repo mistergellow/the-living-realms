@@ -16,7 +16,8 @@ function Row({ who, children }: { who: CharacterRefDto; children?: React.ReactNo
       <CharacterToken appearance={who.appearance} size={36} title={who.name} />
       <div style={{ flex: 1 }}>
         <strong>{who.name}</strong>
-        <NationFlag nation={who.nation} />{' '}
+        <NationFlag nation={who.nation} />
+        <RankBadge rank={who.adventurerRank} />{' '}
         <Link
           className="small"
           to={`/professions/inspect/${encodeURIComponent(who.name)}`}

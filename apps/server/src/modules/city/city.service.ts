@@ -35,6 +35,12 @@ import {
   supplyLeft,
   wanderingMerchant,
   CARAVAN_RULES,
+  ADVENTURER_RANKS,
+  ADVENTURER_RULES,
+  examOpen,
+  examPointsFor,
+  examTier,
+  rankLetter,
   caravanNow,
   caravansNow,
   getCaravan,
@@ -57,6 +63,7 @@ import {
 } from '@realms/game-core';
 import {
   ErrorCode,
+  type AdventurerDto,
   type CaravanDto,
   type CityDto,
   type ContractDto,
@@ -415,6 +422,7 @@ export class CityService {
       healer: { lost, price: healerPrice(lost, sheet.health.max) },
       artisans: await this.artisansView(db, c),
       contracts: await this.contractsView(db, c),
+      adventurer: await this.adventurerView(db, c),
       sheet,
       storage: all.filter((i) => i.inStorage).map((i) => toItemDto(i, base)),
       bag: { used: await bagUsed(db, c.id), slots: INVENTORY_RULES.bagSlots },
@@ -983,7 +991,7 @@ export class CityService {
       .where(
         and(eq(items.characterId, c.id), isNull(items.equippedSlot), eq(items.inStorage, false)),
       );
-    return dailyContracts(c.id, day).map((k) => {
+    return dailyContracts(c.id, day, c.adventurerRank).map((k) => {
       const row = rows.find((r) => r.slot === k.slot);
       const carried = k.item
         ? bag.filter((i) => i.itemDefId === k.item).reduce((n, i) => n + i.quantity, 0)
@@ -994,7 +1002,11 @@ export class CityService {
         title:
           k.kind === 'deliver'
             ? `Deliver ${k.qty} × ${getItemDef(k.item!)?.name ?? k.item}`
-            : `Kill ${k.qty} ${k.family} monsters in Rifts`,
+            : k.kind === 'hunt'
+              ? `Kill ${k.qty} ${k.family} monsters in Rifts`
+              : `Beat a Rift of tier ${k.tier} or higher`,
+        guildPoints: k.guildPoints,
+        rankLetter: rankLetter(k.rank),
         from: k.from,
         item: k.item ? this.catalogueItem(k.item, base) : null,
         family: k.family ?? null,
@@ -1007,11 +1019,31 @@ export class CityService {
     });
   }
 
+  /** Request #138: rank, points and the exam (read fresh: missions change the points). */
+  private async adventurerView(db: DbOrTx, c: Character): Promise<AdventurerDto> {
+    const [row] = await db
+      .select({ rank: characters.adventurerRank, points: characters.guildPoints })
+      .from(characters)
+      .where(eq(characters.id, c.id));
+    const rank = row?.rank ?? 0;
+    const points = row?.points ?? 0;
+    return {
+      rank,
+      letter: rankLetter(rank),
+      points,
+      examPoints: examPointsFor(rank),
+      examOpen: examOpen(rank, points),
+      examTier: examTier(rank),
+      nextLetter: rank < ADVENTURER_RANKS.length - 1 ? rankLetter(rank + 1) : null,
+      maxRiftTier: ADVENTURER_RULES.maxRiftTier[rank] ?? 5,
+    };
+  }
+
   /** Hand in a contract (deliveries give the items; hunts need the kills). */
   contractTurnIn(accountId: string, characterId: string, slot: number) {
     return this.act(accountId, characterId, async (tx, c) => {
       const day = dayKey();
-      const k = dailyContracts(c.id, day).find((x) => x.slot === slot);
+      const k = dailyContracts(c.id, day, c.adventurerRank).find((x) => x.slot === slot);
       if (!k) throw errors.notFound('Contract');
       const [row] = await tx
         .select()
@@ -1026,7 +1058,11 @@ export class CityService {
       if (row?.done) throw errors.validation('You already finished that contract today.');
       if (k.kind === 'deliver') await this.consume(tx, c, k.item!, k.qty);
       else if ((row?.progress ?? 0) < k.qty)
-        throw errors.validation(`Not yet: ${row?.progress ?? 0}/${k.qty} kills.`);
+        throw errors.validation(
+          k.kind === 'rift'
+            ? 'Not yet: beat the Rift first.'
+            : `Not yet: ${row?.progress ?? 0}/${k.qty} kills.`,
+        );
       await tx
         .insert(contractProgress)
         .values({ characterId: c.id, day, slot, progress: row?.progress ?? 0, done: true })
@@ -1039,10 +1075,11 @@ export class CityService {
         .set({
           gold: sql`${characters.gold} + ${k.gold}`,
           reputation: sql`${characters.reputation} + ${k.reputation}`,
+          guildPoints: sql`${characters.guildPoints} + ${k.guildPoints}`,
         })
         .where(eq(characters.id, c.id));
       return {
-        message: `Contract done: +${k.gold} gold, +${k.reputation} reputation.`,
+        message: `Mission done: +${k.gold} gold, +${k.reputation} reputation, +${k.guildPoints} guild points.`,
         upgrade: null,
       };
     });

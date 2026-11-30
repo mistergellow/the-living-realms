@@ -1,4 +1,4 @@
-import { getEnemy, getRift, riftLength } from '@realms/game-core';
+import { getEnemy, getRift, riftLength, riftSites } from '@realms/game-core';
 import type { RunDto, RiftDto } from '@realms/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -144,6 +144,22 @@ describe('Rifts', () => {
       payload: { characterId: h.characterId },
     });
     expect(template.json().error.code).toBe('NOT_HERE');
+  });
+
+  it('higher tiers need a higher adventurer rank (request #138)', async () => {
+    const h = await hero();
+    const site = riftSites().find((x) => x.rift!.tier === 2)!;
+    await placeCharacter(t, h.characterId, { q: site.q, r: site.r });
+    const enter = () =>
+      t.app.inject({
+        method: 'POST',
+        url: `/api/rifts/${site.rift!.id}/runs`,
+        headers: { cookie: h.cookie },
+        payload: { characterId: h.characterId },
+      });
+    expect((await enter()).json().error.code).toBe('RANK_TOO_LOW');
+    await t.dbHandle.sql`update characters set adventurer_rank = 1 where id = ${h.characterId}`;
+    expect((await enter()).statusCode).toBe(201);
   });
 
   it('starts a solo run on the map: choose the first room; one run per character', async () => {

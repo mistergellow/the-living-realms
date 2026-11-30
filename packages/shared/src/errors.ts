@@ -30,6 +30,8 @@ export const ErrorCode = {
   /** Request #50. */
   BAG_FULL: 'BAG_FULL',
   NOT_ENOUGH_GOLD: 'NOT_ENOUGH_GOLD',
+  /** Request #138: the adventurer rank is too low for that Rift tier. */
+  RANK_TOO_LOW: 'RANK_TOO_LOW',
   /** The world boss allows one fight per character per day (request #43). */
   NO_ATTEMPTS_LEFT: 'NO_ATTEMPTS_LEFT',
   /** Guilds (request #57). */

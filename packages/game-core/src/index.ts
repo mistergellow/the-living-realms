@@ -49,4 +49,5 @@ export * from './world-life.js';
 export * from './caravans.js';
 export * from './trade-services.js';
 export * from './housing.js';
+export * from './adventurer.js';
 export * from './content/furniture.js';

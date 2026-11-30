@@ -184,13 +184,16 @@ describe('city services (request #50)', () => {
     await t.dbHandle
       .sql`update characters set hex_q = ${west.q}, hex_r = ${west.r} where id = ${h.id}`;
     const city = (await get(h)).json() as CityDto;
-    expect(city.contracts).toHaveLength(3);
+    // Request #138: four missions on the Adventurers' Guild board, rank E.
+    expect(city.contracts).toHaveLength(4);
+    expect(city.adventurer).toMatchObject({ letter: 'E', points: 0, examOpen: false });
     const deliver = city.contracts.find((k) => k.kind === 'deliver')!;
     expect((await post(h, 'contracts/turn-in', { slot: deliver.slot })).statusCode).toBe(400);
     await give(h, deliver.item!.defId, deliver.qty);
     const done = (await post(h, 'contracts/turn-in', { slot: deliver.slot })).json() as CityDto;
     expect(done.contracts.find((k) => k.slot === deliver.slot)!.done).toBe(true);
     expect(done.sheet.gold).toBe(deliver.gold);
+    expect(done.adventurer.points).toBe(deliver.guildPoints);
     // A hunt needs kills from Rifts.
     const hunt = city.contracts.find((k) => k.kind === 'hunt')!;
     expect((await post(h, 'contracts/turn-in', { slot: hunt.slot })).statusCode).toBe(400);

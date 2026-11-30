@@ -20,6 +20,7 @@ import { PVP_ARENA_ID } from '@realms/shared';
 import { FormError } from '../../shared/ui/FormError';
 import { useLobbyActions } from '../rifts/lobby-api';
 import { NationFlag } from '../../shared/ui/NationFlag';
+import { RankBadge } from '../../shared/ui/RankBadge';
 import { useCaravans } from './caravans';
 import { useFriends } from '../social/api';
 import type { CaravanNow } from '@realms/game-core';
@@ -80,6 +81,7 @@ export function WorldPage() {
                   <CharacterToken appearance={p.appearance} size={26} />
                   <span>{p.name}</span>
                   <NationFlag nation={p.nation} />
+                  <RankBadge rank={p.adventurerRank} />
                   {p.characterId === self?.id && <span className="muted">(you)</span>}
                 </li>
               ))}

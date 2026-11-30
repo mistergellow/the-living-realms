@@ -11,6 +11,7 @@ import { useFriends } from '../social/api';
 import { useLobby, useLobbyActions } from './lobby-api';
 import './combat.css';
 import { NationFlag } from '../../shared/ui/NationFlag';
+import { RankBadge } from '../../shared/ui/RankBadge';
 
 /** Party formation as in combat (request #35): one line of 4, back → front. */
 const COLUMNS = [
@@ -76,6 +77,7 @@ export function LobbyPage() {
           <strong>
             {m.name}
             <NationFlag nation={m.nation} />
+            <RankBadge rank={m.adventurerRank} />
             {m.isLeader && <span title="Leader">♛</span>}
           </strong>
           <span className="field-hint">{m.build}</span>
@@ -211,6 +213,7 @@ export function LobbyPage() {
                     <span style={{ flex: 1 }}>
                       {f.name}
                       <NationFlag nation={f.nation} />
+                      <RankBadge rank={f.adventurerRank} />
                       <span className="muted">· {f.online ? 'online' : 'offline'}</span>
                     </span>
                     <button

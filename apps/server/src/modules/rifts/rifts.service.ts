@@ -73,6 +73,11 @@ import {
   EVENT_RULES,
   getCondition,
   testChance,
+  examOpen,
+  examTier,
+  rankLetter,
+  canEnterTier,
+  rankForTier,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -86,7 +91,7 @@ import {
   type RunRewardsDto,
   type RunStatus,
 } from '@realms/shared';
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import type { AppContext } from '../../context.js';
 import { spendAp } from '../characters/ap.js';
@@ -103,11 +108,24 @@ async function addHuntProgress(
   tx: DbOrTx,
   characterIds: string[],
   kills: Record<string, number>,
+  /** Request #138: the Rift's tier when it was beaten (Rift missions), else null. */
+  wonTier: number | null = null,
 ): Promise<void> {
   const day = dayKey();
+  const ranks = characterIds.length
+    ? await tx
+        .select({ id: characters.id, rank: characters.adventurerRank })
+        .from(characters)
+        .where(inArray(characters.id, characterIds))
+    : [];
   for (const id of characterIds)
-    for (const k of dailyContracts(id, day)) {
-      const n = k.kind === 'hunt' && k.family ? (kills[k.family] ?? 0) : 0;
+    for (const k of dailyContracts(id, day, ranks.find((r) => r.id === id)?.rank ?? 0)) {
+      const n =
+        k.kind === 'hunt' && k.family
+          ? (kills[k.family] ?? 0)
+          : k.kind === 'rift' && wonTier !== null && wonTier >= (k.tier ?? 1)
+            ? 1
+            : 0;
       if (n <= 0) continue;
       await tx
         .insert(contractProgress)
@@ -145,7 +163,7 @@ export const toRiftDto = (r: RiftDef): RiftDto => ({
  */
 export function assertAtRift(
   rift: RiftDef,
-  chars: Array<{ name: string; hexQ: number; hexR: number }>,
+  chars: Array<{ name: string; hexQ: number; hexR: number; adventurerRank?: number }>,
 ) {
   if (!rift.site)
     throw new AppError(409, ErrorCode.NOT_HERE, 'Rifts are entered from their hex on the map.');
@@ -162,6 +180,15 @@ export function assertAtRift(
       409,
       ErrorCode.NOT_HERE,
       `${away.map((c) => c.name).join(', ')} must be at ${rift.name} (hex ${rift.site.q}, ${rift.site.r}).`,
+    );
+  // Request #138: higher tiers need a higher adventurer rank.
+  const tier = rift.tier ?? 1;
+  const low = chars.filter((c) => !canEnterTier(c.adventurerRank ?? 0, tier));
+  if (low.length)
+    throw new AppError(
+      409,
+      ErrorCode.RANK_TOO_LOW,
+      `Tier ${tier} Rifts need adventurer rank ${rankForTier(tier)} — ${low.map((c) => c.name).join(', ')} ${low.length > 1 ? 'are' : 'is'} not there yet. Rank up at the Adventurers' Guild.`,
     );
 }
 
@@ -708,7 +735,12 @@ export class RiftsService {
       .map((p) => p.characterId);
     const pooled = status === 'victory' && stayers.length >= LOOT_ROLL_RULES.minPlayers;
     // Request #110: the party's kills count for each stayer's hunting contract today.
-    if (runState.kills) await addHuntProgress(tx, stayers, runState.kills);
+    await addHuntProgress(
+      tx,
+      stayers,
+      runState.kills ?? {},
+      status === 'victory' ? (rift.tier ?? 1) : null,
+    );
     const pool: NonNullable<RunState['lootRoll']>['items'] = [];
     for (const p of await repo.participants(tx, run.id)) {
       if (p.leftAt) continue; // already penalised when they left
@@ -774,6 +806,22 @@ export class RiftsService {
       // Request #49: less reputation each time you beat the same Rift, then
       // none; better equipped gear raises it.
       const previousClears = await repo.victoriesIn(tx, p.characterId, run.riftId, run.id);
+      // Request #138: the rank exam — with the points, beating a Rift of the
+      // exam's tier (or higher) raises the adventurer rank.
+      const [adv] = await tx
+        .select({ rank: characters.adventurerRank, points: characters.guildPoints })
+        .from(characters)
+        .where(eq(characters.id, p.characterId));
+      const need = adv ? examTier(adv.rank) : null;
+      const rankUp =
+        adv && need !== null && examOpen(adv.rank, adv.points) && (rift.tier ?? 1) >= need
+          ? rankLetter(adv.rank + 1)
+          : undefined;
+      if (rankUp)
+        await tx
+          .update(characters)
+          .set({ adventurerRank: sql`${characters.adventurerRank} + 1` })
+          .where(eq(characters.id, p.characterId));
       const gearBonusPct = await reputationGearBonus(tx, p.characterId);
       const reputation = riftReputation(rift.rewards.reputation, previousClears, gearBonusPct);
       earned.push({ characterId: p.characterId, reputation });
@@ -797,6 +845,7 @@ export class RiftsService {
             clearNumber: previousClears + 1,
             clearFactorPct: Math.round(riftClearFactor(previousClears) * 100),
             gearBonusPct,
+            ...(rankUp ? { rankUp } : {}),
           },
         },
         'victory',

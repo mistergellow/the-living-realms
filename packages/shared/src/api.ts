@@ -65,6 +65,8 @@ export interface CharacterDto {
   position: HexCoord;
   /** Nation of origin (request #43); null for characters made before nations. */
   nation: NationId | null;
+  /** Request #138: Adventurers' Guild rank (0 = E … 5 = S). */
+  adventurerRank?: number;
   /** Action Points now (request #43): they refill in real time. */
   ap: ApDto;
   createdAt: string;

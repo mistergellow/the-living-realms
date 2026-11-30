@@ -472,6 +472,7 @@ export class LobbiesService {
             name: characters.name,
             appearance: characters.appearance,
             nation: characters.nation,
+            adventurerRank: characters.adventurerRank,
           })
           .from(characters)
           .where(inArray(characters.id, ids))
@@ -510,6 +511,7 @@ export class LobbiesService {
           name: c.name,
           appearance: c.appearance as CharacterAppearance,
           nation: (c.nation as NationId | null) ?? null,
+          adventurerRank: c.adventurerRank,
           slot: m.slot,
           ready: m.ready,
           isLeader: m.characterId === lobby.leaderCharacterId,

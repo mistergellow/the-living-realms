@@ -40,6 +40,7 @@ export class FriendsService {
             name: characters.name,
             appearance: characters.appearance,
             nation: characters.nation,
+            adventurerRank: characters.adventurerRank,
           })
           .from(characters)
           .where(and(inArray(characters.id, otherIds), isNull(characters.deletedAt)))
@@ -57,6 +58,7 @@ export class FriendsService {
             name: o.name,
             appearance: o.appearance as CharacterAppearance,
             nation: (o.nation as NationId | null) ?? null,
+            adventurerRank: o.adventurerRank,
             online: online.has(o.id),
           }
         : null;

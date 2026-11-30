@@ -1,4 +1,4 @@
-import { AP_RULES, hexDistance } from '@realms/game-core';
+import { AP_RULES, canEnterTier, hexDistance, rankForTier } from '@realms/game-core';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import type { LobbyVisibility } from '@realms/shared';
 import { useState } from 'react';
@@ -25,6 +25,7 @@ export function RiftsPage() {
   const [visibility, setVisibility] = useState<LobbyVisibility>('public');
   const navigate = useNavigate();
   const pos = useWorldStore((st) => st.self?.position ?? null);
+  const myRank = useWorldStore((st) => st.self?.adventurerRank ?? 0);
   if (!characterId) return <Navigate to="/" replace />;
 
   const mine = overview.data?.mine;
@@ -133,6 +134,8 @@ export function RiftsPage() {
               const lobbiesHere = (overview.data?.publicLobbies ?? []).filter(
                 (l) => l.riftId === here.id,
               );
+              // Request #138: higher tiers need a higher adventurer rank.
+              const tooLow = !canEnterTier(myRank, here.tier ?? 1);
               return (
                 <article className="panel rift-card" data-testid="rift-card">
                   <div className="rift-portal" aria-hidden />
@@ -146,9 +149,15 @@ export function RiftsPage() {
                       <strong>{here.bossName}</strong>
                     </span>
                     <div className="row" style={{ flexWrap: 'wrap' }}>
+                      {tooLow && (
+                        <p className="field-error" style={{ flex: '1 1 100%', margin: 0 }}>
+                          Tier {here.tier} Rifts need adventurer rank {rankForTier(here.tier ?? 1)}.
+                          Rank up at the Adventurers' Guild in a capital.
+                        </p>
+                      )}
                       <button
                         className="btn btn-primary"
-                        disabled={start.isPending || busy}
+                        disabled={start.isPending || busy || tooLow}
                         onClick={() =>
                           start.mutate(
                             { riftId: here.id, characterId },

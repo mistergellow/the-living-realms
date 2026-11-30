@@ -814,3 +814,11 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Força dos skills (pedido #137)
 
 - `SKILL_POWER`/`powerOf` em `content/ability-power.ts` → usados por `scripts/balance/normalize-abilities.ts` (reescreve os números com `WRITE=1`) e por `balance.test.ts`. **Mudar o prémio:** alterar `SKILL_POWER` e correr `WRITE=1 pnpm tsx scripts/balance/normalize-abilities.ts` (rever e repor os ±1 das armas que o arredondamento mexer)
+
+## Rank de aventureiro (pedido #138, D158)
+
+- Regras `packages/game-core/src/adventurer.ts` (`ADVENTURER_RANKS`, `ADVENTURER_RULES`, `examOpen`, `examTier`, `canEnterTier`, `rankForTier`); missões `dailyContracts(id, day, rank)` em `world-life.ts`
+- BD `characters.adventurer_rank`, `characters.guild_points` (migração 0030) → `CharacterDto`/`CharacterRefDto`/`PresencePlayer.adventurerRank`
+- Servidor: `city.service.ts` (`contractsView`, `contractTurnIn`, `adventurerView` → `CityDto.adventurer`), `rifts.service.ts` (`addHuntProgress` com missões de Rift, exame no fim da Rift → `RunRewardsDto.rankUp`, `assertAtRift` → erro `RANK_TOO_LOW`)
+- Web: `shared/ui/RankBadge.tsx` (ao lado de `NationFlag` em `HudTop`, ficha, lobby, amigos, mundo), cartão em `CityPage.tsx` (`Contracts`), aviso em `RiftsPage.tsx`; estação `guild` em `locations.ts`
+- Testes `world-life.test.ts`, `rifts.test.ts` ("higher tiers need a higher adventurer rank"), `city.test.ts`

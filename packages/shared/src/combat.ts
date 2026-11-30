@@ -416,6 +416,8 @@ export interface RunRewardsDto {
   }>;
   /** Gold earned (request #50): the Rift's reward plus what was found on the way. */
   gold?: number;
+  /** Request #138: passed the adventurer rank exam — the new rank letter. */
+  rankUp?: string;
   /** Request #49: how many times you have beaten this Rift (1 = first time). */
   clearNumber?: number;
   /** Share of the Rift's reputation for this clear (100, 50, 25, then 0). */

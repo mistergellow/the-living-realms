@@ -139,6 +139,9 @@ export const characters = pgTable(
     hexR: integer('hex_r').notNull(),
     /** Nation of origin (request #43): 'west' | 'east' | 'north'; null for older characters. */
     nation: text('nation'),
+    /** Request #138: Adventurers' Guild rank (0 = E … 5 = S) and guild points. */
+    adventurerRank: smallint('adventurer_rank').notNull().default(0),
+    guildPoints: integer('guild_points').notNull().default(0),
     /**
      * Action Points (request #43): the value at `ap_updated_at`; the current
      * value adds what regenerated since (game-core `currentAp`).

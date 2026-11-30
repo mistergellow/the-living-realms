@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
+import { RankBadge } from '../../shared/ui/RankBadge';
 import { useActiveCharacter } from '../characters/active-character';
 import { ItemIcon } from '../characters/sheet/ItemIcon';
 import { useItemSelection } from '../characters/sheet/selection';
@@ -32,7 +33,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
   { id: 'artisans', label: 'Artisans' },
-  { id: 'contracts', label: 'Contracts' },
+  { id: 'contracts', label: "Adventurers' Guild" },
   // Request #124: paid mail and the order board.
   { id: 'mail', label: 'Mail' },
   { id: 'board', label: 'Order board' },
@@ -45,7 +46,8 @@ const TABS: Array<{ id: Tab; label: string }> = [
 const GROUPS: Array<{ id: string; label: string; tabs: Tab[] }> = [
   { id: 'shops', label: 'Shops', tabs: ['shop', 'market'] },
   { id: 'workshops', label: 'Workshops', tabs: ['blacksmith', 'artisans'] },
-  { id: 'square', label: 'Town square', tabs: ['contracts', 'board', 'mail'] },
+  { id: 'guild', label: "Adventurers' Guild", tabs: ['contracts'] },
+  { id: 'square', label: 'Town square', tabs: ['board', 'mail'] },
   { id: 'storage', label: 'Storage', tabs: ['storage'] },
 ];
 const groupOf = (tab: Tab) => GROUPS.find((g) => g.tabs.includes(tab)) ?? GROUPS[0]!;
@@ -309,9 +311,33 @@ function Artisans({ city, busy, run }: Props) {
 
 /** Request #110: today's contracts on the board — three a day, new tomorrow. */
 function Contracts({ city, busy, run }: Props) {
-  if (!city.capital) return <p className="muted">The contract board is in the capitals.</p>;
+  if (!city.capital) return <p className="muted">The guild board is in the capitals.</p>;
+  const g = city.adventurer;
+  const pct = g.examPoints ? Math.min(100, (g.points / g.examPoints) * 100) : 100;
   return (
     <div className="contracts" data-testid="contracts">
+      {/* Request #138: your rank in the Adventurers' Guild and the next exam. */}
+      <section className="panel guild-rank" data-testid="adventurer-rank">
+        <RankBadge rank={g.rank} size="md" />
+        <span className="guild-rank-body">
+          <strong>Adventurer rank {g.letter}</strong>
+          {g.nextLetter ? (
+            <>
+              <span className="guild-rank-bar">
+                <i style={{ width: `${pct}%` }} />
+              </span>
+              <span className="small">
+                {g.examOpen
+                  ? `Exam open: beat a tier ${g.examTier} Rift (or higher) to become rank ${g.nextLetter}.`
+                  : `${g.points}/${g.examPoints} guild points to open the exam for rank ${g.nextLetter}.`}
+              </span>
+            </>
+          ) : (
+            <span className="small">The highest rank. Legends are made of this.</span>
+          )}
+          <span className="muted small">You may enter Rifts up to tier {g.maxRiftTier}.</span>
+        </span>
+      </section>
       {city.contracts.map((k) => {
         const ready = k.progress >= k.qty;
         return (
@@ -322,14 +348,18 @@ function Contracts({ city, busy, run }: Props) {
             data-testid="contract"
           >
             <span className="contract-icon">
-              {k.item ? <ItemIcon item={k.item} /> : <Icon name="skull" />}
+              {k.item ? (
+                <ItemIcon item={k.item} />
+              ) : (
+                <Icon name={k.kind === 'rift' ? 'portal' : 'skull'} />
+              )}
             </span>
             <span className="contract-body">
               <strong>{k.title}</strong>
               <span className="muted small">{k.from}</span>
               <span className="small">
                 {Math.min(k.progress, k.qty)}/{k.qty} · <Icon name="coin" /> {k.gold} · +
-                {k.reputation} reputation
+                {k.reputation} reputation · +{k.guildPoints} guild points
               </span>
             </span>
             <button

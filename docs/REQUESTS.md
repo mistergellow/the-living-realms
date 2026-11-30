@@ -167,6 +167,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D155 | Pedido #128: **casas e terrenos** — lote num **bairro de cada capital**; construção **por fases com materiais das profissões** + ouro; mobília **da loja (básica) e das profissões/Rifts (a boa)**; decorar **estilo Habbo**; **decoração primeiro**, salas com bónus depois                                                                                                                                                         | 2026-11-29 | `housing.ts`, `furniture.ts`, `modules/housing/`, `features/housing/`                                                                            |
 | D156 | Pedido #129: **há casas à venda logo** (uma casa acabada comprada aos construtores, só com ouro) e **os jogadores podem vender as suas casas**                                                                                                                                                                                                                                                                                       | 2026-11-29 | `housing.ts`, `modules/housing/`                                                                                                                 |
 | D157 | Pedidos #131–#133: **nada de barras de deslizar** (tudo a caber no ecrã como num jogo); eventos das Rifts **importantes** (ganhos e riscos claros, tenta o melhor do grupo, sem lista de escolha)                                                                                                                                                                                                                                    | 2026-11-30 | `events.ts`, `run.ts`, várias páginas                                                                                                            |
+| D158 | Pedido #138: **rank de aventureiro E → S** (guilda das animes); o rank dá **missões melhores, acesso a Rifts de tier alto e insígnia**; sobe-se com **pontos + exame**; os contratos diários **viram missões da guilda**. Pedido #139: skills interessantes — **burst que escala com a arma, preparar e rebentar, posturas/auras e reações**                                                                                         | 2026-11-30 | `adventurer.ts`, `world-life.ts`                                                                                                                 |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -352,6 +353,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A178 | Casas à venda (pedido #129)                                      | Casa acabada (sala 6×6) aos construtores: 1200 ouro; um jogador põe a casa à venda pelo preço que quiser (até 1 000 000) e **a mobília lá dentro vai com a casa**; só compra quem não tem casa e está nessa capital                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `HOUSE_RULES.readyHousePrice`, `housing.service.ts` (`sell`, `buyHouse`)                                                                          |
 | A179 | Ouro dos eventos (pedido #132)                                   | Um sucesso num teste de evento dá a cada herói dificuldade × 3 ouro (× multiplicador de ouro do tier), guardado se vencerem a Rift                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `EVENT_RULES` (`events.ts`)                                                                                                                       |
 | A180 | Prémio dos skills (pedido #137)                                  | Os skills aprendidos valem 1,45× o orçamento por Focus/Mana (os ataques das armas ficam entre 0,75× e 1,6×, média ~1,17×); números reescritos com `normalize-abilities.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `SKILL_POWER` (`ability-power.ts`)                                                                                                                |
+| A181 | Rank de aventureiro (pedido #138)                                | Pontos para abrir o exame: E→D 100, D→C 300, C→B 700, B→A 1500, A→S 3000; exame = vencer uma Rift do tier rank+1 (E→D tier 1 … A→S tier 5); tier máximo por rank: E 1, D 2, C 3, B 4, A/S 5; 4 missões por dia (entregar recolha, entregar produto, caçar, vencer uma Rift do tier ≥ rank), +60 % de tamanho e recompensa por rank; pontos: entregar 10, caçar 15, Rift 25 (× rank)                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `ADVENTURER_RULES` (`adventurer.ts`), `CONTRACT_RULES` (`world-life.ts`)                                                                          |
 
 ---
 
@@ -2937,3 +2939,29 @@ rebalancear os números**.
   reescritos (dano, curas, Dodge e estados sobem ~30–90 %, conforme o
   arredondamento). Os ataques das armas não mudaram. `ability-power.ts`
   (`SKILL_POWER`, `powerOf`), `normalize-abilities.ts`, `balance.test.ts`.
+
+### #138 — 2026-11-30 — Rank de aventureiro (E → S)
+
+**Pedido:** um sistema de rank de aventureiro, tipo guilda das animes: todos
+começam no rank E, o mais alto é o S, e sobe-se a fazer missões. Decisões
+(D158): o rank dá missões melhores, acesso a Rifts e insígnia; sobe-se com
+pontos + exame; os contratos diários viram missões da guilda.
+
+**Resultado (A181):**
+
+- **Adventurers' Guild** em cada capital (estação própria): cartão do rank
+  com a barra de pontos e o estado do exame; **4 missões por dia** (entregar
+  recolha, entregar produto, caçar, **vencer uma Rift** do teu tier), maiores
+  e mais bem pagas a cada rank; cada uma dá **pontos de guilda**.
+- **Exame:** com os pontos, vencer uma Rift do tier do exame (rank+1) sobe o
+  rank — aparece no fim da Rift.
+- **Acesso:** Rifts de tier 2 pedem rank D, tier 3 C, tier 4 B, tier 5 A
+  (sozinho e em grupo); a página da Rift avisa antes de entrar.
+- **Insígnia** (E cinzento, D verde, C azul, B roxo, A dourado, S a brilhar) ao
+  lado do nome: barra de cima, ficha, lobby, amigos, lista do mundo.
+
+Ficheiros: `adventurer.ts`, `world-life.ts` (`dailyContracts` por rank),
+`characters.adventurer_rank`/`guild_points` (migração 0030), `city.service.ts`
+(`adventurerView`, entrega com pontos), `rifts.service.ts` (missões de Rift,
+exame, `assertAtRift` com o rank), `RankBadge.tsx`, `CityPage.tsx`,
+`RiftsPage.tsx`, `locations.ts`.

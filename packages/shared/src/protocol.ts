@@ -55,6 +55,8 @@ export interface PresencePlayer {
   position: HexCoord;
   /** Request #123: nation of origin (flag). */
   nation?: NationId | null;
+  /** Request #138: adventurer rank (0 = E … 5 = S). */
+  adventurerRank?: number;
 }
 
 export type ServerMessage =
