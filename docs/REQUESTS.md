@@ -3512,3 +3512,17 @@ Ficheiros: `economy.ts` (`SHOPKEEPERS`, `shopkeeperOf`), `locations.ts`,
 `HomePage.tsx`, `GameShell.tsx`; testes `locations.test.ts`, e2e
 `foundation.spec.ts`.
 
+### #167 — 2026-11-30 — People: retrato quadrado em cima; só a lista desliza
+
+**Pedido:** "a imagem do NPC devia ficar em cima, um quadrado, até ao Buy;
+não devia vir até abaixo na página. O scroll não devia ser na página toda,
+mas dentro do painel dos itens (Buy para baixo). Fora isso, tudo impecável."
+
+**Resultado:** o painel da pessoa passou a ter, em cima, o retrato num
+quadrado (com luz quente por trás) ao lado do nome, papel, fala e amizade; por
+baixo, a toda a largura, os separadores, a pesquisa/filtro e a lista. A página
+ocupa a altura do ecrã e não desliza; só a lista de ofertas (e a lista de
+pessoas, se houver muitas) desliza por dentro.
+
+Ficheiros: `Locals.tsx` (`people-top-row`), `people.css`.
+

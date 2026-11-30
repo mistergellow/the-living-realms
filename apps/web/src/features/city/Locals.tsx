@@ -442,27 +442,30 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
           </ul>
           {chosen && (
             <section className="people-panel" aria-label={chosen.name} key={chosen.key}>
-              <div className="people-stage">
-                {chosen.portrait ? (
-                  <img
-                    className="people-portrait"
-                    src={chosen.portrait}
-                    alt={chosen.name}
-                    draggable={false}
-                  />
-                ) : (
-                  <span className="people-emblem">
-                    <Icon name={chosen.icon} />
-                  </span>
-                )}
-              </div>
-              <div className="people-side">
+              {/* Request #167: portrait in a square at the top, beside who they are. */}
+              <div className="people-top-row">
+                <div className="people-stage">
+                  {chosen.portrait ? (
+                    <img
+                      className="people-portrait"
+                      src={chosen.portrait}
+                      alt={chosen.name}
+                      draggable={false}
+                    />
+                  ) : (
+                    <span className="people-emblem">
+                      <Icon name={chosen.icon} />
+                    </span>
+                  )}
+                </div>
                 <header className="people-head">
                   <h2>{chosen.name}</h2>
                   <span className="people-role">{chosen.role}</span>
                   <p className="people-says">“{chosen.greeting}”</p>
                   {chosen.friendship && <Friendship f={chosen.friendship} />}
                 </header>
+              </div>
+              <div className="people-side">
                 <nav className="people-tabs" role="tablist">
                   {tabs.map((t) => (
                     <button

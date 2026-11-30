@@ -35,6 +35,17 @@
 }
 .people-page {
   gap: var(--space-3, 0.75rem);
+  /* Request #167: the page never scrolls — only the list of offers does. */
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.people-page > .locals {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .people-top {
   display: flex;
@@ -55,7 +66,9 @@
   display: grid;
   grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
   gap: var(--space-4, 1rem);
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 @media (max-width: 760px) {
   .people-grid {
@@ -70,7 +83,8 @@
   margin: 0;
   padding: 0.2rem;
   list-style: none;
-  max-height: calc(100dvh - 15rem);
+  max-height: 100%;
+  align-content: start;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -200,18 +214,17 @@
   transform: none;
 }
 
-/* ---- the panel of the chosen one ---- */
+/* ---- the panel of the chosen one (request #167: portrait on top, a square) ---- */
 .people-panel {
-  display: grid;
-  grid-template-columns: minmax(12rem, 22rem) minmax(0, 1fr);
-  gap: 1.2rem;
-  min-height: 28rem;
-  /* Request #166: the panel fits the screen; only the offers scroll. */
-  height: calc(100dvh - 17rem);
-  padding: 1rem 1.2rem 1.2rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  height: 100%;
+  padding: 1rem 1.2rem 1.1rem;
   border-radius: 0.5rem;
   background:
-    radial-gradient(ellipse at 18% 85%, rgb(255 160 60 / 0.14), transparent 55%),
+    radial-gradient(ellipse at 10% 10%, rgb(255 160 60 / 0.14), transparent 45%),
     linear-gradient(180deg, rgb(24 19 14 / 0.94), rgb(10 8 6 / 0.97));
   box-shadow:
     inset 0 0 0 1px rgb(201 169 106 / 0.3),
@@ -219,55 +232,54 @@
   overflow: hidden;
   animation: people-fade 220ms ease-out;
 }
-@media (max-width: 900px) {
-  .people-panel {
-    grid-template-columns: 1fr;
-    grid-template-rows: 10rem minmax(0, 1fr);
-    padding: 1rem;
-  }
+.people-top-row {
+  display: flex;
+  gap: 1.2rem;
+  align-items: stretch;
+  flex: none;
 }
 .people-stage {
   position: relative;
+  flex: none;
   display: grid;
   place-items: end center;
-  align-self: stretch;
-  min-height: 0;
-}
-.people-stage::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 30%;
-  background: linear-gradient(transparent, rgb(10 8 6 / 0.95));
-  pointer-events: none;
+  width: 11.5rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background:
+    radial-gradient(ellipse at 50% 85%, rgb(255 170 70 / 0.28), transparent 70%),
+    linear-gradient(180deg, rgb(30 22 15), rgb(10 8 6));
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
 }
 .people-portrait {
   width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: bottom;
-  filter: drop-shadow(0 0 1.6rem rgb(0 0 0 / 0.8));
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  filter: drop-shadow(0 0 1.2rem rgb(0 0 0 / 0.8));
   animation: people-portrait-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .people-emblem {
   align-self: center;
   display: grid;
   place-items: center;
-  width: 9rem;
-  height: 9rem;
+  width: 7rem;
+  height: 7rem;
   border-radius: 50%;
   color: #e8bd5f;
   background: radial-gradient(circle, rgb(232 189 95 / 0.18), transparent 70%);
   animation: people-portrait-in 420ms ease-out;
 }
 .people-emblem .icon {
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 3.6rem;
+  height: 3.6rem;
 }
 .people-side {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.8rem;
+  flex: 1;
   min-width: 0;
   min-height: 0;
 }
