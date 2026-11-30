@@ -3632,3 +3632,30 @@ Ficheiros: `game-core/src/content/rifts.ts` (`BOOK_DROP_RULES`,
 `bookDropPct`, `ALL_SKILL_BOOKS`; sem `books()`), `rift/run.ts`
 (`rollMonsterDrops`), `npc-locals.ts`, `caravans.ts`; testes
 `book-drops.test.ts` (novo), `caravans.test.ts`.
+
+### #172 — 2026-11-30 — Drops das Rifts revistos (todos, não só livros)
+
+**Pedido:** "quanto mais para baixo é o tier, mais raro é o drop do livro"
+(confirmado) e "drops gerais, não é só livros. Dá um check."
+
+**Check feito (60 mapas por tier, por jogador numa Rift ganha):** raridade
+(efeitos) já subia bem com o tier (Rare+ 2 % → 45 %), qualidade dos materiais
+também; mas os **itens nomeados** saíam em ~19 % das vitórias pelo boss e em
+64 % das salas secretas, iguais em todos os tiers; o boss dava 2 itens a cada
+jogador em qualquer tier; e cada Rift dava 3–5 peças de equipamento.
+
+**Decisões (confirmadas pelo dono):**
+- Nomeados: só do boss final (rolo para o grupo, % por tier 0,5 / 1 / 2 / 3 /
+  5) e da sala secreta a metade disso; fora de todas as tabelas.
+- Boss: 1 item por jogador (antes 2).
+- Salas de loot: ~70 % materiais / 30 % equipamento, e +50 % de ouro.
+  Sala secreta: acessórios e materiais raros com melhor qualidade (+25 no rolo
+  de qualidade), +50 % de ouro.
+- Livros (#171) mantêm-se: Elite 2–10 %, boss 1–5 % por tier.
+
+Ficheiros: `game-core/src/content/rifts.ts` (`NAMED_DROP_RULES`,
+`namedDropPct`, `ALL_NAMED_ITEMS`, `RIFT_DROP_RULES.secretGradeBonus`,
+tabelas, `RIFT_GOLD_RULES`), `rift/run.ts` (nomeado do boss em
+`rollMonsterDrops`, da sala secreta em `enterRoom`), `rift/loot-roll.ts`
+(`LootRollItem.gradeBonus`), `apps/server/src/modules/rifts/rifts.service.ts`
+(`riftGrade` com bónus); testes `book-drops.test.ts`, `lobbies.test.ts`.

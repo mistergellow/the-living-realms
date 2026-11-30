@@ -152,8 +152,34 @@ export function monsterDropTable(themeId: string | undefined): LootEntry[] {
 }
 
 /** Request #62: named items (rare) and the new Light/Medium/Heavy armor in the loot. */
-const namedLoot = (weight: number): LootEntry[] =>
-  NAMED_ITEMS.map((n) => ({ item: n.id as ItemDefId, weight }));
+/**
+ * Request #172: named (legendary) items are rare and only come from the boss
+ * (one roll for the party, % by tier) and, at half that, from a Secret Room.
+ * Confirmed by the owner.
+ */
+export const NAMED_DROP_RULES = {
+  bossPctByTier: [0.5, 1, 2, 3, 5] as readonly number[],
+  secretFactor: 0.5,
+} as const;
+
+export function namedDropPct(where: 'boss' | 'secret', tier = 1): number {
+  const t = NAMED_DROP_RULES.bossPctByTier;
+  const p = t[Math.min(t.length, Math.max(1, tier)) - 1] ?? 0;
+  return where === 'boss' ? p : p * NAMED_DROP_RULES.secretFactor;
+}
+
+/** Every named item, equally likely. */
+export const ALL_NAMED_ITEMS = (): ItemDefId[] => NAMED_ITEMS.map((n) => n.id as ItemDefId);
+
+/**
+ * Request #172: what the rooms give besides gear. Loot rooms are mostly
+ * materials (weights tuned so ≈ 70 % of their drops are materials after the
+ * theme weighting); Secret rooms give accessories and rare materials of a
+ * better quality (+this on the 0–99 quality roll).
+ */
+export const RIFT_DROP_RULES = { secretGradeBonus: 25 } as const;
+const LOOT_ROOM_MATERIAL_WEIGHT = 10;
+const SECRET_ROOM_MATERIAL_WEIGHT = 1.5;
 const armorLoot = (weight: number): LootEntry[] =>
   (
     [
@@ -412,7 +438,8 @@ export const RIFTS = {
     ],
     rewards: {
       reputation: 40,
-      drops: 2,
+      // Request #172: one item per player (rarity grows with the tier).
+      drops: 1,
       loot: [
         { item: 'wooden_shield', weight: 3 },
         { item: 'leather_cap', weight: 3 },
@@ -439,7 +466,6 @@ export const RIFTS = {
         { item: 'leather_sling', weight: 1 },
         ...familyMaterials(1),
         ...armorLoot(1),
-        ...namedLoot(0.12),
       ],
     },
     lootRoom: {
@@ -460,7 +486,8 @@ export const RIFTS = {
         { item: 'light_crossbow', weight: 1 },
         { item: 'leather_sling', weight: 1 },
         { item: 'oak_scepter', weight: 1 },
-        ...familyMaterials(1.5),
+        // Request #172: mostly materials (≈ 70 %), some gear.
+        ...familyMaterials(LOOT_ROOM_MATERIAL_WEIGHT),
       ],
     },
     secretRoom: {
@@ -470,7 +497,9 @@ export const RIFTS = {
         { item: 'charm_of_focus', weight: 2 },
         { item: 'hawkeye_band', weight: 2 },
         { item: 'brawler_wrap', weight: 2 },
-        ...namedLoot(0.3),
+        // Request #172: accessories and rare materials (better quality, see
+        // RIFT_DROP_RULES.secretGradeBonus); named items roll on their own.
+        ...familyMaterials(SECRET_ROOM_MATERIAL_WEIGHT),
       ],
     },
   }),
@@ -513,8 +542,9 @@ export const RIFT_TIER_RULES = {
  */
 export const RIFT_GOLD_RULES = {
   victory: { min: 25, max: 40 },
-  lootRoom: { min: 5, max: 12 },
-  secretRoom: { min: 12, max: 25 },
+  // Request #172: rooms give more gold (and materials) instead of gear (×1.5).
+  lootRoom: { min: 8, max: 18 },
+  secretRoom: { min: 18, max: 38 },
   perTier: 0.5,
 } as const;
 

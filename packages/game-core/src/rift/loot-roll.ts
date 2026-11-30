@@ -33,6 +33,8 @@ export interface LootRollItem {
   itemDefId: string;
   /** Bonus effects rolled when it dropped (given to the winner as they are). */
   specials: unknown;
+  /** Request #172: extra on the material quality roll (Secret Room finds). */
+  gradeBonus?: number;
   /** Choice per character id. */
   choices: Record<string, LootChoice>;
   /** Filled when resolved: roll per character that chose Need or Greed. */

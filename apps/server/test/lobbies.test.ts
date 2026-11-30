@@ -274,8 +274,8 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
   }
   it('request #99: everything found on the way is shared out too; gold is the same for all', async () => {
     const { a, b, runId, run } = await groupVictory({ grantToA: 'bone_dust' });
-    // 2 boss drops each + the Bone Dust player A found (+ any monster drops).
-    expect(run.lootRoll!.items.length).toBeGreaterThanOrEqual(5);
+    // 1 boss drop each (request #172) + the Bone Dust player A found (+ any monster drops).
+    expect(run.lootRoll!.items.length).toBeGreaterThanOrEqual(3);
     expect(run.lootRoll!.items.some((i) => i.defId === 'bone_dust')).toBe(true);
     const ra = (await call(a, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
     const rb = (await call(b, 'GET', `/api/rifts/runs/${runId}`)).json() as RunDto;
@@ -293,7 +293,7 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
     expect(roll.members.map((m) => m.characterId).sort()).toEqual([a.id, b.id].sort());
     // Both players' boss drops are in one pool, not in anyone's bag yet
     // (request #99: plus whatever the monsters dropped on the way).
-    expect(roll.items.length).toBeGreaterThanOrEqual(4);
+    expect(roll.items.length).toBeGreaterThanOrEqual(2);
 
     for (const it of roll.items) await choose(a, runId, it.index, 'greed');
     const half = (await choose(b, runId, 0, 'need')).json() as RunDto;

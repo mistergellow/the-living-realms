@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   BOOK_DROP_RULES,
   bookDropPct,
+  namedDropPct,
+  NAMED_ITEMS,
   RIFTS,
+  getItemDef,
   wanderingMerchant,
   type LootEntry,
 } from '../src/index.js';
@@ -25,6 +28,26 @@ describe('Skill Book drops (request #171)', () => {
     for (let h = 0; h < 48; h += 3) {
       const m = wanderingMerchant(new Date(Date.UTC(2026, 11, 1, h)));
       expect(m.offers.some((o) => o.item.startsWith('book_'))).toBe(false);
+    }
+  });
+
+  it('named items: boss 0.5 … 5 % by tier, Secret Room half; not in any table (request #172)', () => {
+    expect([1, 2, 3, 4, 5].map((t) => namedDropPct('boss', t))).toEqual([0.5, 1, 2, 3, 5]);
+    expect(namedDropPct('secret', 5)).toBe(2.5);
+    const named = new Set(NAMED_ITEMS.map((n) => n.id));
+    for (const r of Object.values(RIFTS))
+      for (const t of [r.rewards, r.lootRoom, r.secretRoom])
+        expect(t.loot.some((l) => named.has(l.item))).toBe(false);
+  });
+
+  it('the boss gives one item per player; Loot rooms are mostly materials (request #172)', () => {
+    for (const r of Object.values(RIFTS)) {
+      expect(r.rewards.drops).toBe(1);
+      const total = r.lootRoom.loot.reduce((n, l) => n + l.weight, 0);
+      const mats = r.lootRoom.loot
+        .filter((l) => getItemDef(l.item)?.kind === 'material')
+        .reduce((n, l) => n + l.weight, 0);
+      expect(mats / total).toBeGreaterThan(0.6);
     }
   });
 });

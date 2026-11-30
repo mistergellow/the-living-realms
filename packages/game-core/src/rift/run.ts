@@ -30,7 +30,9 @@ import {
   goldTierMultiplier,
   monsterDropTable,
   ALL_SKILL_BOOKS,
+  ALL_NAMED_ITEMS,
   bookDropPct,
+  namedDropPct,
   RIFT_GOLD_RULES,
   THEME_DROP_RULES,
   riftTierModifiers,
@@ -670,6 +672,25 @@ function enterRoom(s: RunState, nodeId: string): void {
         activeMembers(s),
         secret ? 'secret_room' : 'loot_room',
       );
+      // Request #172: a Secret Room may hold a named item (half the boss's
+      // chance), one roll for the party.
+      const named = ALL_NAMED_ITEMS();
+      const holder = activeMembers(s)[0];
+      if (
+        secret &&
+        holder &&
+        named.length &&
+        rng.chance(namedDropPct('secret', rift.tier ?? 1))
+      ) {
+        const itemDefId = named[rng.int(named.length)]!;
+        s.grants.push({ characterId: holder.characterId, itemDefId, source: 'secret_room', affixes: [] });
+        items.push({
+          characterId: holder.characterId,
+          name: getItemDef(itemDefId)?.name ?? itemDefId,
+          defId: itemDefId,
+          rarity: rarityOf(0),
+        });
+      }
       const gold = findGold(
         s,
         rng,
@@ -877,6 +898,23 @@ function rollMonsterDrops(s: RunState): void {
     if (!holder || !books.length || (!u.isBoss && !u.elite)) continue;
     if (!rng.chance(bookDropPct(u.isBoss ? 'boss' : 'elite', tier))) continue;
     const item = books[rng.int(books.length)]!;
+    s.grants.push({ characterId: holder.characterId, itemDefId: item, source: 'monster', affixes: [] });
+    pushLog(c, {
+      t: 'loot',
+      actorId: u.id,
+      characterId: holder.characterId,
+      itemDefId: item,
+      itemName: getItemDef(item)?.name ?? item,
+    });
+  }
+  // Request #172: a named (legendary) item — rare, from the Rift's boss only,
+  // one roll for the party.
+  const named = ALL_NAMED_ITEMS();
+  const inBossRoom = s.currentId === s.map.bossId;
+  for (const u of fallen) {
+    if (!holder || !named.length || !u.isBoss || !inBossRoom) continue;
+    if (!rng.chance(namedDropPct('boss', tier))) continue;
+    const item = named[rng.int(named.length)]!;
     s.grants.push({ characterId: holder.characterId, itemDefId: item, source: 'monster', affixes: [] });
     pushLog(c, {
       t: 'loot',

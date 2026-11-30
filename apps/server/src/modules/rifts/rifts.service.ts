@@ -31,6 +31,7 @@ import {
   isGear,
   leaveRun,
   LOOT_ROLL_RULES,
+  RIFT_DROP_RULES,
   lootRollSeconds,
   lootRollComplete,
   qualityAfterDefeat,
@@ -285,8 +286,9 @@ const dropCard = (id: string, defId: string, specials: unknown) =>
 
 /** A dropped item for the reward popup (request #50): name and rarity. */
 /** Request #149: a material found in a Rift gets a quality by the Rift's tier. */
-const riftGrade = (rng: Rng, defId: string, tier: number): { grade?: number } =>
-  takesGrade(defId) === 'material' ? { grade: dropGrade(rng.int(100), tier) } : {};
+/** Request #172: Secret Room materials roll a better quality. */
+const riftGrade = (rng: Rng, defId: string, tier: number, bonus = 0): { grade?: number } =>
+  takesGrade(defId) === 'material' ? { grade: dropGrade(rng.int(100) + bonus, tier) } : {};
 
 const dropView = (id: string, defId: string, specials: unknown, inStorage = false) => ({
   id,
@@ -811,12 +813,20 @@ export class RiftsService {
             itemDefId: g.itemDefId,
             specials: g.affixes ?? rollDropAffixes(rng, g.itemDefId, rift.tier ?? 1),
             choices: {},
+            ...(g.source === 'secret_room'
+              ? { gradeBonus: RIFT_DROP_RULES.secretGradeBonus }
+              : {}),
           });
           continue;
         }
         const given = await giveItem(tx, g.characterId, g.itemDefId, {
           source: g.source,
-          ...riftGrade(rng, g.itemDefId, rift.tier ?? 1),
+          ...riftGrade(
+            rng,
+            g.itemDefId,
+            rift.tier ?? 1,
+            g.source === 'secret_room' ? RIFT_DROP_RULES.secretGradeBonus : 0,
+          ),
           // Rolled when found (request #50), by the Rift tier.
           specials: g.affixes ?? rollDropAffixes(rng, g.itemDefId, rift.tier ?? 1),
         });
@@ -946,6 +956,7 @@ export class RiftsService {
           new Rng(seedFrom(`${run.id}:grade:${i}`)),
           item.itemDefId,
           getRift(run.riftId)?.tier ?? 1,
+          item.gradeBonus ?? 0,
         ),
       });
       item.itemId = given.id;

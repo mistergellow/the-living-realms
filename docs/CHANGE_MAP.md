@@ -905,3 +905,10 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - Aparência única: `apps/web/src/shared/ui/filters.css` (`.bag-search`, `.people-search`, `.bag-filters .chip-btn`, `.grid-tools`). **Pesquisa/filtro novo** = usar estas classes (`bag-search` no input, `bag-filters` + `chip-btn` com `aria-selected`) e `ITEM_FILTERS`/`itemMatches` (`sheet/item-filters.ts`); não criar estilos próprios
 - Usado em: `ItemGrid.tsx` (`GridTools`), `CityPage.tsx` (armazém, mercado), `GuildPage.tsx`, `AbilitiesTab.tsx`, `Locals.tsx` (People, classes `people-*` com o mesmo aspeto)
+
+## Drops das Rifts (pedidos #171, #172)
+
+- Tabelas e regras: `packages/game-core/src/content/rifts.ts` — `rewards` (boss: 1 item por jogador), `lootRoom` (~70 % materiais, `LOOT_ROOM_MATERIAL_WEIGHT`), `secretRoom` (acessórios + materiais, `SECRET_ROOM_MATERIAL_WEIGHT`), `THEME_DROP_RULES` (materiais de monstros), `RIFT_GOLD_RULES`, `BOOK_DROP_RULES`/`bookDropPct` (livros), `NAMED_DROP_RULES`/`namedDropPct` (nomeados), `RIFT_DROP_RULES.secretGradeBonus`
+- Raridade e qualidade: `AFFIX_RULES.dropAffixWeightsByTier` (`affixes.ts`), `QUALITY_RULES.dropThresholds/dropPerTier` + `dropGrade` (`quality.ts`)
+- Onde se rola: `rift/run.ts` (`grant`, `rollMonsterDrops` — materiais por jogador, livros e nomeados por grupo; sala secreta), `apps/server/src/modules/rifts/rifts.service.ts` (`finish`: boss, Need/Greed, `riftGrade`)
+- Testes: `game-core/test/book-drops.test.ts`, `themed-drops.test.ts`, `apps/server/test/lobbies.test.ts`
