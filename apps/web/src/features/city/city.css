@@ -885,13 +885,12 @@
   flex-wrap: wrap;
 }
 
-/* Request #152: the blacksmith — pick on the left, the upgrade on the right. */
+/* Requests #152/#153: the blacksmith as an anvil. */
 .smith-grid {
   display: grid;
-  grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr);
-  gap: var(--space-3, 0.75rem);
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: var(--space-4, 1rem);
   align-items: start;
-  min-height: 0;
 }
 @media (max-width: 760px) {
   .smith-grid {
@@ -900,19 +899,27 @@
 }
 .smith-list {
   display: grid;
-  gap: 3px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-height: min(34rem, 60dvh);
+  gap: 0.6rem;
+  max-height: min(36rem, 62dvh);
   overflow-y: auto;
+}
+.smith-group {
+  display: grid;
+  gap: 3px;
+}
+.smith-group-title,
+.smith-section {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent, #c9a96a);
 }
 .smith-item {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.5rem;
   border: 0;
   border-left: 3px solid transparent;
   border-radius: 0.2rem;
@@ -925,13 +932,13 @@
   background: rgb(255 255 255 / 0.07);
 }
 .smith-item[aria-pressed='true'] {
-  border-left-color: var(--rarity, var(--accent));
-  background: color-mix(in srgb, var(--rarity, #c9a96a) 14%, transparent);
+  border-left-color: var(--torch-hi, #e8bd5f);
+  background: rgb(232 189 95 / 0.12);
 }
 .smith-item-icon {
   flex: none;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .smith-item-icon .item-icon {
   width: 100%;
@@ -940,166 +947,279 @@
 .smith-item-text {
   display: grid;
   min-width: 0;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 .smith-item-text strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.smith-tag {
+  margin-right: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 0.2rem;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 0.7rem;
+}
+.smith-ok {
+  color: #8bc34a;
+}
+.smith-bad {
+  color: #ef6f5f;
+}
 .smith-detail {
   display: grid;
-  gap: 0.7rem;
+  gap: 1rem;
   min-width: 0;
 }
-.smith-head {
-  display: flex;
+
+/* The anvil: now → after. */
+.smith-anvil {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 0.8rem;
-  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.4rem;
+  background: radial-gradient(ellipse at center, rgb(232 189 95 / 0.1), rgb(0 0 0 / 0.3) 70%);
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
+}
+.smith-piece {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+.smith-piece strong {
+  font-size: 1.1rem;
 }
 .smith-big {
-  flex: none;
-  width: 4.2rem;
-  height: 4.2rem;
+  position: relative;
+  width: 5rem;
+  height: 5rem;
 }
 .smith-big .item-icon {
   width: 100%;
   height: 100%;
 }
-.smith-title {
-  display: grid;
-  line-height: 1.15;
+.smith-after .smith-big {
+  filter: drop-shadow(0 0 0.8rem rgb(232 189 95 / 0.45));
 }
-.smith-title strong {
-  font-size: 1.25rem;
-}
-.smith-levels {
-  font-size: 1.1rem;
-}
-.smith-levels b {
-  color: var(--torch-hi, #e8bd5f);
-}
-.smith-arrow {
-  opacity: 0.6;
-}
-.smith-chance {
-  margin-left: auto;
-  display: grid;
-  justify-items: end;
-  gap: 0.2rem;
-  font-size: 0.9rem;
-}
-.smith-chance-bar {
-  width: 9rem;
-  height: 0.45rem;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 0.08);
-  overflow: hidden;
-}
-.smith-chance-bar i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #b3261e, #e0a43a 50%, #6abf69);
-  background-size: 9rem 100%;
-}
-.smith-cost {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-  gap: 0.45rem;
-}
-.smith-card {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.6rem;
+.smith-lvl {
+  position: absolute;
+  right: -0.4rem;
+  top: -0.4rem;
+  padding: 0.05rem 0.35rem;
   border-radius: 0.3rem;
-  background: rgb(0 0 0 / 0.25);
-  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
+  background: #e8bd5f;
+  color: #1a1208;
+  font-size: 0.85rem;
 }
-.smith-card[data-short] {
-  box-shadow: inset 0 0 0 1px rgb(214 80 60 / 0.7);
-  background: rgb(120 20 10 / 0.18);
+.smith-odds {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
 }
-.smith-card-icon {
-  position: relative;
-  flex: none;
+.smith-ring {
   display: grid;
   place-items: center;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #15100b 58%, transparent 59%),
+    conic-gradient(#e8bd5f var(--p), rgb(255 255 255 / 0.1) 0);
+  font-size: 1.15rem;
 }
-.smith-card-icon .item-icon {
+.smith-odds-arrow {
+  font-weight: 700;
+  color: #e8bd5f;
+}
+
+/* What changes. */
+.smith-compare table {
+  width: auto;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+.smith-compare th {
+  padding: 0.25rem 1.2rem 0.25rem 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.smith-compare td {
+  padding: 0.25rem 0.35rem;
+}
+.smith-now {
+  opacity: 0.75;
+}
+.smith-to {
+  opacity: 0.5;
+}
+.smith-next {
+  font-weight: 700;
+}
+.smith-gain {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  background: rgb(106 191 105 / 0.18);
+  color: #8bc34a;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* What it needs: big slots, missing ones red. */
+.smith-needs {
+  display: grid;
+  gap: 0.4rem;
+}
+.smith-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.smith-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  width: 9.5rem;
+  padding: 0.6rem 0.5rem 0.55rem;
+  border-radius: 0.35rem;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px rgb(139 195 74 / 0.45);
+  text-align: center;
+  line-height: 1.2;
+}
+.smith-slot-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.smith-slot-art .item-icon {
   width: 100%;
   height: 100%;
 }
 .smith-coin .icon {
-  width: 1.8rem;
-  height: 1.8rem;
+  width: 2.4rem;
+  height: 2.4rem;
   color: #e8bd5f;
 }
-.smith-qty {
+.smith-slot-mark {
   position: absolute;
-  right: -0.3rem;
-  bottom: -0.3rem;
-  padding: 0 0.25rem;
-  border-radius: 0.3rem;
-  background: rgb(0 0 0 / 0.8);
-  font-size: 0.8rem;
-}
-.smith-card-text {
+  right: -0.45rem;
+  top: -0.45rem;
   display: grid;
-  min-width: 0;
-  line-height: 1.25;
-}
-.smith-card-text .mat-min {
-  color: var(--rarity, var(--accent));
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: #4c7a2a;
+  color: #fff;
+  font-size: 0.8rem;
   font-weight: 700;
-  font-size: 0.75rem;
+}
+.smith-slot-count {
+  font-size: 1.05rem;
+}
+.smith-slot-count b {
+  font-size: 1.25rem;
+}
+.smith-slot-name {
+  font-size: 0.9rem;
+}
+.smith-slot-quality {
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--rarity);
+  color: var(--rarity);
+  font-size: 0.7rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+/* Missing: impossible to miss. */
+.smith-slot[data-short] {
+  background: rgb(140 20 10 / 0.3);
+  box-shadow:
+    inset 0 0 0 2px #d6503c,
+    0 0 0.9rem rgb(214 80 60 / 0.35);
+}
+.smith-slot[data-short] .smith-slot-art {
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+.smith-slot[data-short] .smith-slot-mark {
+  background: #c62828;
+}
+.smith-slot[data-short] .smith-slot-count b {
+  color: #ff7b6b;
+}
+.smith-slot-missing {
+  margin-top: 0.1rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.3rem;
+  background: #c62828;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
 .smith-scroll {
+  box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.35);
+  border: 1px dashed rgb(201 169 106 / 0.45);
   cursor: pointer;
 }
-.smith-scroll input {
-  accent-color: #e8bd5f;
-}
 .smith-scroll[data-on] {
-  box-shadow: inset 0 0 0 2px #e8bd5f;
+  box-shadow:
+    inset 0 0 0 2px #e8bd5f,
+    0 0 0.8rem rgb(232 189 95 / 0.3);
+  border-color: transparent;
 }
 .smith-scroll[data-none] {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
 }
-.smith-detail .upgrade-compare {
-  display: grid;
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
-  gap: 0.2rem 1rem;
-  align-items: start;
-  max-width: none;
+.smith-optional {
+  font-size: 0.78rem;
+  color: var(--text-muted);
 }
-.smith-detail .upgrade-compare > strong {
-  display: none;
+.smith-optional input {
+  accent-color: #e8bd5f;
+  vertical-align: -0.15em;
 }
-.smith-detail .compare-after {
-  grid-column: 2;
-  grid-row: 1 / span 3;
+
+.smith-foot {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgb(201 169 106 / 0.2);
 }
 .smith-risk {
+  flex: 1;
   margin: 0;
-  font-size: 0.88rem;
-  color: #e57373;
+  color: #ef8a7a;
 }
 .smith-risk[data-safe] {
   color: #9ccc65;
 }
 .smith-go {
-  justify-self: start;
-  min-width: 12rem;
+  min-width: 13rem;
+  font-size: 1rem;
+}
+.smith-go[data-missing] {
+  background: rgb(120 20 10 / 0.5);
+  border-color: #d6503c;
+  color: #ffb3a7;
+  opacity: 1;
 }
 .smith-rules {
-  margin-top: 0.6rem;
+  margin-top: 0.8rem;
 }
 .smith-rules summary {
   cursor: pointer;

@@ -3219,3 +3219,24 @@ ficaram num "How upgrades work" que se abre.
 Ficheiros: `CityPage.tsx` (`Blacksmith`, `UpgradeCompare`; saiu `ItemRow`),
 `city.css` (`.smith-*`), e2e `foundation.spec.ts`.
 
+### #153 — 2026-11-30 — Ferreiro mais organizado; o que falta bem óbvio
+
+**Pedido:** "a página do ferreiro está um bocado mal organizada. O compare
+também pode estar melhor. E depois os itens, especialmente os em falta, também
+podiam estar mais óbvio."
+
+**Resultado:** à esquerda, a lista dividida em **Weapons** e **Armour**, cada
+item com "Equipped" e "Ready for +N" (verde) ou "Missing items for +N"
+(vermelho). À direita, uma **bigorna**: o item agora → o item depois (com o
+selo +N), lado a lado e grandes, e a probabilidade num anel ao meio (passar o
+rato mostra o cartão). **What changes**: uma linha por número, "3 → 4" e o
+ganho num selo verde (+1). **Needed**: cada requisito numa casa grande com o
+ícone, "tens/precisas", o nome e a qualidade pedida; com tudo, um ✓ verde; em
+falta, a casa fica **vermelha, com ✕, o ícone apagado e "Missing N"**; o
+Blessing Scroll é uma casa opcional que se liga. O botão diz **"Upgrade to
++N"** ou exatamente o que falta ("Missing: 2 Leather, 1 Void Essence").
+
+Ficheiros: `CityPage.tsx` (`Blacksmith`, `SmithCompare`, `SmithNeed`; saíram
+`UpgradeCompare`/`CompareRow`), `city.css` (`.smith-*`), e2e
+`foundation.spec.ts`.
+

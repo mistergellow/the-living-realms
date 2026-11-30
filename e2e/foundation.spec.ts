@@ -561,8 +561,9 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.getByRole('tab', { name: 'Blacksmith' }).click();
   // Request #152: pick an item on the left; the right shows costs as item cards and the comparison.
   await page.getByTestId('blacksmith').getByTestId('smith-item-training_sword').first().click();
-  await expect(page.getByTestId('smith-detail')).toContainText('+0 → +1');
-  await expect(page.getByTestId('upgrade-compare')).toContainText('After the upgrade');
+  await expect(page.getByTestId('smith-detail')).toContainText('→ +1');
+  // Request #153: what changes, with the gain in green.
+  await expect(page.getByTestId('upgrade-compare')).toContainText('Base damage');
   await page.screenshot({ path: 'test-results/screens/13-blacksmith-compare.png' });
 });
 

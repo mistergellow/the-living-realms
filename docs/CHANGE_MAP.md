@@ -867,5 +867,5 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Ícones de itens nos textos (pedido #151)
 
 - `ItemText` (nomes de itens num texto → ícone + nome) e `ItemName` em `apps/web/src/features/items/ItemText.tsx` (+ `item-text.css`); ligados em `NearMessage`/`FormError` (todos os erros) e nas mensagens `city-message`. **Texto novo que nomeie itens** = usar `ItemText` ou `ItemName`. Um item novo é reconhecido pelo nome automaticamente (`ITEMS`)
-- Ferreiro (pedido #152): `Blacksmith` em `CityPage.tsx` — lista `smith-item-<defId>`, painel `smith-detail` com cartões `.smith-card` (ouro, `upgrade-material-<id>`, essência, scroll), `UpgradeCompare`, botão `Upgrade <nome>`; CSS `.smith-*` em `city.css`
+- Ferreiro (pedidos #152/#153): `Blacksmith` em `CityPage.tsx` — lista `smith-item-<defId>` (Weapons/Armour, pronto/em falta), `smith-detail` com a bigorna (agora → depois, anel da probabilidade), `SmithCompare` (`upgrade-compare`), casas `.smith-slot` de `SmithNeed` (ouro, `upgrade-material-<id>`, essência, scroll; `data-short` = em falta), botão `Upgrade <nome>` que diz o que falta; CSS `.smith-*` em `city.css`
 
