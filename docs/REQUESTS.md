@@ -173,6 +173,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D161 | Pedidos #143–#148: sem estação **Travel** no Here (viaja-se pelo World); **Guild** na barra de baixo em vez de Allies; os **Allies (amigos)** passam para o **canto superior direito**; a **guild só tem armazém depois de comprar terreno**; página da guild e **People** reorganizados; **sem rumores** | 2026-11-30 | `HomePage.tsx`, `GameShell.tsx`, `AlliesMenu.tsx`, `guilds.service.ts` |
 | D162 | Pedido #149: a **qualidade dos materiais conta** — o item feito herda a qualidade (números + efeitos bónus), materiais melhores dão mais sucesso, os comerciantes pagam mais, receitas avançadas e upgrades altos pedem qualidade mínima (melhor também serve, mas não compensa); a interface mostra bem o que se usa; no crafting e no ferreiro usam-se também os materiais do **armazém da cidade**; **cada capital tem o seu armazém**, que se pode **aumentar a pagar** (+20 lugares, preço a dobrar, máx. 400) | 2026-11-30 | `quality.ts`, `economy.ts` (`STORAGE_RULES`) |
 | D163 | Pedido #150: **armaduras também se melhoram até +10**. Pedido #151: **sempre que se fala de um item, mostrar o ícone** | 2026-11-30 | `upgradeQuote`, `ItemText.tsx` |
+| D164 | Pedido #156: metas a solo — **tier 1 aceitável com mau equipamento; tier 2 fácil com bom equipamento; tier 3 muito difícil mesmo com bom equipamento** (tiers 4–5 para grupos). Os números do pedido #155 (A190) já cumprem: T1 +0 39–60 %, T2 +5…+10 70–84 %, T3 +7…+10 10–22 % | 2026-11-30 | `RIFT_TIER_RULES.hpByTier/powerByTier` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -3303,4 +3304,14 @@ trio que se pede lá.
 Ficheiros: `content/rifts.ts` (`hpByTier`, `powerByTier`,
 `riftTierModifiers`), `scripts/simulate-balance.ts` (`GEAR`, `ARMOR_SETS`,
 `EXPECTED_GEAR`, `SIM=gear`, `SIM=expected`), teste `quality.test.ts`.
+
+### #156 — 2026-11-30 — Metas de dificuldade a solo por tier
+
+**Pedido:** "o tier 1 é aceitável com mau equipamento. O tier 2 é fácil solo
+com bom equipamento. Tier 3 muito difícil com bom equipamento (solo). Por aí."
+(D164)
+
+**Resultado:** a matriz do pedido #155 já cumpre (tier 1 com +0: 39–60 %;
+tier 2 com +5 a +10: 70–84 %; tier 3 com +7 a +10: 10–22 %). Ficou como meta
+para futuras afinações (`SIM=gear`); nenhum número mudou.
 
