@@ -154,6 +154,16 @@ describe('city services (request #50)', () => {
     ).json() as LocalsDto;
     expect(after.gold).toBe(1000 - 3 * o.price);
     expect(after.suppliers[0]!.offers[0]!.left).toBe(o.max - 3);
+    // Request #163: each item bought brings you closer to them…
+    expect(here.suppliers[0]!.friendship).toMatchObject({ level: 0, name: 'Stranger', points: 0 });
+    expect(after.suppliers[0]!.friendship.points).toBe(3);
+    // …and friends sell cheaper and keep more for you.
+    await t.dbHandle.sql`update npc_friendship set points = 30 where character_id = ${h.id}`;
+    const friend = (await getLocals()).json() as LocalsDto;
+    const f = friend.suppliers[0]!;
+    expect(f.friendship).toMatchObject({ name: 'Friend', discountPct: 10, extraStock: 4 });
+    expect(f.offers[0]!.price).toBe(Math.max(1, Math.round(o.basePrice * 0.9)));
+    expect(f.offers[0]!.max).toBe(o.max + 4);
     // The merchant: go where they stand.
     const m = here.merchant;
     expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);

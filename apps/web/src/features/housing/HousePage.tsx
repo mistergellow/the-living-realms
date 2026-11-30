@@ -73,6 +73,7 @@ function VisitPage({ owner }: { owner: string }) {
     <div className="screen-body">
       <div className="contain stack house" data-testid="house-visit">
         <PageHeader
+          back="/house"
           title={h ? `${h.owner}'s house` : 'A house'}
           lead={h ? `In ${h.capital}.` : ''}
           actions={
@@ -197,6 +198,7 @@ function MyHouse() {
     <div className="screen-body">
       <div className="contain stack house" data-testid="house">
         <PageHeader
+          back="/home"
           title={house ? 'Your house' : 'Residential district'}
           lead={
             house

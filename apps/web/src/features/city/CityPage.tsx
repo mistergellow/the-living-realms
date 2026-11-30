@@ -71,6 +71,7 @@ export function CityPage() {
     <div className="screen-body">
       <div className="contain stack city" data-testid="city">
         <PageHeader
+          back="/home"
           title={c?.capital ?? 'City'}
           lead="Buy and sell, keep your things safe and have your weapons and armour upgraded."
           actions={

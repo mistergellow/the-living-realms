@@ -53,3 +53,4 @@ export * from './housing.js';
 export * from './adventurer.js';
 export * from './content/furniture.js';
 export * from './quality.js';
+export * from './npc-friendship.js';

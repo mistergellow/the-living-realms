@@ -8,6 +8,7 @@ import {
   npcArtisans,
   npcOrders,
   npcSupply,
+  npcFriendship,
   worldEvents,
   type Character,
   type DbOrTx,
@@ -63,6 +64,9 @@ import {
   storageExpansion,
   upgradeMinGrade,
   armorValue,
+  friendshipOf,
+  friendPrice,
+  FRIENDSHIP_RULES,
   gradedPrice,
   gradeOf,
   gradeName,
@@ -830,8 +834,28 @@ export class CityService {
   // Anywhere on the map (not only capitals).
   // ---------------------------------------------------------------------------
 
+  /** Request #163: how close this hero is to each NPC (npc id → friendship). */
+  private async friendships(db: DbOrTx, c: Character) {
+    const rows = await db.select().from(npcFriendship).where(eq(npcFriendship.characterId, c.id));
+    const map = new Map(rows.map((r) => [r.npcId, r.points]));
+    return (npcId: string) => friendshipOf(map.get(npcId) ?? 0);
+  }
+
+  /** Request #163: every deal brings you closer to that NPC. */
+  private async befriend(tx: DbOrTx, c: Character, npcId: string, points: number) {
+    if (points <= 0) return;
+    await tx
+      .insert(npcFriendship)
+      .values({ characterId: c.id, npcId, points })
+      .onConflictDoUpdate({
+        target: [npcFriendship.characterId, npcFriendship.npcId],
+        set: { points: sql`${npcFriendship.points} + ${points}` },
+      });
+  }
+
   private async localsView(db: DbOrTx, c: Character, message?: string): Promise<LocalsDto> {
     const base = baseAttributesOf(c);
+    const friend = await this.friendships(db, c);
     const hex = { q: c.hexQ, r: c.hexR };
     const rows = await db.select().from(npcSupply).where(eq(npcSupply.characterId, c.id));
     const now = new Date();
@@ -860,23 +884,31 @@ export class CityService {
     return {
       gold: fresh?.gold ?? c.gold,
       poi: poi ? { ...poi, usedToday: !!used } : null,
-      suppliers: suppliersAt(hex).map((s) => ({
-        id: s.id,
-        name: s.name,
-        role: s.role,
-        offers: s.offers.map((o) => {
-          const row = rows.find((r) => r.supplierId === s.id && r.itemDefId === o.item);
-          return {
-            defId: o.item,
-            item: this.catalogueItem(o.item, base),
-            price: this.price(c, o.price),
-            left: row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock,
-            max: NPC_SUPPLY_RULES.stock,
-          };
-        }),
-      })),
+      suppliers: suppliersAt(hex).map((s) => {
+        // Request #163: friends sell cheaper and keep more for you.
+        const f = friend(s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          role: s.role,
+          friendship: f,
+          offers: s.offers.map((o) => {
+            const row = rows.find((r) => r.supplierId === s.id && r.itemDefId === o.item);
+            const left = row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock;
+            return {
+              defId: o.item,
+              item: this.catalogueItem(o.item, base),
+              price: friendPrice(this.price(c, o.price), f),
+              basePrice: this.price(c, o.price),
+              left: left + f.extraStock,
+              max: NPC_SUPPLY_RULES.stock + f.extraStock,
+            };
+          }),
+        };
+      }),
       merchant: {
         name: m.name,
+        friendship: friend(`merchant:${m.name}`),
         here: m.hex.q === hex.q && m.hex.r === hex.r,
         hex: m.hex,
         until: m.until.toISOString(),
@@ -884,7 +916,8 @@ export class CityService {
           index: o.index,
           defId: o.item,
           item: this.catalogueItem(o.item, base),
-          price: this.price(c, o.price),
+          price: friendPrice(this.price(c, o.price), friend(`merchant:${m.name}`)),
+          basePrice: this.price(c, o.price),
           bought: bought.some((b) => b.offerIndex === o.index),
         })),
       },
@@ -920,11 +953,14 @@ export class CityService {
       rows.find((r) => r.supplierId === this.caravanKey(k.def.id, k.trip) && r.itemDefId === key)
         ?.bought ?? 0;
     const R = CARAVAN_RULES;
+    const friend = await this.friendships(db, c);
     return all.map((k) => {
       const isHere = here.includes(k);
+      const f = friend(`caravan:${k.def.id}`);
       return {
         id: k.def.id,
         name: k.def.name,
+        friendship: f,
         here: isHere,
         hex: k.hex,
         state: k.state,
@@ -935,9 +971,10 @@ export class CityService {
               index: o.index,
               defId: o.item,
               item: this.catalogueItem(o.item, base),
-              price: this.price(c, o.price),
-              left: Math.max(0, R.stockPerTrip - used(k, `buy:${o.item}`)),
-              max: R.stockPerTrip,
+              price: friendPrice(this.price(c, o.price), f),
+              basePrice: this.price(c, o.price),
+              left: Math.max(0, R.stockPerTrip + f.extraStock - used(k, `buy:${o.item}`)),
+              max: R.stockPerTrip + f.extraStock,
             }))
           : [],
         buys: isHere
@@ -946,8 +983,8 @@ export class CityService {
               defId: o.item,
               item: this.catalogueItem(o.item, base),
               price: o.price,
-              left: Math.max(0, R.wantPerTrip - used(k, `sell:${o.item}`)),
-              max: R.wantPerTrip,
+              left: Math.max(0, R.wantPerTrip + f.extraStock - used(k, `sell:${o.item}`)),
+              max: R.wantPerTrip + f.extraStock,
               have: bag.filter((i) => i.itemDefId === o.item).reduce((n, i) => n + i.quantity, 0),
               // Request #149: better quality, better price.
               grades: [0, 1, 2, 3, 4]
@@ -996,7 +1033,9 @@ export class CityService {
             eq(npcSupply.itemDefId, itemKey),
           ),
         );
-      const cap = side === 'buy' ? CARAVAN_RULES.stockPerTrip : CARAVAN_RULES.wantPerTrip;
+      const f = (await this.friendships(tx, c))(`caravan:${k.def.id}`);
+      const cap =
+        (side === 'buy' ? CARAVAN_RULES.stockPerTrip : CARAVAN_RULES.wantPerTrip) + f.extraStock;
       const left = cap - (row?.bought ?? 0);
       const name = getItemDef(offer.item)?.name ?? offer.item;
       let soldPrice = offer.price;
@@ -1007,7 +1046,7 @@ export class CityService {
             : `They only want ${Math.max(0, left)} more from you this trip.`,
         );
       if (side === 'buy') {
-        await this.spendGold(tx, c, this.price(c, offer.price) * qty);
+        await this.spendGold(tx, c, friendPrice(this.price(c, offer.price), f) * qty);
         await giveItem(tx, c.id, offer.item, { qty, source: 'caravan', strict: true });
       } else {
         // Request #149: sell one quality; better pays more.
@@ -1037,6 +1076,7 @@ export class CityService {
           .set({ gold: sql`${characters.gold} + ${soldPrice * qty}` })
           .where(eq(characters.id, c.id));
       }
+      await this.befriend(tx, c, `caravan:${k.def.id}`, FRIENDSHIP_RULES.perItem * qty);
       await tx
         .insert(npcSupply)
         .values({
@@ -1050,7 +1090,7 @@ export class CityService {
           set: { bought: cap - left + qty },
         });
       return side === 'buy'
-        ? `You buy ${qty} × ${name} from the caravan for ${this.price(c, offer.price) * qty} gold.`
+        ? `You buy ${qty} × ${name} from the caravan for ${friendPrice(this.price(c, offer.price), f) * qty} gold.`
         : `You sell ${qty} × ${name} to the caravan for ${soldPrice * qty} gold.`;
     });
   }
@@ -1096,10 +1136,13 @@ export class CityService {
           ),
         );
       const now = new Date();
-      const left = row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock;
+      const f = (await this.friendships(tx, c))(s.id);
+      const left =
+        (row ? supplyLeft(row.bought, row.since, now) : NPC_SUPPLY_RULES.stock) + f.extraStock;
       if (left < qty)
         throw errors.validation(`${s.name} only has ${left} left for you. Come back later.`);
-      await this.spendGold(tx, c, this.price(c, offer.price) * qty);
+      await this.spendGold(tx, c, friendPrice(this.price(c, offer.price), f) * qty);
+      await this.befriend(tx, c, s.id, FRIENDSHIP_RULES.perItem * qty);
       await giveItem(tx, c.id, defId, { qty, source: 'npc', strict: true });
       const boughtNow = (row ? supplyBoughtNow(row.bought, row.since, now) : 0) + qty;
       await tx
@@ -1296,8 +1339,10 @@ export class CityService {
         .onConflictDoNothing()
         .returning();
       if (!inserted.length) throw errors.validation('You already bought that one.');
-      await this.spendGold(tx, c, this.price(c, offer.price));
+      const f = (await this.friendships(tx, c))(`merchant:${m.name}`);
+      await this.spendGold(tx, c, friendPrice(this.price(c, offer.price), f));
       await giveItem(tx, c.id, offer.item, { qty: 1, source: 'merchant', strict: true });
+      await this.befriend(tx, c, `merchant:${m.name}`, FRIENDSHIP_RULES.perMerchantBuy);
       return `${m.name} sells you ${getItemDef(offer.item)?.name ?? offer.item}.`;
     });
   }

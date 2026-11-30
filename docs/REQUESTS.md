@@ -176,6 +176,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D164 | Pedido #156: metas a solo — **tier 1 aceitável com mau equipamento; tier 2 fácil com bom equipamento; tier 3 muito difícil mesmo com bom equipamento** (tiers 4–5 para grupos). Os números do pedido #155 (A190) já cumprem: T1 +0 39–60 %, T2 +5…+10 70–84 %, T3 +7…+10 10–22 % | 2026-11-30 | `RIFT_TIER_RULES.hpByTier/powerByTier` |
 | D165 | Pedido #158: **para fabricar é preciso uma estação**: na capital usa-se a da cidade **a pagar por tentativa**; com a estação **em casa** (nessa capital) é **grátis**; no campo não se fabrica (a recolha continua no campo). As estações para casa **fabricam-se ou compram-se**. As melhorias do ferreiro ficam como estão (já se pagam) | 2026-11-30 | `STATION_RULES`, `PROFESSION_STATIONS` |
 | D166 | Pedido #161: **todas as capitais têm todas as estações** (forja, bancada…), por isso fabricar numa capital funciona sempre (a pagar). Pedido #162: o People abre **num ecrã próprio**; escolhe-se a pessoa e abrem-se **todas as interações** com ela (comprar, vender, explorar; rumores e quests entram depois como novos separadores) | 2026-11-30 | `PeoplePage` (`Locals.tsx`) |
+| D167 | Pedido #163: **amizade com os NPCs** — quanto mais negócio, mais gostam de nós, **vendem mais e mais barato**; mostrado na interação. A página People é a **página-tipo** (retrato grande em PNG sem moldura, estilo Darkest Dungeon; tooltips nos itens; separadores do tema; Back geral; animações) | 2026-11-30 | `npc-friendship.ts`, `Locals.tsx`, `BackButton.tsx` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -372,6 +373,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A189 | Ganho por nível de armadura (pedido #154) | Cada nível dá 10 % do valor da peça, **nunca menos de +1** (armadura e resistência mágica, se a peça a tiver). Ex.: capacete leve 2 → 3, 4 … 12 em +10; peitoral pesado 11 → 21. As Rifts não foram reequilibradas (a simulação usa equipamento +0) | `ARMOR_UPGRADE_RULES`, `armorValue` (`stats.ts`) |
 | A190 | Equipamento esperado por tier e força dos tiers (pedido #155) | Esperado: tier 1–2 +0; tier 3 +3 com 1 efeito; tier 4 +5 com 2; tier 5 +7 com 2 (conjunto médio). Inimigos (× sobre `baseHp`/`basePower`): vida 1 · 1,15 · 1,8 · 3,5 · 3,9; força 1 · 1,08 · 1,4 · 2,3 · 2,45 (tiers 1–2 iguais a antes). Com o esperado: solo T1 55 %, T2 21 %, T3 4 %; duo T3 80 %, T4 5 %; trio T3 100 %, T4 93 %, T5 73 % | `RIFT_TIER_RULES.hpByTier/powerByTier` (`content/rifts.ts`), `EXPECTED_GEAR` (`scripts/simulate-balance.ts`) |
 | A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
+| A192 | Amizade com NPCs (pedido #163) | +1 ponto por item comprado ou vendido; +3 por compra ao mercador ambulante. Níveis: Stranger 0, Acquaintance 10 (−5 %, +2 de stock), Friend 30 (−10 %, +4), Close friend 70 (−15 %, +6), Trusted 150 (−20 %, +10). Vale para os recolectores, as caravanas (por caravana; também querem comprar mais) e o mercador | `FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES` (`npc-friendship.ts`) |
 
 ---
 
@@ -3398,4 +3400,44 @@ Ficheiros: `EndOverlay.tsx`, `combat.css`, `ProfessionsPage.tsx`
 (`repair-pick`), `professions.css`, `Locals.tsx` (`PeoplePage`,
 `LocalsPanel` com separadores), `city.css`, `router.tsx` (`/people`),
 `HomePage.tsx`, `GameShell.tsx`; e2e `foundation.spec.ts`.
+
+### #163 — 2026-11-30 — People como página-tipo; amizade com os NPCs
+
+**Pedido:** gosta da página, mas: tirar o texto do mercador por baixo; o
+Back devia ser geral; os separadores estão cinzentos; retrato do NPC maior,
+em PNG sem moldura (placeholder ao estilo Darkest Dungeon); tooltip decente
+em cada item; o Sell desformata com as raridades; **nível de amizade com os
+NPCs** (mais interação → gostam mais → vendem mais e mais barato, mostrado
+na interação); o painel esquerdo "muito IA"; animações em tudo. (D167)
+
+**Resultado (A192):**
+
+- **Amizade:** cada NPC (recolector, caravana, mercador) guarda os teus pontos
+  (`npc_friendship`, migração 0034); cada item negociado dá +1 (+3 com o
+  mercador). Níveis Stranger → Trusted com desconto até −20 % e até +10 de
+  stock. No painel: corações, nível, vantagens ("−10% prices · +4 stock"),
+  barra e "12/30 to Friend"; os preços com desconto mostram o antigo riscado.
+- **Esquerda:** retratos como cartas à luz de vela — os não escolhidos a
+  preto e branco e escurecidos, o escolhido aceso, com brilho a pulsar e uma
+  vela por baixo; só esta coluna desliza se houver muita gente.
+- **Direita:** retrato grande sem moldura (PNG placeholder em
+  `features/city/npc/placeholder.png`, desenho em `art/npc/placeholder.svg`),
+  nome, papel, a fala, a amizade, separadores gravados com sublinhado
+  dourado, e os cartões dos itens com **tooltip completo** no ícone.
+- **Sell:** cada qualidade é um botão numa linha própria por baixo do item.
+- Tirada a linha do mercador no fundo.
+- **Back geral:** `BackButton` (volta para onde vieste, ou para um caminho
+  por defeito), no People, na capital, nas Rifts e nas casas (`PageHeader back`).
+- **Animações:** entrada escalonada dos retratos e dos cartões, retrato a
+  entrar, separadores com sublinhado que desliza, barra de amizade a encher,
+  cartões que sobem ao passar, botões que afundam ao clicar, vela a tremer;
+  desligadas com "reduzir movimento".
+
+Ficheiros: `game-core/npc-friendship.ts`, `schema.ts` (`npcFriendship`),
+migração 0034, `city.service.ts` (`friendships`, `befriend`, preços e
+stock), `shared/city.ts` (`FriendshipDto`, `basePrice`),
+`features/city/Locals.tsx` (reescrito), `people.css`, `city.css`,
+`npc/placeholder.png`, `shared/ui/BackButton.tsx` + `back-button.css`,
+`PageHeader.tsx`, `CityPage.tsx`, `RiftsPage.tsx`, `HousePage.tsx`; teste
+`city.test.ts`; TRUNCATE em `helpers.ts` e `worker.test.ts`.
 

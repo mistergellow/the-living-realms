@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520">
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#0b0806" stroke-width="2.2" />
+    </pattern>
+    <pattern id="hatch2" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+      <line x1="0" y1="0" x2="0" y2="5" stroke="#0b0806" stroke-width="1.6" />
+    </pattern>
+    <radialGradient id="face" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#c9a27c" />
+      <stop offset="0.55" stop-color="#8e6a4c" />
+      <stop offset="1" stop-color="#3b2a1e" />
+    </radialGradient>
+    <linearGradient id="cloak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5a4632" />
+      <stop offset="0.6" stop-color="#3a2c20" />
+      <stop offset="1" stop-color="#1c140e" />
+    </linearGradient>
+    <linearGradient id="scarf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a2a1c" />
+      <stop offset="1" stop-color="#3e130c" />
+    </linearGradient>
+  </defs>
+  <!-- shoulders / cloak -->
+  <path d="M40 520 C 45 430, 80 380, 140 352 L 200 372 L 262 350 C 322 378, 360 430, 364 520 Z"
+        fill="url(#cloak)" stroke="#0b0806" stroke-width="9" stroke-linejoin="round" />
+  <path d="M40 520 C 45 430, 80 380, 140 352 L 150 420 C 120 450, 100 490, 98 520 Z" fill="url(#hatch)" opacity="0.6" />
+  <path d="M364 520 C 360 430, 322 378, 262 350 L 270 440 C 300 470, 310 500, 312 520 Z" fill="url(#hatch)" opacity="0.55" />
+  <!-- strap and pouch -->
+  <path d="M120 372 L 300 520" stroke="#0b0806" stroke-width="22" />
+  <path d="M120 372 L 300 520" stroke="#6b4a2a" stroke-width="12" />
+  <rect x="262" y="452" width="64" height="56" rx="6" fill="#5e4026" stroke="#0b0806" stroke-width="7" transform="rotate(-12 294 480)" />
+  <!-- hood back -->
+  <path d="M96 250 C 90 130, 160 70, 208 72 C 268 74, 318 130, 310 252 C 306 320, 280 360, 262 372 L 140 372 C 118 350, 98 310, 96 250 Z"
+        fill="url(#cloak)" stroke="#0b0806" stroke-width="9" stroke-linejoin="round" />
+  <path d="M96 250 C 90 130, 160 70, 208 72 C 150 100, 128 170, 132 250 C 134 300, 140 340, 150 372 L 140 372 C 118 350, 98 310, 96 250 Z" fill="url(#hatch)" opacity="0.7" />
+  <!-- face in shadow of the hood -->
+  <path d="M146 218 C 146 168, 176 140, 206 140 C 240 140, 266 170, 264 220 C 262 270, 240 318, 205 326 C 170 318, 148 272, 146 218 Z"
+        fill="url(#face)" stroke="#0b0806" stroke-width="7" />
+  <!-- hood shadow over the brow -->
+  <path d="M140 200 C 150 150, 182 128, 206 128 C 236 128, 266 150, 272 202 C 250 178, 230 170, 206 170 C 180 170, 160 180, 140 200 Z" fill="#120c08" />
+  <path d="M146 218 C 148 260, 160 290, 178 306 L 170 240 Z" fill="url(#hatch2)" opacity="0.7" />
+  <!-- eyes: hollow, glinting -->
+  <path d="M168 214 C 178 206, 192 206, 198 214 C 190 220, 176 220, 168 214 Z" fill="#0b0806" />
+  <path d="M214 214 C 222 206, 236 206, 244 214 C 236 220, 222 220, 214 214 Z" fill="#0b0806" />
+  <circle cx="186" cy="213" r="2.6" fill="#e8d6a8" />
+  <circle cx="230" cy="213" r="2.6" fill="#e8d6a8" />
+  <!-- heavy brow lines and nose -->
+  <path d="M162 200 L 200 206 M 212 206 L 250 198" stroke="#0b0806" stroke-width="6" stroke-linecap="round" />
+  <path d="M206 214 L 198 252 L 214 256" fill="none" stroke="#0b0806" stroke-width="5" stroke-linejoin="round" />
+  <!-- scars / wrinkles -->
+  <path d="M238 236 L 250 262 M 166 240 L 172 258" stroke="#3a2418" stroke-width="3" />
+  <!-- scarf over the mouth -->
+  <path d="M150 262 C 170 284, 240 288, 262 258 C 266 300, 246 342, 206 350 C 166 344, 146 306, 150 262 Z"
+        fill="url(#scarf)" stroke="#0b0806" stroke-width="7" stroke-linejoin="round" />
+  <path d="M160 292 C 180 306, 230 308, 252 290 M 166 318 C 186 330, 226 330, 244 318" stroke="#2a0c07" stroke-width="4" fill="none" />
+  <path d="M206 350 C 186 344, 166 330, 156 300 L 206 340 Z" fill="url(#hatch2)" opacity="0.6" />
+  <!-- hood rim -->
+  <path d="M132 250 C 128 170, 160 118, 208 116 C 258 118, 286 172, 280 252" fill="none" stroke="#0b0806" stroke-width="8" />
+  <path d="M138 240 C 136 178, 164 132, 208 130" fill="none" stroke="#8a6a4a" stroke-width="3" opacity="0.7" />
+</svg>

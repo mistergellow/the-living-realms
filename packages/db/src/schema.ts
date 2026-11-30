@@ -819,6 +819,21 @@ export const npcSupply = pgTable(
   (t) => [primaryKey({ columns: [t.characterId, t.supplierId, t.itemDefId] })],
 );
 
+// Request #163: how close a hero is to each NPC (suppliers, caravans, the
+// wandering merchant); `npc_id` is the NPC's id in game-core.
+export const npcFriendship = pgTable(
+  'npc_friendship',
+  {
+    characterId: uuid('character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    npcId: text('npc_id').notNull(),
+    points: integer('points').notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.characterId, t.npcId] })],
+);
+
 // Request #109: one of each wandering-merchant offer per player and visit.
 export const merchantPurchases = pgTable(
   'merchant_purchases',

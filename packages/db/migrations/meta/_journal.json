@@ -239,6 +239,13 @@
       "when": 1796039648422,
       "tag": "0033_job_station_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796043122866,
+      "tag": "0034_npc_friendship",
+      "breakpoints": true
     }
   ]
 }

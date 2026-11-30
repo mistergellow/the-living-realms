@@ -140,7 +140,16 @@ export interface LocalsDto {
     id: string;
     name: string;
     role: string;
-    offers: Array<{ defId: string; item: ItemDto; price: number; left: number; max: number }>;
+    friendship: FriendshipDto;
+    offers: Array<{
+      defId: string;
+      item: ItemDto;
+      price: number;
+      /** Request #163: the price before your friend's discount. */
+      basePrice: number;
+      left: number;
+      max: number;
+    }>;
   }>;
   /** Request #110: the point of interest on this hex ([story] placeholder texts). */
   poi: {
@@ -153,10 +162,18 @@ export interface LocalsDto {
   } | null;
   merchant: {
     name: string;
+    friendship: FriendshipDto;
     here: boolean;
     hex: { q: number; r: number };
     until: string;
-    offers: Array<{ index: number; defId: string; item: ItemDto; price: number; bought: boolean }>;
+    offers: Array<{
+      index: number;
+      defId: string;
+      item: ItemDto;
+      price: number;
+      basePrice: number;
+      bought: boolean;
+    }>;
   };
   /** Request #124: the trade caravans — where each is, and its trade when it is here. */
   caravans: CaravanDto[];
@@ -164,9 +181,25 @@ export interface LocalsDto {
 }
 
 /** Request #124: a trade caravan on the road between two capitals. */
+/**
+ * Request #163: how close you are to an NPC — the closer, the cheaper they
+ * sell and the more they keep for you.
+ */
+export interface FriendshipDto {
+  level: number;
+  name: string;
+  points: number;
+  /** Points of the next level (null at the top). */
+  next: number | null;
+  nextName: string | null;
+  discountPct: number;
+  extraStock: number;
+}
+
 export interface CaravanDto {
   id: string;
   name: string;
+  friendship: FriendshipDto;
   /** Standing on your hex right now. */
   here: boolean;
   hex: { q: number; r: number };
@@ -181,6 +214,7 @@ export interface CaravanDto {
     defId: string;
     item: ItemDto;
     price: number;
+    basePrice: number;
     left: number;
     max: number;
   }>;

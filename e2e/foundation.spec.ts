@@ -496,7 +496,7 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   await expect(page.getByTestId('locals')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/10a-people.png' });
   // Request #148: no more rumours.
-  await page.getByRole('link', { name: '← Back' }).click();
+  await page.getByTestId('back-button').click();
   await expect(page.getByRole('button', { name: 'Rumours', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Crafts', exact: true }).click();
   // Request #51: two sections, Novice ranks, the starter rod in the bag.

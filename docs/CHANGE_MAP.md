@@ -885,3 +885,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Ecrã `/people` (`PeoplePage` em `features/city/Locals.tsx`, rota em `router.tsx`, estação People do `HomePage.tsx` é um link); `LocalsPanel` monta `Person { greeting, tabs[] }` — **interação nova com NPCs (rumores, quests…) = um separador novo** na pessoa; CSS `.people-*` em `city.css`
 - Fim da Rift: `EndOverlay.tsx` (`.end-banner`, `.end-tiles`, `.end-damage` em `combat.css`); reparar: `repair-pick` em `ProfessionsPage.tsx`
 
+## Amizade com NPCs e página-tipo (pedido #163, D167, A192)
+
+- Regras `packages/game-core/src/npc-friendship.ts` (`FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES`, `friendshipOf`, `friendPrice`); BD `npc_friendship` (migração 0034; **TRUNCATE** em `helpers.ts`/`worker.test.ts`); servidor `friendships`/`befriend` em `city.service.ts` (ids: `<supplierId>`, `caravan:<id>`, `merchant:<nome>`); contrato `FriendshipDto` e `basePrice` (`shared/city.ts`). **NPC novo com loja** = id próprio, `friendship` no DTO, `friendPrice` no preço e `befriend` na compra
+- Página-tipo: `Locals.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/city/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
+

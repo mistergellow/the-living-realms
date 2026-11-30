@@ -36,6 +36,7 @@ export function RiftsPage() {
     <div className="screen-body">
       <div className="contain stack">
         <PageHeader
+          back="/home"
           title="Rifts"
           lead="Dungeons of many doors: you never know what waits behind the next one — a fight, a rest, a strange event, treasure — until the boss. Stand on a Rift's hex to enter it, alone or with up to 3 others."
         />
