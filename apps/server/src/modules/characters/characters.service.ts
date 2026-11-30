@@ -20,6 +20,7 @@ import {
   STARTER_WEAPONS,
   validateCharacterName,
   validateCreationAllSpent,
+  ATTRIBUTE_RULES,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -140,6 +141,9 @@ export class CharactersService {
           attrIntellect: a.intellect,
           attrWill: a.will,
           attributePoints: attrs.unspent,
+          // Request #169: the free reset is only for characters made before
+          // the point buy moved to creation.
+          attributeResets: ATTRIBUTE_RULES.freeResets,
         });
         // Starter kit: the chosen weapon + basic armor, equipped.
         const kit: Array<{ defId: string; slot: string }> = [

@@ -376,7 +376,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
 | A192 | Amizade com NPCs (pedido #163) | +1 ponto por item comprado ou vendido; +3 por compra ao mercador ambulante. Níveis: Stranger 0, Acquaintance 10 (−5 %, +2 de stock), Friend 30 (−10 %, +4), Close friend 70 (−15 %, +6), Trusted 150 (−20 %, +10). Vale para os recolectores, as caravanas (por caravana; também querem comprar mais) e o mercador | `FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES` (`npc-friendship.ts`) |
 | A193 | Lojistas (pedido #166) | West Capital: Hilde Varn; East Capital: Osric Pell; North Capital: Brannoc the Stout (nomes provisórios); mesmo stock e preços da loja; com amizade (−5 … −20 %); +1 de amizade por item comprado ou vendido | `SHOPKEEPERS` (`economy.ts`) |
-| A194 | Reset dos atributos (pedido #169) | 1 reset total grátis por personagem (todos, antigos e novos): tudo volta a 5 e todos os pontos voltam a ser distribuídos na ficha (podem ser gastos aos poucos). "Suggested for <kit>" na criação: primeiro os atributos que as habilidades do kit usam (até 10, depois 4), o resto em Endurance — só um atalho | `ATTRIBUTE_RULES.freeResets` (`attributes.ts`), `suggestedAttributes` (`CharacterCreatePage.tsx`) |
+| A194 | Reset dos atributos (pedido #169) | 1 reset total grátis só para os personagens que já existiam (confirmado pelo dono; os novos nascem com o reset gasto): tudo volta a 5 e todos os pontos voltam a ser distribuídos na ficha (podem ser gastos aos poucos). "Suggested for <kit>" na criação: primeiro os atributos que as habilidades do kit usam (até 10, depois 4), o resto em Endurance — só um atalho | `ATTRIBUTE_RULES.freeResets` (`attributes.ts`), `suggestedAttributes` (`CharacterCreatePage.tsx`) |
 
 ---
 
@@ -3569,7 +3569,8 @@ mal organizado e não está com o aspeto bonito que andamos a tentar atingir".
   herói (Health, Mana, Initiative, Critical chance, Focus, Magic resist) mudam
   ao vivo e têm tooltip. Botões "Suggested for <kit>" e "Clear" (A194). Os
   kits passaram para a coluna esquerda.
-- Reset (A194): 1 reset total grátis por personagem; na ficha, "Reset points"
+- Reset (A194): 1 reset total grátis só para os personagens que já existiam
+  (confirmado: os novos nascem com ele gasto, `attribute_resets = 1`); na ficha, "Reset points"
   → confirmação → os pontos voltam a ser distribuídos ali mesmo.
 - Ficha (Equipment) refeita no aspeto do People: três painéis iluminados —
   herói num palco à luz de vela com o equipamento à volta e HP/Mana/Armor/

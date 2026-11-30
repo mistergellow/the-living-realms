@@ -137,7 +137,8 @@ describe('world', () => {
     expect(sheet.abilities.map((a: { id: string }) => a.id)).toContain('fireball');
     // Request #169: every creation point is spent at creation.
     expect(sheet.attributePoints).toBe(0);
-    expect(sheet.attributeResetsLeft).toBe(1);
+    // The free reset is only for characters made before request #169.
+    expect(sheet.attributeResetsLeft).toBe(0);
     const noNation = await t.app.inject({
       method: 'POST',
       url: '/api/characters',

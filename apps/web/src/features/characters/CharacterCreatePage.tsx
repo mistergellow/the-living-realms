@@ -283,7 +283,7 @@ export function CharacterCreatePage() {
           <span className="muted" style={{ fontSize: '0.85rem' }} data-testid="create-hint">
             {left > 0
               ? `Spend your ${left} remaining attribute point${left === 1 ? '' : 's'} to begin.`
-              : 'All points spent. You can reset them once later, on your hero sheet.'}
+              : 'All points spent. Choose well: there are no levels, gear adds more later.'}
           </span>
           <span className="spacer" />
           <button className="btn btn-primary btn-lg" type="submit" disabled={create.isPending || left !== 0}>

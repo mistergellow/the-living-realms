@@ -30,8 +30,9 @@ export const ATTRIBUTE_RULES = {
   /** Highest score allowed from creation points alone (equipment can exceed it). */
   creationMax: 10,
   /**
-   * Request #169: free full resets of the attribute points per character
-   * (provisional A194).
+   * Request #169: free full resets of the attribute points, only for
+   * characters made before the point buy moved to creation (new ones start
+   * with them used).
    */
   freeResets: 1,
 } as const;

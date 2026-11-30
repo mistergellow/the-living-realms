@@ -262,7 +262,17 @@ test('character system: attributes, starting weapon, sheet and equipment', async
   await page.getByTestId('stat-hp').hover();
   await expect(page.getByTestId('stat-tip')).toContainText('per Endurance');
   await page.screenshot({ path: 'test-results/screens/06-sheet.png', fullPage: true });
-  // Request #169: one free full reset; the points are spent again on the sheet.
+  // Request #169: one free full reset for characters made before the point buy
+  // moved to creation; new ones have none.
+  await expect(page.getByTestId('reset-attributes')).toHaveCount(0);
+  {
+    const { sql, close } = createDb(
+      process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
+    );
+    await sql`update characters set attribute_resets = 0 where name = ${name}`;
+    await close();
+  }
+  await page.reload();
   await page.getByTestId('reset-attributes').click();
   await page.getByTestId('reset-confirm').click();
   const allocate = page.getByTestId('allocate');

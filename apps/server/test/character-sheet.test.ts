@@ -256,7 +256,7 @@ describe('creation off-hand and attribute points', () => {
     expect(bad.json().error.details[0].path).toBe('startingOffhand');
   });
 
-  it('requires every creation point spent; one free full reset (request #169)', async () => {
+  it('requires every creation point spent; one free full reset for older characters (request #169)', async () => {
     const { cookie } = await registerUser(t.app);
     const saver = await createCharacter(t.app, cookie, 'Saver', {
       attributes: { might: 7, agility: 5, precision: 5, endurance: 5, intellect: 5, will: 5 },
@@ -265,6 +265,10 @@ describe('creation off-hand and attribute points', () => {
     expect(saver.json().error.details[0].path).toBe('attributes');
     const res = await createCharacter(t.app, cookie, 'Resetter');
     const id = res.json().character.id;
+    expect((await sheetOf(cookie, id)).attributeResetsLeft).toBe(0);
+    expect((await post(cookie, `/api/characters/${id}/attributes/reset`, {})).statusCode).toBe(400);
+    // A character from before request #169 (no reset used yet).
+    await t.dbHandle.sql`update characters set attribute_resets = 0 where id = ${id}`;
     const reset = await post(cookie, `/api/characters/${id}/attributes/reset`, {});
     expect(reset.statusCode).toBe(200);
     const after = reset.json() as CharacterSheetDto;
