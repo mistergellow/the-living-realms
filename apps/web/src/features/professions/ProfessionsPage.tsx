@@ -11,6 +11,7 @@ import {
   QUALITY_RULES,
   takesGrade,
 } from '@realms/game-core';
+import { ItemName, ItemText } from '../items/ItemText';
 import type {
   ActivityDto,
   ActivityResultDto,
@@ -198,9 +199,13 @@ export function JobBanner({ job, characterId }: { job: ProfessionJobDto; charact
               <span className="small" data-testid="job-materials">
                 {' '}
                 · using{' '}
-                {job.materials
-                  .map((m) => `${m.qty} × ${m.grade ? `${m.grade} ` : ''}${m.name}`)
-                  .join(', ')}
+                {job.materials.map((m, k) => (
+                  <span key={k}>
+                    {k > 0 && ', '}
+                    {m.qty} × {m.grade ? `${m.grade} ` : ''}
+                    <ItemText text={m.name} />
+                  </span>
+                ))}
               </span>
             )}
             <span className="muted small">
@@ -222,14 +227,22 @@ export function JobBanner({ job, characterId }: { job: ProfessionJobDto; charact
       ) : (
         <div className="row" style={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
           <span>
-            <strong>Job done:</strong> {r?.message}
+            <strong>Job done:</strong> {r && <ItemText text={r.message} />}
             {r && r.produced.length > 0 && (
               <>
                 {' '}
                 Got{' '}
-                {r.produced
-                  .map((o) => `${o.qty} × ${o.grade ? `${o.grade} ` : ''}${o.name}`)
-                  .join(', ')}
+                {r.produced.map((o, k) => (
+                  <span key={k}>
+                    {k > 0 && ', '}
+                    {o.qty} × {o.grade ? `${o.grade} ` : ''}
+                    {o.itemDefId ? (
+                      <ItemName defId={o.itemDefId}>{o.name}</ItemName>
+                    ) : (
+                      <ItemText text={o.name} />
+                    )}
+                  </span>
+                ))}
                 .
               </>
             )}{' '}
@@ -601,7 +614,14 @@ function ProfessionDetail({
           </div>
           {locked.length > 0 && (
             <p className="muted small" data-testid="locked-recipes" style={{ margin: 0 }}>
-              🔒 {locked.map((a) => `${a.name} (unlocks at ${a.rankName})`).join(' · ')}
+              🔒{' '}
+              {locked.map((a, k) => (
+                <span key={a.id}>
+                  {k > 0 && ' · '}
+                  {a.outputs[0] && <ItemName defId={a.outputs[0].itemDefId}>{a.name}</ItemName>}
+                  {!a.outputs[0] && a.name} (unlocks at {a.rankName})
+                </span>
+              ))}
             </p>
           )}
           {(() => {

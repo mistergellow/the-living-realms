@@ -559,9 +559,11 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   // Request #54: the blacksmith shows what an upgrade changes (request #130: under Workshops).
   await page.getByRole('tab', { name: 'Workshops' }).click();
   await page.getByRole('tab', { name: 'Blacksmith' }).click();
-  await page.getByTestId('blacksmith').locator('.city-row > .city-name > strong').first().hover();
-  await expect(page.getByTestId('upgrade-compare')).toContainText('→ +1');
-  await expect(page.getByTestId('upgrade-compare')).toContainText('After the upgrade');
+  // Request #150: armour is listed too — look at the first row's comparison.
+  const firstRow = page.getByTestId('blacksmith').locator('.city-row').first();
+  await firstRow.locator('.city-name > strong').hover();
+  await expect(firstRow.getByTestId('upgrade-compare')).toContainText('→ +1');
+  await expect(firstRow.getByTestId('upgrade-compare')).toContainText('After the upgrade');
   await page.screenshot({ path: 'test-results/screens/13-blacksmith-compare.png' });
 });
 

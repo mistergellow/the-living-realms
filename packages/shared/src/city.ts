@@ -54,8 +54,8 @@ export interface CityDto {
        * tooltip. `power` = bonus on the weapon's ability values (percent).
        */
       compare: {
-        now: { damage: { min: number; max: number }; power: number };
-        next: { damage: { min: number; max: number }; power: number };
+        now: UpgradeStatsDto;
+        next: UpgradeStatsDto;
       };
       /** The item as it would be after a successful upgrade. */
       preview: ItemDto;
@@ -205,6 +205,14 @@ export const supplyBuySchema = z.object({
 });
 export const merchantBuySchema = z.object({ index: z.number().int().min(0).max(10) });
 /** Request #124: buy from / sell to a caravan on your hex. */
+/** Request #54/#150: a weapon's or armour's numbers at one upgrade level. */
+export interface UpgradeStatsDto {
+  damage: { min: number; max: number };
+  power: number;
+  armor: number;
+  magicResist: number;
+}
+
 export const caravanTradeSchema = z.object({
   caravanId: z.string().min(1).max(64),
   index: z.number().int().min(0).max(10),

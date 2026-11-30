@@ -860,3 +860,11 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Drops das Rifts: `riftGrade` em `rifts.service.ts` (loot, achados e Need/Greed)
 - Ficha: `toOwned` (grade do equipamento), `toItemDto` (armadura/dano pela qualidade; raridade do equipamento continua pelos efeitos) em `sheet.service.ts`
 
+## Melhorias de armadura (pedido #150, A188)
+
+- `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`, `upgradeQuote` (`economy.ts`); `armorMultiplier` (`stats.ts`, usado em `computeStats`, `toItemDto` em `sheet.service.ts` e na comparação do ferreiro em `city.service.ts`); `UpgradeStatsDto` (`shared/city.ts`); web `Blacksmith`/`UpgradeCompare` (`CityPage.tsx`)
+
+## Ícones de itens nos textos (pedido #151)
+
+- `ItemText` (nomes de itens num texto → ícone + nome) e `ItemName` em `apps/web/src/features/items/ItemText.tsx` (+ `item-text.css`); ligados em `NearMessage`/`FormError` (todos os erros) e nas mensagens `city-message`. **Texto novo que nomeie itens** = usar `ItemText` ou `ItemName`. Um item novo é reconhecido pelo nome automaticamente (`ITEMS`)
+

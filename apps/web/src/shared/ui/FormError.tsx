@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError } from '../../lib/api';
+import { ItemText } from '../../features/items/ItemText';
 
 /*
  * Request #119: an error shows up next to what the player clicked (a bubble
@@ -77,7 +78,7 @@ export function NearMessage({
   if (!anchor)
     return (
       <div className={cls} role="alert" data-testid={testId}>
-        {message}
+        <ItemText text={message} />
       </div>
     );
   if (dismissed === value) return null;
@@ -92,7 +93,7 @@ export function NearMessage({
       style={{ left: x, top: below ? anchor.bottom + 8 : anchor.top - 8 }}
       onClick={() => setDismissed(value)}
     >
-      {message}
+      <ItemText text={message} />
     </div>,
     document.body,
   );

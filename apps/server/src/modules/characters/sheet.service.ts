@@ -52,7 +52,7 @@ import {
   type BaseAttributes,
   type AbilityDef,
   type OwnedItem,
-  gearGradeMultiplier,
+  armorMultiplier,
 } from '@realms/game-core';
 import {
   ErrorCode,
@@ -145,9 +145,12 @@ export function toItemDto(i: Item, base?: Attributes): ItemDto {
     slots: def?.slots ?? [],
     twoHanded: def?.twoHanded ?? false,
     bonuses: def?.bonuses ?? {},
-    // Request #149: crafted gear's quality scales its numbers.
-    armor: Math.round((def?.armor ?? 0) * (gear ? gearGradeMultiplier(i.grade) : 1)),
-    magicResist: Math.round((def?.magicResist ?? 0) * (gear ? gearGradeMultiplier(i.grade) : 1)),
+    // Request #149: crafted gear's quality scales its numbers; #150: so do
+    // armour upgrades.
+    armor: Math.round((def?.armor ?? 0) * armorMultiplier(i.upgradeLevel, gear ? i.grade : null)),
+    magicResist: Math.round(
+      (def?.magicResist ?? 0) * armorMultiplier(i.upgradeLevel, gear ? i.grade : null),
+    ),
     resists: def?.resists ?? null,
     weapon: weaponInfo(def?.weaponType, {
       upgradeLevel: i.upgradeLevel,

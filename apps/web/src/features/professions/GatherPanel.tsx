@@ -1,4 +1,5 @@
 import { JOB_RULES, jobSeconds } from '@realms/game-core';
+import { ItemName } from '../items/ItemText';
 import type { ActivityDto, JobResultDto, ProfessionDto } from '@realms/shared';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
@@ -212,11 +213,19 @@ function GatherBody({
           />
         </label>
         <p className="gather-expect small muted">
-          {expected.length
-            ? `Expected: ${expected
-                .map((e) => `~${e.qty >= 10 ? Math.round(e.qty) : e.qty.toFixed(1)} ${e.name}`)
-                .join(', ')}`
-            : 'Nothing to find here yet.'}
+          {expected.length ? (
+            <>
+              Expected:{' '}
+              {expected.map((e, k) => (
+                <span key={e.id}>
+                  {k > 0 && ', '}~{e.qty >= 10 ? Math.round(e.qty) : e.qty.toFixed(1)}{' '}
+                  <ItemName defId={e.id}>{e.name}</ItemName>
+                </span>
+              ))}
+            </>
+          ) : (
+            'Nothing to find here yet.'
+          )}
           {a.points > 0 ? ` · up to +${a.points * n} Mastery` : ''}
         </p>
         <div className="gather-buttons">

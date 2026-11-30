@@ -13,6 +13,8 @@ import {
   takesGrade,
   upgradeMinGrade,
   weaponDamage,
+  upgradeQuote,
+  armorMultiplier,
 } from '../src/index.js';
 
 describe('material quality (request #149)', () => {
@@ -51,6 +53,14 @@ describe('material quality (request #149)', () => {
     expect(takesGrade('leather')).toBe('material');
     expect(takesGrade('leather_cap')).toBe('gear');
     expect(takesGrade('healing_draught')).toBeNull();
+  });
+
+  it('armour upgrades: the material of its class, numbers up like weapons (request #150)', () => {
+    const q = upgradeQuote('leather_cap', 3);
+    expect(q.ok && q.quote.material).toEqual({ item: 'leather', qty: 1 });
+    expect(upgradeQuote('leather_cap', 10).ok).toBe(false);
+    expect(armorMultiplier(10, null)).toBeCloseTo(2);
+    expect(armorMultiplier(0, 4)).toBeCloseTo(1.15);
   });
 
   it('storage: +20 slots, the price doubling, up to the maximum', () => {

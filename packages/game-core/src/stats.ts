@@ -1,4 +1,5 @@
 import { gearGradeMultiplier } from './quality-core.js';
+import { upgradeMultiplier } from './content/weapons.js';
 import type { Attributes, DerivedStatsDto, GearCombatEffects } from '@realms/shared';
 import { namedEffects } from './content/named.js';
 import { addAttributes } from './attributes.js';
@@ -104,12 +105,13 @@ export function computeStats(base: Attributes, items: OwnedItem[] = []): Charact
     equipped.flatMap((i) => [...(i.affixes ?? []), ...namedEffects(i.def, i.upgradeLevel)]),
   );
   const attributes = addAttributes(base, ...equipped.map((i) => i.def.bonuses ?? {}), g.attributes);
-  // Request #149: crafted quality scales armor and resistance.
-  const graded = (v: number | undefined, grade: number | null | undefined) =>
-    Math.round((v ?? 0) * gearGradeMultiplier(grade));
-  const armor = equipped.reduce((sum, i) => sum + graded(i.def.armor, i.grade), 0) + g.stats.armor;
+  // Request #149: crafted quality scales armor and resistance; request #150:
+  // armour upgrades (+1…+10) raise them like weapon levels do.
+  const graded = (v: number | undefined, i: (typeof equipped)[number]) =>
+    Math.round((v ?? 0) * armorMultiplier(i.upgradeLevel, i.grade));
+  const armor = equipped.reduce((sum, i) => sum + graded(i.def.armor, i), 0) + g.stats.armor;
   const resist =
-    equipped.reduce((sum, i) => sum + graded(i.def.magicResist, i.grade), 0) + g.stats.magicResist;
+    equipped.reduce((sum, i) => sum + graded(i.def.magicResist, i), 0) + g.stats.magicResist;
   const d = deriveStats(attributes, armor, resist);
   const stats: DerivedStatsDto = {
     ...d,
@@ -176,4 +178,12 @@ export function attributeEffects(k: keyof Attributes): string[] {
         scale,
       ];
   }
+}
+
+/** Request #150: armour and magic resistance multiplier of a piece (upgrade × quality). */
+export function armorMultiplier(
+  level: number | undefined,
+  grade: number | null | undefined,
+): number {
+  return upgradeMultiplier(level ?? 0) * gearGradeMultiplier(grade);
 }

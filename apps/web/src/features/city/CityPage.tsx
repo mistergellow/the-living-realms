@@ -1,4 +1,5 @@
 import type { CityDto, ItemDto } from '@realms/shared';
+import { ItemName, ItemText } from '../items/ItemText';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
@@ -71,7 +72,7 @@ export function CityPage() {
       <div className="contain stack city" data-testid="city">
         <PageHeader
           title={c?.capital ?? 'City'}
-          lead="Buy and sell, keep your things safe and have your weapons upgraded."
+          lead="Buy and sell, keep your things safe and have your weapons and armour upgraded."
           actions={
             c && (
               <span className="city-purse" data-testid="city-gold">
@@ -118,7 +119,7 @@ export function CityPage() {
         <FormError error={city.error ?? action.error} />
         {c?.message && (
           <p className="city-message" data-testid="city-message" data-result={c.upgrade?.result}>
-            {c.message}
+            <ItemText text={c.message} />
           </p>
         )}
         {c && tab === 'shop' && <Shop city={c} busy={action.isPending} run={run} />}
@@ -879,6 +880,7 @@ function Storage({ city, busy, run }: Props) {
 
 function Blacksmith({ city, busy, run }: Props) {
   const [blessing, setBlessing] = useState(false);
+  // Weapons and (request #150) armour.
   const weapons = [
     ...Object.values(city.sheet.equipment).filter((i): i is ItemDto => !!i),
     ...city.sheet.inventory,
@@ -889,11 +891,13 @@ function Blacksmith({ city, busy, run }: Props) {
         <span>Blacksmith</span>
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
-        +1 to +3: gold and luck. +4 to +10: also the material of the weapon&apos;s family —{' '}
+        Weapons and armour go up to +10. +1 to +3: gold and luck. +4 to +10: also a material — the
+        weapon&apos;s family material, or for armour <ItemName defId="leather" /> (light),{' '}
+        <ItemName defId="linen" /> (medium) or <ItemName defId="iron_ingot" /> (heavy) —{' '}
         <strong>Fine</strong> or better for +4/+5, <strong>Superior</strong> for +6/+7,{' '}
         <strong>Exceptional</strong> for +8 to +10 (the poorest that qualifies is used, from your
-        bag or this city&apos;s storage). A failed upgrade <strong>destroys the weapon</strong> —
-        unless you use a Blessing Scroll: then it only loses 1 level.{' '}
+        bag or this city&apos;s storage). A failed upgrade <strong>destroys the item</strong> —
+        unless you use a <ItemName defId="blessing_scroll" />: then it only loses 1 level.{' '}
         <strong>The gold, the materials and the scroll are always used up</strong>, even when the
         upgrade fails.
       </p>
@@ -904,7 +908,7 @@ function Blacksmith({ city, busy, run }: Props) {
           disabled={city.blessingScrolls === 0}
           onChange={(e) => setBlessing(e.target.checked)}
         />
-        Use a Blessing Scroll ({city.blessingScrolls} in your bag)
+        Use a <ItemName defId="blessing_scroll" /> ({city.blessingScrolls} in your bag)
       </label>
       <ul className="city-list">
         {weapons.map((w) => {
@@ -916,7 +920,12 @@ function Blacksmith({ city, busy, run }: Props) {
             <ItemRow key={w.id} item={w} tip={<UpgradeCompare item={w} quote={q} />}>
               <span className="muted small">
                 → +{q.toLevel} · {Math.round(q.chance * 100)}% · {q.gold} gold
-                {q.essence && ` · ${q.essence.qty} × ${q.essence.name} (${q.essence.have})`}
+                {q.essence && (
+                  <>
+                    {' · '}
+                    {q.essence.qty} × <ItemName defId={q.essence.defId} /> ({q.essence.have})
+                  </>
+                )}
               </span>
               {/* Request #149: what quality it needs and what will go in. */}
               {q.material && (
@@ -1008,11 +1017,33 @@ function UpgradeCompare({ item, quote }: { item: ItemDto; quote: CityDto['upgrad
       <strong>
         {item.name} → +{quote.toLevel}
       </strong>
-      <CompareRow label="Base damage" now={dmg(now.damage)} next={dmg(next.damage)} />
-      <CompareRow label="Weapon abilities" now={`+${now.power}`} next={`+${next.power}`} unit="%" />
+      {item.kind === 'armor' ? (
+        // Request #150: armour upgrades raise armour and magic resistance.
+        <>
+          <CompareRow label="Armor" now={`${now.armor}`} next={`${next.armor}`} />
+          {(now.magicResist > 0 || next.magicResist > 0) && (
+            <CompareRow
+              label="Magic resist"
+              now={`${now.magicResist}`}
+              next={`${next.magicResist}`}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          <CompareRow label="Base damage" now={dmg(now.damage)} next={dmg(next.damage)} />
+          <CompareRow
+            label="Weapon abilities"
+            now={`+${now.power}`}
+            next={`+${next.power}`}
+            unit="%"
+          />
+        </>
+      )}
       <p className="muted small" style={{ margin: '0.3rem 0' }}>
-        Success chance {Math.round(quote.chance * 100)}%. On failure the weapon breaks, unless you
-        use a Blessing Scroll. The cost is paid either way.
+        Success chance {Math.round(quote.chance * 100)}%. On failure the{' '}
+        {item.kind === 'armor' ? 'armour' : 'weapon'} breaks, unless you use a Blessing Scroll. The
+        cost is paid either way.
       </p>
       <div className="compare-after">
         <span className="muted small">After the upgrade</span>
@@ -1080,7 +1111,7 @@ function Market() {
       <FormError error={action.error} />
       {m.message && (
         <p className="city-message" data-testid="market-message">
-          {m.message}
+          <ItemText text={m.message} />
         </p>
       )}
       <div className="storage-cols">

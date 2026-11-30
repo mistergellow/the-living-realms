@@ -1,5 +1,5 @@
 import type { ItemKind } from '@realms/shared';
-import { getItemDef, type ItemDefId } from './items.js';
+import { getItemDef, type ArmorClass, type ItemDefId } from './items.js';
 import type { WeaponType } from './weapons.js';
 
 /*
@@ -201,27 +201,54 @@ export interface UpgradeQuote {
 /** Request #97 (D140, PROVISIONAL A153): Void Essence per upgrade, by target level. */
 export const VOID_ESSENCE_STEPS: Readonly<Record<number, number>> = { 8: 1, 9: 2, 10: 3 };
 
-/** What the next upgrade of a weapon costs, or why it cannot be upgraded. */
+/**
+ * Request #150 (A188): armour is upgraded too, up to +10, with the same gold,
+ * chances and Void Essence as weapons; from +4 it takes the material of its
+ * class (quality ladder of request #149 included). Each level adds the same
+ * percentage to its armour and magic resistance as a weapon level does.
+ */
+export const ARMOR_UPGRADE_MATERIALS: Readonly<Record<ArmorClass, ItemDefId>> = {
+  light: 'leather',
+  medium: 'linen',
+  heavy: 'iron_ingot',
+};
+
+/** The material an item's upgrades need from +4 on (null = it cannot be upgraded). */
+export function upgradeMaterial(defId: string): ItemDefId | null {
+  const def = getItemDef(defId);
+  if (!def) return null;
+  if (def.kind === 'weapon') {
+    const family = weaponFamily(def.weaponType);
+    return family ? WEAPON_FAMILIES[family].material : null;
+  }
+  if (def.kind === 'armor') return ARMOR_UPGRADE_MATERIALS[def.armorClass ?? 'medium'];
+  return null;
+}
+
+/** What the next upgrade of a weapon or armour costs, or why it cannot be upgraded. */
 export function upgradeQuote(
   defId: string,
   level: number,
 ): { ok: true; quote: UpgradeQuote } | { ok: false; reason: string } {
   const def = getItemDef(defId);
-  if (!def || def.kind !== 'weapon') return { ok: false, reason: 'Only weapons can be upgraded.' };
-  const family = weaponFamily(def.weaponType);
-  if (!family) return { ok: false, reason: 'This weapon cannot be upgraded.' };
+  if (!def || (def.kind !== 'weapon' && def.kind !== 'armor'))
+    return { ok: false, reason: 'Only weapons and armour can be upgraded.' };
+  const material = upgradeMaterial(defId);
+  if (!material) return { ok: false, reason: 'This item cannot be upgraded.' };
   const toLevel = level + 1;
   const step = UPGRADE_STEPS[toLevel];
-  if (!step) return { ok: false, reason: 'This weapon is already +10.' };
+  if (!step)
+    return {
+      ok: false,
+      reason: `This ${def.kind === 'armor' ? 'armour' : 'weapon'} is already +10.`,
+    };
   return {
     ok: true,
     quote: {
       toLevel,
       gold: step.gold,
       chance: step.chance,
-      material: step.materials
-        ? { item: WEAPON_FAMILIES[family].material, qty: step.materials }
-        : null,
+      material: step.materials ? { item: material, qty: step.materials } : null,
       essence: VOID_ESSENCE_STEPS[toLevel]
         ? { item: 'void_essence', qty: VOID_ESSENCE_STEPS[toLevel]! }
         : null,

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ItemText } from '../items/ItemText';
 import { useState, type ReactNode } from 'react';
 import type { ItemDto } from '@realms/shared';
 import { FormError } from '../../shared/ui/FormError';
@@ -178,7 +179,11 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   return (
     <div className="locals" data-testid="locals">
       <FormError error={locals.error ?? action.error} />
-      {d.message && <p className="city-message">{d.message}</p>}
+      {d.message && (
+        <p className="city-message">
+          <ItemText text={d.message} />
+        </p>
+      )}
       {people.length === 0 ? (
         <p className="muted small" style={{ margin: 0 }}>
           Nobody lives here.

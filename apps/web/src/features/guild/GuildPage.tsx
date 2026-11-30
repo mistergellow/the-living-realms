@@ -1,4 +1,5 @@
 import type { GuildViewDto, ItemDto } from '@realms/shared';
+import { ItemText } from '../items/ItemText';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -32,7 +33,7 @@ export function GuildPage() {
         <FormError error={guild.error ?? action.error} />
         {v?.message && (
           <p className="city-message" data-testid="guild-message">
-            {v.message}
+            <ItemText text={v.message} />
           </p>
         )}
         {v && !v.guild && <NoGuild v={v} run={run} busy={action.isPending} />}

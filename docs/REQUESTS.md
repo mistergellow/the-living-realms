@@ -172,6 +172,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D160 | Pedido #140: **dungeons fixas no mundo** (grutas, criptas, ruínas, minas, torres) = **Rifts permanentes** (mapa ramificado até um boss, solo ou lobby; nunca fecham); **loot 1× por dia** por personagem (pode repetir sem loot); **~2 por região** (uma fácil perto da capital, uma difícil longe), tiers 1–5 | 2026-11-30 | `content/dungeons.ts`, `world-map.ts` |
 | D161 | Pedidos #143–#148: sem estação **Travel** no Here (viaja-se pelo World); **Guild** na barra de baixo em vez de Allies; os **Allies (amigos)** passam para o **canto superior direito**; a **guild só tem armazém depois de comprar terreno**; página da guild e **People** reorganizados; **sem rumores** | 2026-11-30 | `HomePage.tsx`, `GameShell.tsx`, `AlliesMenu.tsx`, `guilds.service.ts` |
 | D162 | Pedido #149: a **qualidade dos materiais conta** — o item feito herda a qualidade (números + efeitos bónus), materiais melhores dão mais sucesso, os comerciantes pagam mais, receitas avançadas e upgrades altos pedem qualidade mínima (melhor também serve, mas não compensa); a interface mostra bem o que se usa; no crafting e no ferreiro usam-se também os materiais do **armazém da cidade**; **cada capital tem o seu armazém**, que se pode **aumentar a pagar** (+20 lugares, preço a dobrar, máx. 400) | 2026-11-30 | `quality.ts`, `economy.ts` (`STORAGE_RULES`) |
+| D163 | Pedido #150: **armaduras também se melhoram até +10**. Pedido #151: **sempre que se fala de um item, mostrar o ícone** | 2026-11-30 | `upgradeQuote`, `ItemText.tsx` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -364,6 +365,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A185 | Armazém por cidade (pedido #149) | Base 200 por capital; +20 lugares por compra, 500 ouro a dobrar (500, 1000, 2000…), máximo 400. O que estava no armazém único passou para a capital da nação do herói; loot que não cabe na mochila vai para a capital onde se está, ou senão para a da nação | `STORAGE_RULES`, `storageExpansion` (`economy.ts`), `overflowCity` (`bag.ts`) |
 | A186 | Qualidade no crafting (pedido #149) | O item feito tem a qualidade do **pior** material usado; equipamento: números −5 % (Poor) … +15 % (Exceptional) e efeitos bónus Fine 1, Superior 2, Exceptional 3; materiais feitos guardam a qualidade (minério → lingote → espada); +4 pontos de sucesso por grau acima do mínimo da receita; mínimo por rank da receita: Novice qualquer, Apprentice Common, Journeyman+ Fine; caravanas pagam ×0,7 / ×1 / ×1,4 / ×2 / ×3; materiais das Rifts: 0–99 + 15 por tier acima de 1 (Poor < 20, Common < 70, Fine < 92, Superior < 110). Por omissão usa-se a qualidade mais barata que chega | `QUALITY_RULES` (`quality.ts`) |
 | A187 | Qualidade nos upgrades (pedido #149) | +1…+3 qualquer, +4/+5 Fine, +6/+7 Superior, +8…+10 Exceptional; gasta-se o pior que serve (mochila, depois armazém desta cidade). A Void Essence e o Blessing Scroll não pedem qualidade | `upgradeMinGrade` (`quality.ts`) |
+| A188 | Melhorias de armadura (pedido #150) | Mesmo ouro, probabilidades, Void Essence e escada de qualidade das armas; a partir de +4 pede o material da classe: leve **Leather**, média **Linen**, pesada **Iron Ingot**; cada nível +10 % à armadura e à resistência mágica (como as armas); só armaduras (escudos e acessórios não) | `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial` (`economy.ts`), `armorMultiplier` (`stats.ts`) |
 
 ---
 
@@ -3162,4 +3164,39 @@ web `ProfessionsPage.tsx` (`MaterialPicker`), `CityPage.tsx` (armazém e
 ferreiro), `Locals.tsx` (caravanas), CSS; testes `quality.test.ts`,
 `city.test.ts`, `professions.test.ts`, TRUNCATE em `helpers.ts` e
 `worker.test.ts`.
+
+### #150 — 2026-11-30 — Melhorar armaduras até +10
+
+**Pedido:** "também quero que dê para melhorar armaduras. Não está a dar de
+momento. Até +10." (D163)
+
+**Resultado (A188):** o ferreiro lista armas **e armaduras**; mesmas regras
+das armas (ouro, probabilidade, quebra/Blessing Scroll, Void Essence nos +8 a
++10, qualidade mínima do pedido #149); a partir de +4 a armadura pede
+Leather (leve), Linen (média) ou Iron Ingot (pesada); cada nível dá +10 % de
+armadura e resistência mágica (também na ficha e no combate); a comparação
+mostra Armor/Magic resist em vez de dano.
+
+Ficheiros: `economy.ts` (`ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`,
+`upgradeQuote`), `stats.ts` (`armorMultiplier`), `sheet.service.ts`,
+`city.service.ts` (comparação), `shared/city.ts` (`UpgradeStatsDto`),
+`CityPage.tsx` (`Blacksmith`, `UpgradeCompare`); testes `quality.test.ts`,
+`city.test.ts`, e2e `foundation.spec.ts`.
+
+### #151 — 2026-11-30 — Ícones sempre que se fala de itens
+
+**Pedido:** "quando falas em itens, mete sempre os ícones deles por favor."
+(D163)
+
+**Resultado:** novo `ItemText` (encontra nomes de itens num texto e põe o
+ícone ao lado) e `ItemName` (ícone + nome). Usados nas mensagens das cidades,
+mercado, trocas, correio, guild, casa e People, em todos os erros (bolha junto
+ao clique), no trabalho a correr e no resultado, no "Expected" da recolha, nas
+receitas bloqueadas e nos textos do ferreiro (materiais das armaduras, Void
+Essence, Blessing Scroll). **Regra para o futuro:** texto novo que nomeie
+itens usa `ItemText`/`ItemName`.
+
+Ficheiros: `features/items/ItemText.tsx`, `item-text.css`, `FormError.tsx`,
+`CityPage.tsx`, `Trade.tsx`, `Locals.tsx`, `GuildPage.tsx`, `HousePage.tsx`,
+`ProfessionsPage.tsx`, `GatherPanel.tsx`.
 

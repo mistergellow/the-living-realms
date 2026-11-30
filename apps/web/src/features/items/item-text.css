@@ -1,0 +1,20 @@
+/* Request #151: an item named in a text shows its icon. */
+.item-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.item-mention .item-icon {
+  display: inline-block;
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 0.2em;
+}
+.item-mention .item-icon svg,
+.item-mention .item-icon img {
+  width: 100%;
+  height: 100%;
+}

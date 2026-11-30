@@ -49,6 +49,22 @@ const give = async (h: H, defId: string, qty = 1, upgrade = 0, grade: number | n
 };
 
 describe('city services (request #50)', () => {
+  it('armour is upgraded too, up to +10, with the material of its class (request #150)', async () => {
+    const h = await hero(10_000);
+    const cap = await give(h, 'leather_cap', 1, 0);
+    let quote = ((await get(h)).json() as CityDto).upgrades[cap]!;
+    expect(quote.toLevel).toBe(1);
+    expect(quote.compare.next.armor).toBeGreaterThanOrEqual(quote.compare.now.armor);
+    const capped = await give(h, 'leather_cap', 1, 3);
+    quote = ((await get(h)).json() as CityDto).upgrades[capped]!;
+    expect(quote.material).toMatchObject({ defId: 'leather', qty: 1, minGrade: 2 });
+    await give(h, 'leather', 1, 0, 2);
+    const ok = (await post(h, 'blacksmith/upgrade', { itemId: capped })).json() as CityDto;
+    expect(['success', 'destroyed']).toContain(ok.upgrade!.result);
+    const top = await give(h, 'leather_cap', 1, 10);
+    expect(((await get(h)).json() as CityDto).upgrades[top]).toBeUndefined();
+  });
+
   it('blacksmith upgrades need good enough materials, the poorest that qualifies first (request #149)', async () => {
     const h = await hero(10_000);
     const blade = await give(h, 'training_sword', 1, 3);

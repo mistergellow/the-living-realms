@@ -62,6 +62,7 @@ import {
   upgradeQuote,
   storageExpansion,
   upgradeMinGrade,
+  armorMultiplier,
   gradedPrice,
   gradeOf,
   gradeName,
@@ -503,10 +504,17 @@ export class CityService {
         if (price !== null) sellPrices[i.id] = price;
       }
       const q = upgradeQuote(i.itemDefId, i.upgradeLevel);
-      const type = getItemDef(i.itemDefId)?.weaponType;
+      const idef = getItemDef(i.itemDefId);
+      const type = idef?.weaponType;
       const at = (level: number) => ({
-        damage: weaponInfo(type, { upgradeLevel: level })?.baseDamage ?? { min: 0, max: 0 },
+        damage: weaponInfo(type, { upgradeLevel: level, grade: i.grade })?.baseDamage ?? {
+          min: 0,
+          max: 0,
+        },
         power: Math.round((upgradeMultiplier(level) - 1) * 100),
+        // Request #150: armour upgrades raise armour and magic resistance.
+        armor: Math.round((idef?.armor ?? 0) * armorMultiplier(level, i.grade)),
+        magicResist: Math.round((idef?.magicResist ?? 0) * armorMultiplier(level, i.grade)),
       });
       if (q.ok)
         upgrades[i.id] = {

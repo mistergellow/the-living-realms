@@ -1,4 +1,5 @@
 import type { CityDto, ItemDto, TradeDto } from '@realms/shared';
+import { ItemText } from '../items/ItemText';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
@@ -49,7 +50,7 @@ export function MailTab({ city, characterId }: { city: CityDto; characterId: str
     <div className="trade" data-testid="mail">
       {d.message && (
         <p className="city-message trade-message" data-testid="trade-message">
-          {d.message}
+          <ItemText text={d.message} />
         </p>
       )}
       <section className="panel stack">
@@ -192,7 +193,7 @@ export function BoardTab({ characterId }: { characterId: string }) {
     <div className="trade" data-testid="board">
       {d.message && (
         <p className="city-message trade-message" data-testid="trade-message">
-          {d.message}
+          <ItemText text={d.message} />
         </p>
       )}
       <section className="panel stack">
