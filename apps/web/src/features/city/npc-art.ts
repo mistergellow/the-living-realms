@@ -54,6 +54,8 @@ export function npcPortraitOf(
   return null;
 }
 
+export const NPC_PLACEHOLDER = placeholderPortrait;
+
 /** Same, falling back to the placeholder portrait. */
 export const npcPortrait = (name: string | null, role: string | null) =>
   npcPortraitOf(name, role) ?? placeholderPortrait;

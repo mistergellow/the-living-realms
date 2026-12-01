@@ -14,7 +14,7 @@ import { useWorldStore } from '../world/world-store';
 import { useLocals, useLocalsAction } from './api';
 import './city.css';
 import './people.css';
-import { npcPortrait } from './npc-art';
+import { NPC_PLACEHOLDER, npcPortrait } from './npc-art';
 import { useToastMessage } from '../../shared/ui/toast';
 
 /*
@@ -419,7 +419,12 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
                 >
                   <span className="people-who-art">
                     {x.portrait ? (
-                      <img src={x.portrait} alt="" draggable={false} />
+                      <img
+                        src={x.portrait}
+                        alt=""
+                        draggable={false}
+                        className={x.portrait === NPC_PLACEHOLDER ? undefined : 'painted'}
+                      />
                     ) : (
                       <span className="people-who-emblem">
                         <Icon name={x.icon} />

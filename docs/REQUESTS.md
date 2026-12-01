@@ -3708,3 +3708,21 @@ controlar isso." → "Preferia ter uma pasta para todos os NPCs".
 
 Ficheiros: `npc-art.ts`, `Locals.tsx`, `CityPage.tsx`, pastas `npc/*/`,
 teste `apps/web/test/npc-art.test.ts`, `docs/CHANGE_MAP.md`.
+
+### #176 — 2026-12-01 — Retrato sem moldura e miniatura focada na cara
+
+**Pedido:** tirar o quadrado atrás do retrato no ecrã People (deixar só o
+PNG) e corrigir a miniatura redonda, que não focava a cara num retrato
+512×512.
+
+**Decisões:**
+- Retrato grande: sem fundo, borda nem sombra; a imagem inteira aparece
+  (`object-fit: contain`), assente em baixo.
+- Miniatura: os retratos verdadeiros têm um zoom próprio (2×, centrado na
+  parte de cima-meio, onde fica a cara num busto 512×512). O placeholder
+  mantém o zoom antigo.
+- Guia para os retratos: PNG 512×512 com fundo transparente, busto com a
+  cara na parte de cima-meio (como o do Brannoc).
+
+Ficheiros: `apps/web/src/features/city/people.css`, `Locals.tsx`,
+`npc-art.ts` (`NPC_PLACEHOLDER`), `docs/CHANGE_MAP.md`.
