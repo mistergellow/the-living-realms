@@ -14,7 +14,7 @@ import { useWorldStore } from '../world/world-store';
 import { useLocals, useLocalsAction } from './api';
 import './city.css';
 import './people.css';
-import placeholderPortrait from './npc/placeholder.png';
+import { npcPortrait } from './npc-art';
 import { useToastMessage } from '../../shared/ui/toast';
 
 /*
@@ -117,7 +117,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: shop.id,
       name: shop.name,
       role: 'Shopkeeper · general store',
-      portrait: placeholderPortrait,
+      portrait: npcPortrait(shop.id, 'shopkeeper'),
       icon: 'coin',
       greeting: 'Potions, tools, a sword for the road. And I buy used gear — no questions asked.',
       friendship: shop.friendship,
@@ -221,7 +221,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: `caravan:${k.id}`,
       name: k.name,
       role: 'Trade caravan',
-      portrait: placeholderPortrait,
+      portrait: npcPortrait(`caravan:${k.id}`, 'caravan'),
       icon: 'bag',
       greeting: `${k.state === 'resting' ? `We leave for ${k.heading} at` : `We reach ${k.heading} at`} ${clock(k.until)}. Buying or selling?`,
       friendship: k.friendship,
@@ -321,7 +321,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: `supplier:${sup.id}`,
       name: sup.name,
       role: sup.role,
-      portrait: placeholderPortrait,
+      portrait: npcPortrait(sup.id, sup.role),
       icon: 'gear',
       greeting: 'I work around here. What I gather, I sell — and I keep some back for you.',
       friendship: sup.friendship,
@@ -362,7 +362,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: 'merchant',
       name: d.merchant.name,
       role: 'Wandering merchant',
-      portrait: placeholderPortrait,
+      portrait: npcPortrait(`merchant:${d.merchant.name}`, 'wandering merchant'),
       icon: 'coin',
       greeting: `Rare goods, one of each. I leave at ${clock(d.merchant.until)}.`,
       friendship: d.merchant.friendship,

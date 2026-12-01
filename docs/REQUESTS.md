@@ -3659,3 +3659,32 @@ tabelas, `RIFT_GOLD_RULES`), `rift/run.ts` (nomeado do boss em
 `rollMonsterDrops`, da sala secreta em `enterRoom`), `rift/loot-roll.ts`
 (`LootRollItem.gradeBonus`), `apps/server/src/modules/rifts/rifts.service.ts`
 (`riftGrade` com bónus); testes `book-drops.test.ts`, `lobbies.test.ts`.
+
+### #173 — 2026-12-01 — Uma imagem para cada NPC
+
+**Pedido:** "Como meto uma imagem para cada NPC específico?" → "quero, do
+estilo dos itens".
+
+**Decisões:**
+
+- Como os ícones dos itens: uma pasta por NPC com a imagem dentro,
+  `apps/web/src/features/city/npc/<slug>/_npc_portrait_<slug>.png`. Basta
+  largar o ficheiro para aparecer.
+- `<slug>` = id do NPC em minúsculas, tudo o que não é letra, número ou `-`
+  passa a `_`. Procura: a pessoa → o papel → `placeholder.png`.
+- Pessoas: `shop_west_capital`, `shop_east_capital`, `shop_north_capital`;
+  `caravan_west-east`, `caravan_east-north`, `caravan_north-west`;
+  `merchant_zarek_the_wanderer`; artesãos `<west|east|north>_<profissão>`
+  (ex.: `west_blacksmith`); gatherers `supply_<q>_<r>_<terreno>`.
+- Papéis (um retrato para todos): `shopkeeper`, `caravan`,
+  `wandering_merchant`, `woodcutter`, `miner`, `fisher`, `farmer` e as
+  profissões dos artesãos (`crafter`, `blacksmith`, `runecrafter`,
+  `carpentry`, `leatherworking`, `tailoring`, `jewelcrafting`, `alchemy`,
+  `cooking`, `scribing`).
+- Artesãos: sem imagem continuam com a inicial + símbolo da profissão.
+- PNG quadrado sugerido (512×512); o retrato é cortado para caber no quadrado
+  (`object-fit: cover`).
+
+Ficheiros: `apps/web/src/features/city/npc-art.ts` (novo), `Locals.tsx`,
+`CityPage.tsx` (`NpcPortrait`), `city.css`; teste
+`apps/web/test/npc-art.test.ts` (novo); `docs/CHANGE_MAP.md`.

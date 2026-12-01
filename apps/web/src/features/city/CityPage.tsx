@@ -22,6 +22,7 @@ import {
 import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../characters/sheet/item-filters';
 import '../characters/sheet/sheet.css';
 import { useCity, useCityAction, useInventoryActions, useMarket, useMarketAction } from './api';
+import { npcPortraitOf } from './npc-art';
 import './city.css';
 import { BoardTab, MailTab } from './Trade';
 
@@ -169,7 +170,11 @@ function Artisans({ city, busy, run }: Props) {
                 data-ready={o.ready}
                 title={`${o.recipeName} · ${o.npcName} (${o.capital})`}
               >
-                <NpcPortrait name={o.npcName} professionId={o.professionId} />
+                <NpcPortrait
+                  id={list.find((n) => n.name === o.npcName)?.id ?? null}
+                  name={o.npcName}
+                  professionId={o.professionId}
+                />
                 <span className="npc-order-item">{o.item && <ItemIcon item={o.item} />}</span>
                 <span className="npc-order-body">
                   <strong>{o.recipeName}</strong>
@@ -209,7 +214,7 @@ function Artisans({ city, busy, run }: Props) {
               aria-pressed={chosen?.id === npc.id}
               onClick={() => setNpcId(npc.id)}
             >
-              <NpcPortrait name={npc.name} professionId={npc.professionId} />
+              <NpcPortrait id={npc.id} name={npc.name} professionId={npc.professionId} />
               <span>
                 <strong>{npc.name}</strong>
                 <small>
@@ -229,7 +234,7 @@ function Artisans({ city, busy, run }: Props) {
             return (
               <section className="panel stack npc-artisan" data-testid="npc-artisan">
                 <header className="npc-head">
-                  <NpcPortrait name={npc.name} professionId={npc.professionId} />
+                  <NpcPortrait id={npc.id} name={npc.name} professionId={npc.professionId} />
                   <strong>{npc.name}</strong>
                   <span className="muted small">
                     {npc.rankName} · your orders {npc.busy}/{npc.queue}
@@ -388,7 +393,23 @@ const TRADE_GLYPH: Record<string, string> = {
   cooking: '🍲',
   scribing: '✒',
 };
-function NpcPortrait({ name, professionId }: { name: string; professionId: string }) {
+/** Request #173: their painted portrait (npc-art.ts) if there is one, else initial + trade. */
+function NpcPortrait({
+  id,
+  name,
+  professionId,
+}: {
+  id: string | null;
+  name: string;
+  professionId: string;
+}) {
+  const art = npcPortraitOf(id, professionId);
+  if (art)
+    return (
+      <span className="npc-portrait painted" aria-hidden title={name}>
+        <img src={art} alt="" draggable={false} />
+      </span>
+    );
   return (
     <span className="npc-portrait" aria-hidden title={name}>
       <span className="npc-portrait-initial">{name.charAt(0)}</span>

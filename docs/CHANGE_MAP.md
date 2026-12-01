@@ -888,7 +888,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Amizade com NPCs e página-tipo (pedido #163, D167, A192)
 
 - Regras `packages/game-core/src/npc-friendship.ts` (`FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES`, `friendshipOf`, `friendPrice`); BD `npc_friendship` (migração 0034; **TRUNCATE** em `helpers.ts`/`worker.test.ts`); servidor `friendships`/`befriend` em `city.service.ts` (ids: `<supplierId>`, `caravan:<id>`, `merchant:<nome>`); contrato `FriendshipDto` e `basePrice` (`shared/city.ts`). **NPC novo com loja** = id próprio, `friendship` no DTO, `friendPrice` no preço e `befriend` na compra
-- Página-tipo: `Locals.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/city/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
+- Página-tipo: `Locals.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/city/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). **Retratos por NPC (pedido #173):** `apps/web/src/features/city/npc-art.ts` (`NPC_PORTRAIT`, `npcSlug`, `npcPortraitOf`, `npcPortrait`) → pastas `features/city/npc/<slug>/_npc_portrait_<slug>.png`; slug = id do NPC (o mesmo da amizade) e, se faltar, o papel; usado em `Locals.tsx` e no `NpcPortrait` dos artesãos (`CityPage.tsx`, CSS `.npc-portrait.painted`); teste `apps/web/test/npc-art.test.ts`. **NPC novo** = passar o seu id e papel ao `npcPortrait` Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
 
 ## Avisos e Back (pedido #165)
 
