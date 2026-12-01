@@ -1,20 +1,50 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  CARAVANS,
+  NPC_ARTISANS,
+  REGIONS,
+  SHOPKEEPERS,
+  suppliersAt,
+  wanderingMerchant,
+} from '@realms/game-core';
 import { describe, expect, it } from 'vitest';
 import { npcPortraitOf, npcSlug } from '../src/features/city/npc-art';
 
-describe('NPC portraits (request #173)', () => {
-  it('turns NPC ids and roles into folder names', () => {
-    expect(npcSlug('shop:West Capital')).toBe('shop_west_capital');
-    expect(npcSlug('caravan:west-east')).toBe('caravan_west-east');
-    expect(npcSlug('merchant:Zarek the Wanderer')).toBe('merchant_zarek_the_wanderer');
-    expect(npcSlug('supply:-14,2:forest')).toBe('supply_-14_2_forest');
-    expect(npcSlug('west:blacksmith')).toBe('west_blacksmith');
+const NPC_DIR = join(__dirname, '../src/features/city/npc');
+/** The folders inside npc/ (one per person or role). */
+const folders = readdirSync(NPC_DIR, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name);
+const has = (names: Iterable<string>) =>
+  expect(folders).toEqual(expect.arrayContaining([...names].map(npcSlug)));
+
+describe('NPC portraits (requests #173–#175)', () => {
+  it('turns names and roles into folder names', () => {
+    expect(npcSlug('Brannoc the Stout')).toBe('brannoc_the_stout');
+    expect(npcSlug('The Salt Road Caravan')).toBe('the_salt_road_caravan');
     expect(npcSlug('Wandering merchant')).toBe('wandering_merchant');
   });
 
   it('prefers the person, then the role, then nothing', () => {
-    const art = { shop_west_capital: 'hilde.png', shopkeeper: 'any-shopkeeper.png' };
-    expect(npcPortraitOf('shop:West Capital', 'shopkeeper', art)).toBe('hilde.png');
-    expect(npcPortraitOf('shop:East Capital', 'shopkeeper', art)).toBe('any-shopkeeper.png');
-    expect(npcPortraitOf('caravan:west-east', 'caravan', art)).toBeNull();
+    const art = { brannoc_the_stout: 'brannoc.png', shopkeeper: 'any-shopkeeper.png' };
+    expect(npcPortraitOf('Brannoc the Stout', 'shopkeeper', art)).toBe('brannoc.png');
+    expect(npcPortraitOf('Hilde Varn', 'shopkeeper', art)).toBe('any-shopkeeper.png');
+    expect(npcPortraitOf('Zarek the Wanderer', 'wandering merchant', art)).toBeNull();
+  });
+
+  it('has a folder for every NPC and role', () => {
+    has(Object.values(SHOPKEEPERS));
+    has(CARAVANS.map((c) => c.name));
+    has([wanderingMerchant().name]);
+    has(NPC_ARTISANS.map((a) => a.name));
+    const capital = Object.values(REGIONS).find((r) => r.capital)!.capital!.hex;
+    has([
+      'shopkeeper',
+      'caravan',
+      'wandering merchant',
+      ...suppliersAt(capital).map((s) => s.role),
+      ...NPC_ARTISANS.map((a) => a.professionId),
+    ]);
   });
 });

@@ -3688,3 +3688,23 @@ estilo dos itens".
 Ficheiros: `apps/web/src/features/city/npc-art.ts` (novo), `Locals.tsx`,
 `CityPage.tsx` (`NpcPortrait`), `city.css`; teste
 `apps/web/test/npc-art.test.ts` (novo); `docs/CHANGE_MAP.md`.
+
+### #174/#175 — 2026-12-01 — Retratos dos NPCs organizados por nome, numa só pasta
+
+**Pedido:** "Não deviam estar organizados por nome? Está muito difícil
+controlar isso." → "Preferia ter uma pasta para todos os NPCs".
+
+**Decisões:**
+- Substitui o esquema por id do #173. Agora:
+  `apps/web/src/features/city/npc/<nome>/portrait.png`, todos na mesma pasta
+  `npc/`, sem grupos.
+- `<nome>` = nome do NPC em minúsculas com `_` (ex.: `brannoc_the_stout`).
+  Procura: nome → papel (ex.: `woodcutter`, `shopkeeper`, `blacksmith`) →
+  `placeholder.png`.
+- As pastas de todos os NPCs e papéis já existem (com `.gitkeep`); basta pôr
+  lá o `portrait.png`. Um teste falha se faltar a pasta de algum NPC.
+- Os gatherers (nomes repetidos e aleatórios) só têm retrato por papel.
+- Os artesãos têm o mesmo nome nas 3 capitais, logo o mesmo retrato nas três.
+
+Ficheiros: `npc-art.ts`, `Locals.tsx`, `CityPage.tsx`, pastas `npc/*/`,
+teste `apps/web/test/npc-art.test.ts`, `docs/CHANGE_MAP.md`.
