@@ -3924,3 +3924,29 @@ conversa (CSS carregado todo no início; retratos dos NPCs passaram para
 no `HANDOFF.md`. `npc-art.ts` lê a pasta nova, mantendo o retrato do Admin em
 primeiro; pastas por nome vazias apagadas em `content/npcs/` (ficam os
 ofícios e o Brannoc).
+
+### #182 — 2026-12-05 — Artesãos no People
+
+**Pedido:** "agora os artisans também deviam estar no People. Semelhante ao
+People, com o sistema de Artisans."
+
+**Feito:**
+
+- Cada artesão da capital onde estás é uma pessoa do People: retrato, papel
+  (profissão · rank), saudação (a do Admin ou a habitual) e um separador
+  **Order**. A meio do pedido o dono pediu "mete bonito… também com search":
+  cada receita é um cartão igual aos das outras lojas (ícone com tooltip,
+  nome, ouro, quantidade, tempo, chance) com os materiais (tens/precisas) e o
+  botão **Order**. A pesquisa do People e os filtros (Gear, Materials…)
+  encontram também o que os artesãos fazem.
+- Separador **Your orders (n)** no artesão com as tuas encomendas a ele
+  (barra de tempo, **Collect**); encomendas noutras capitais aparecem numa
+  faixa no topo do People.
+- **Decisão de interface (como o lojista no #166):** o separador Artisans
+  saiu da cidade; o lugar "Workshops" ficou só com o ferreiro e passou a
+  chamar-se "Blacksmith". O botão Artisans da Home leva ao People. Regras e
+  servidor iguais.
+
+Ficheiros: `apps/web/src/features/city/Artisans.tsx` (peças reutilizáveis),
+`people/PeoplePage.tsx`, `people/people.css`, `city/CityPage.tsx`, `city/api.ts`,
+`game/HomePage.tsx`, `e2e/foundation.spec.ts`, `docs/CHANGE_MAP.md`.

@@ -22,6 +22,8 @@ export function useCityAction(characterId: string | null) {
     onSuccess: (city) => {
       qc.setQueryData(cityKey(characterId), city);
       qc.setQueryData(sheetQueryKey(characterId!), city.sheet);
+      // Request #182: People shows your gold too (artisans live there).
+      void qc.invalidateQueries({ queryKey: ['locals', characterId] });
     },
   });
 }

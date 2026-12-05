@@ -9,18 +9,17 @@ import '../characters/sheet/sheet.css';
 import { useCity, useCityAction } from './api';
 import './city.css';
 import { BoardTab, MailTab } from './Trade';
-import { Artisans } from './Artisans';
 import { Blacksmith } from './Blacksmith';
 import { Contracts } from './Contracts';
 import { Healer } from './Healer';
 import { Storage } from './Storage';
 
 // Request #166: the general store is a person in People; the market has its own page.
-type Tab = 'storage' | 'blacksmith' | 'artisans' | 'contracts' | 'mail' | 'board';
+// Request #182: so are the artisans.
+type Tab = 'storage' | 'blacksmith' | 'contracts' | 'mail' | 'board';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'storage', label: 'Storage' },
   { id: 'blacksmith', label: 'Blacksmith' },
-  { id: 'artisans', label: 'Artisans' },
   { id: 'contracts', label: 'Missions' },
   // Request #124: paid mail and the order board.
   { id: 'mail', label: 'Mail' },
@@ -32,7 +31,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
  * each place has its own counters (sub-tabs) when it has more than one.
  */
 const GROUPS: Array<{ id: string; label: string; tabs: Tab[] }> = [
-  { id: 'workshops', label: 'Workshops', tabs: ['blacksmith', 'artisans'] },
+  { id: 'workshops', label: 'Blacksmith', tabs: ['blacksmith'] },
   { id: 'missions', label: 'Adventurer missions', tabs: ['contracts'] },
   { id: 'square', label: 'Town square', tabs: ['board', 'mail'] },
   { id: 'storage', label: 'Storage', tabs: ['storage'] },
@@ -94,7 +93,6 @@ export function CityPage() {
       <FormError error={city.error ?? action.error} />
       {c && tab === 'storage' && <Storage city={c} busy={action.isPending} run={run} />}
       {c && tab === 'blacksmith' && <Blacksmith city={c} busy={action.isPending} run={run} />}
-      {c && tab === 'artisans' && <Artisans city={c} busy={action.isPending} run={run} />}
       {c && tab === 'contracts' && <Contracts city={c} busy={action.isPending} run={run} />}
       {c?.capital && tab === 'mail' && <MailTab city={c} characterId={characterId} />}
       {c?.capital && tab === 'board' && <BoardTab characterId={characterId} />}

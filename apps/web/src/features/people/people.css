@@ -550,3 +550,27 @@
   font-size: 0.7rem;
   color: #9a8a6e;
 }
+
+/* Request #182: an artisan's recipe — the materials it takes and Order, on their own row. */
+.people-offer:has(.artisan-deal) {
+  flex-wrap: wrap;
+}
+.people-offer:has(.artisan-deal) .people-offer-act {
+  flex-basis: 100%;
+}
+.artisan-deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+}
+.artisan-deal .npc-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.people-body .npc-orders {
+  grid-template-columns: 1fr;
+}

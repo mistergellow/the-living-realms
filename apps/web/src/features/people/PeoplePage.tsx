@@ -14,7 +14,9 @@ import { ItemIcon } from '../items/ItemIcon';
 import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../items/item-filters';
 import { ItemTooltipBody } from '../items/ItemTooltip';
 import { useWorldStore } from '../world/world-store';
-import { useLocals, useLocalsAction } from '../city/api';
+import { useCity, useCityAction, useLocals, useLocalsAction } from '../city/api';
+import { ArtisanOrders, artisanWares } from '../city/Artisans';
+import { minutes } from '../city/city-tab';
 import '../city/city.css';
 import './people.css';
 import { NPC_PLACEHOLDER, npcPortrait } from './npc-art';
@@ -28,7 +30,8 @@ import { useToastMessage } from '../../shared/ui/toast';
  * opens with their big portrait, what they say, how close you are to them,
  * and one tab for each thing you can do together. New dealings (rumours,
  * quests…) become new tabs. Request #177: the roster shows what each person
- * sells, and one search finds who sells (or buys) an item.
+ * sells, and one search finds who sells (or buys) an item. Request #182: the
+ * capital's artisans are people here too (Order tab), with your orders on top.
  */
 
 /** One interaction with a person (a tab of their panel). */
@@ -76,6 +79,9 @@ export function PeoplePage() {
 export function LocalsPanel({ characterId, at }: { characterId: string; at: string }) {
   const locals = useLocals(characterId, at);
   const action = useLocalsAction(characterId, at);
+  // Request #182: the artisans (and your orders with them) come with the city services.
+  const city = useCity(characterId);
+  const cityAction = useCityAction(characterId);
   const [pick, setPick] = useState<string | null>(null);
   const [tab, setTab] = useState<string | null>(null);
   const tip = useHover<ItemDto>();
@@ -84,9 +90,12 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const [filter, setFilter] = useState<ItemFilter>('all');
   const d = locals.data;
   useToastMessage(d, d?.message);
+  useToastMessage(city.data, city.data?.message);
   if (!d) return <Loading />;
   const deal = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
-  const busy = action.isPending;
+  const order = (path: string, body: Record<string, unknown>) => cityAction.mutate({ path, body });
+  const busy = action.isPending || cityAction.isPending;
+  const artisans = city.data?.artisans;
   const clock = (iso: string) =>
     new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const offer = (o: {
@@ -369,6 +378,92 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         },
       ],
     });
+  // Request #182: the artisans, dressed like everyone else — one card per thing they make.
+  for (const npc of artisans?.list ?? []) {
+    const full = npc.busy >= npc.queue;
+    const mine = artisans!.orders.filter((o) => o.npcId === npc.id);
+    const tabs: PersonTab[] = [
+      {
+        id: 'order',
+        label: 'Order',
+        items: artisanWares(npc),
+        body: (
+          <>
+            <p className="people-hint">
+              Bring the materials and the gold; they take their time. Your orders: {npc.busy}/
+              {npc.queue}.
+            </p>
+            <div className="people-offers" data-testid="npc-artisan">
+              {npc.recipes.map((r, i) => {
+                const out = r.outputs[0]!;
+                const missing = r.inputs.some((x) => x.have < x.qty);
+                return offer({
+                  key: r.activityId,
+                  i,
+                  item: out.item,
+                  price: r.gold,
+                  note: `${out.max > 1 ? `×${out.max} · ` : ''}⏳ ${minutes(r.seconds)} · ${r.chance}%`,
+                  children: (
+                    <span className="artisan-deal">
+                      <span className="npc-inputs">
+                        {r.inputs.map((x) => (
+                          <span
+                            key={x.defId}
+                            className="npc-input"
+                            data-missing={x.have < x.qty}
+                            title={`${x.name}: you have ${x.have}, it takes ${x.qty}`}
+                          >
+                            <ItemIcon item={x.item} />
+                            <b>
+                              {x.have}/{x.qty}
+                            </b>
+                          </span>
+                        ))}
+                      </span>
+                      <button
+                        className="btn btn-sm btn-primary"
+                        disabled={busy || missing || d.gold < r.gold || full}
+                        title={
+                          full
+                            ? 'Collect one of your orders first'
+                            : missing
+                              ? 'You lack some materials'
+                              : undefined
+                        }
+                        onClick={() =>
+                          order('artisans/order', { npcId: npc.id, activityId: r.activityId })
+                        }
+                        aria-label={`Order ${r.name}`}
+                      >
+                        Order
+                      </button>
+                    </span>
+                  ),
+                });
+              })}
+            </div>
+          </>
+        ),
+      },
+    ];
+    if (mine.length > 0)
+      tabs.push({
+        id: 'orders',
+        label: `Your orders (${mine.length})`,
+        items: [],
+        body: <ArtisanOrders orders={mine} busy={busy} run={order} />,
+      });
+    people.push({
+      key: `artisan:${npc.id}`,
+      name: npc.name,
+      role: `${npc.professionName} · ${npc.rankName}`,
+      portrait: npcPortrait(npc.id, npc.name, npc.professionId),
+      icon: 'scroll',
+      greeting: said(npc.id, 'artisan'),
+      friendship: null,
+      tabs,
+    });
+  }
   const merchant = d.merchant;
   if (merchant?.here)
     people.push({
@@ -425,7 +520,11 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
 
   return (
     <div className="locals" data-testid="locals">
-      <FormError error={locals.error ?? action.error} />
+      <FormError error={locals.error ?? action.error ?? cityAction.error} />
+      {/* Request #182: orders waiting in another capital (the ones here are with their artisan). */}
+      {artisans && (
+        <ArtisanOrders orders={artisans.orders.filter((o) => !o.here)} busy={busy} run={order} />
+      )}
       {people.length === 0 ? (
         <p className="people-empty">Nobody lives here. The wind is your only company.</p>
       ) : (

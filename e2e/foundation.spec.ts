@@ -593,6 +593,19 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await expect(page.getByTestId('people-no-match')).toBeVisible();
   await page.getByLabel('Search what they offer').fill('');
   await expect(page.getByTestId('shop')).toBeVisible();
+  // Request #182: the capital's artisans are people too — pick one, pick a recipe.
+  await page
+    .getByRole('button', { name: /Carpentry/ })
+    .first()
+    .click();
+  await expect(page.getByTestId('npc-artisan')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Order / }).first()).toBeVisible();
+  // The one search finds what artisans make too.
+  await page.getByLabel('Search what they offer').fill('plank');
+  await expect(page.getByTestId('npc-artisan')).toContainText('Plank');
+  await page.getByLabel('Search what they offer').fill('');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/screens/12d-artisan.png' });
   // Request #63: the player market — on its own page (request #166).
   await page.goto('/market');
   await page.getByTestId('market-bag').getByTestId('bag-item-fishing_rod').click();
@@ -603,9 +616,8 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.screenshot({ path: 'test-results/screens/12c-market.png' });
   await page.getByRole('button', { name: 'Take back Fishing Rod' }).click();
   await expect(page.getByTestId('my-listings')).toHaveCount(0);
-  // Request #54: the blacksmith shows what an upgrade changes (request #130: under Workshops).
+  // Request #54: the blacksmith shows what an upgrade changes (request #182: its own place).
   await page.goto('/city/storage');
-  await page.getByRole('tab', { name: 'Workshops' }).click();
   await page.getByRole('tab', { name: 'Blacksmith' }).click();
   // Request #152: pick an item on the left; the right shows costs as item cards and the comparison.
   await page.getByTestId('blacksmith').getByTestId('smith-item-training_sword').first().click();

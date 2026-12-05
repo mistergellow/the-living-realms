@@ -54,7 +54,7 @@ const ACTION_TO: Partial<Record<LocationActionId, string>> = {
   market: '/market',
   storage: '/city/storage',
   blacksmith: '/city/blacksmith',
-  artisans: '/city/artisans',
+  artisans: '/people',
   contracts: '/city/contracts',
   mail: '/city/mail',
   board: '/city/board',
