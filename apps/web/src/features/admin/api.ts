@@ -120,7 +120,7 @@ export function useSaveCustomAbility() {
 }
 
 // ---------------------------------------------------------------------------
-// Request #179: the world's NPCs (database). Every client loads them into the
+// Request #180: the world's NPCs (database). Every client loads them into the
 // game-core NPC registry (caravans on the map, names, greetings, portraits).
 // ---------------------------------------------------------------------------
 

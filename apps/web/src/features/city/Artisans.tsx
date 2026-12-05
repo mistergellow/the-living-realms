@@ -219,7 +219,7 @@ function NpcPortrait({
   name: string;
   professionId: string;
 }) {
-  // Request #179: the portrait uploaded in the admin page first.
+  // Request #180: the portrait uploaded in the admin page first.
   const art = getNpc(id)?.portrait ?? npcPortraitOf(name, professionId);
   if (art)
     return (

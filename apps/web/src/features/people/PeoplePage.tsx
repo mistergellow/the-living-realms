@@ -112,7 +112,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       </Offer>
     );
 
-  /** Request #179: what an NPC says (their own line from the admin page, or their kind's). */
+  /** Request #180: what an NPC says (their own line from the admin page, or their kind's). */
   const said = (id: string, kind: Parameters<typeof greetingOf>[0]['kind']) =>
     greetingOf(getNpc(id) ?? { kind, greeting: '' });
   const people: Person[] = [];

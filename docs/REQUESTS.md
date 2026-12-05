@@ -3790,7 +3790,7 @@ páginas."
 
 - **Pastas por contexto (web):** `features/combat` (ecrã de combate, antes
   dentro de `rifts`), `features/people` (People e os retratos dos NPCs:
-  **agora em `apps/web/src/features/people/npc/<nome>/portrait.png`**),
+  **(no #179 passaram para `packages/game-core/src/content/npcs/`)**),
   `features/market` (mercado, antes dentro de `CityPage.tsx`),
   `features/items` (ícone, tooltip, grelhas, filtros, arrastar). A cidade
   tem um ficheiro por serviço (`Storage`, `Blacksmith`, `Artisans`,
@@ -3820,7 +3820,34 @@ Ficheiros: `apps/web/src/shared/ui/{Page,Tabs,Filters,Loading,Tooltip}.tsx`,
 `apps/web/test/npc-art.test.ts`, `docs/CHANGE_MAP.md`, `ARCHITECTURE.md`,
 `CLAUDE.md`.
 
-### #179 — 2026-12-05 — NPCs na base de dados, editados no Admin
+### #179 — 2026-12-05 — Botões estragados no People e onde mudar os retratos dos NPCs
+
+Pedido: "extragaste ai uns quantos botões — e não encontro a cena para mudar as
+imagens dos npcs e isso" (com captura do People em produção: lista de NPCs e
+ofertas cobertas por uma moldura cinzenta, texto ilegível).
+
+- **Causa:** no #178 as páginas passaram a carregar a pedido, e o CSS de cada
+  página também. A regra base `.item-icon` (`position: relative`, tamanho) está
+  em `sheet.css`, que só chegava ao abrir a ficha do herói; sem ela, a moldura
+  do ícone (`::after`, `inset: 0`) esticava-se pela linha inteira. Além disso,
+  o CSS das páginas chegava depois do `theme.css` e passava-lhe à frente.
+- **Correção:** `apps/web/src/app/styles.ts` importa todos os `.css` logo no
+  início e pela ordem de antes (features → `global.css` → `theme.css` →
+  `game-feel.css` → `filters.css`); o JavaScript das páginas continua a
+  carregar a pedido. Um só ficheiro CSS no build. Teste novo
+  `apps/web/test/styles.test.ts`: falha se um `.css` não estiver na lista ou
+  se o tema não vier depois das features.
+- **Retratos dos NPCs** passaram para junto das outras imagens:
+  `packages/game-core/src/content/npcs/<nome>/portrait.png` (os que o dono
+  carregou — `farmer`, `miner`, `woodcutter` — estão lá). `docs/ICONS.md`
+  atualizado.
+
+Ficheiros: `apps/web/src/app/styles.ts`, `apps/web/src/main.tsx`,
+`apps/web/test/styles.test.ts`, `apps/web/src/features/people/npc-art.ts`,
+`apps/web/test/npc-art.test.ts`, `packages/game-core/src/content/npcs/**`,
+`docs/ICONS.md`, `docs/CHANGE_MAP.md`.
+
+### #180 — 2026-12-05 — NPCs na base de dados, editados no Admin
 
 **Pedido:** "Se um dia quiser mudar o que eles vendem, tem que ser no código?
 Devia haver algum tipo de base de dados para controlar o nome e localização
@@ -3848,7 +3875,7 @@ Admin**; recolectores **gerados + manuais**; caravanas **também**.
   **anónimos** (nome = ofício). Pôr um recolector num hexágono substitui o
   gerado nesse hexágono.
 - Retrato: o do upload primeiro; depois as pastas do repositório
-  (`people/npc/<nome>/`, `people/npc/<ofício>/`); depois o placeholder. As pastas por nome
+  (`packages/game-core/src/content/npcs/<nome>/` e `…/<ofício>/`, sítio definido no #179); depois o placeholder. As pastas por nome
   vazias foram apagadas (ficam as dos ofícios, úteis para os anónimos, e a
   do Brannoc). A amizade com o mercador passou de `merchant:<nome>` para
   `merchant:zarek` (migração).
@@ -3869,23 +3896,31 @@ Ficheiros: `packages/shared/src/npcs.ts` (novo), `shared/city.ts`
 `server/test/npcs.test.ts`, `e2e/admin.spec.ts`, `web/test/npc-art.test.ts`
 e os testes antigos de NPCs.
 
-### #180 — 2026-12-05 — Handoff para continuar noutra conversa
+### #181 — 2026-12-05 — Handoff para continuar noutra conversa
 
 **Pedido:** "Depois faz o handoff para começar a conversa noutro sítio".
 
-**Feito:** `HANDOFF.md` reescrito com o estado atual (branch, o #179 por
-enviar para o `main`, o que foi feito nos pedidos #173–#179, o que espera
+**Feito:** `HANDOFF.md` reescrito com o estado atual (branch, o #180 por
+enviar para o `main`, o que foi feito nos pedidos #173–#180, o que espera
 pelo dono, como correr localmente e cuidados).
 
 Ficheiros: `HANDOFF.md`, `docs/REQUESTS.md`.
 
-**Nota (#179/#180):** foram feitos noutra conversa ao mesmo tempo que os
+**Nota (#180/#181):** foram feitos noutra conversa ao mesmo tempo que os
 #177/#178 desta lista; juntados por cima da reorganização do #178 (pastas
 `features/people`, `city/Artisans.tsx`).
 
 **Junção com o `main` (2026-12-05):** o dono perguntou porque não aparecia no
-Admin do Railway — o #179 só estava no branch. Juntado por cima dos #177/#178
+Admin do Railway — o #180 só estava no branch. Juntado por cima dos #177/#178
 (conflitos em `PeoplePage.tsx`, `CityPage.tsx` → `city/Artisans.tsx`,
 `npc-art.test.ts` e docs; pastas por nome vazias apagadas outra vez em
 `people/npc/`). Verificado: lint, typecheck, `pnpm test` (game-core 277,
 server 148, web 27, worker 3, db 2) e `pnpm test:e2e` (18) — tudo verde.
+
+**Segunda junção (2026-12-05):** entretanto o `main` recebeu o #179 de outra
+conversa (CSS carregado todo no início; retratos dos NPCs passaram para
+`packages/game-core/src/content/npcs/`). Os pedidos desta conversa passaram a
+#180 (NPCs na base de dados) e #181 (handoff), também no código, no ADR-058 e
+no `HANDOFF.md`. `npc-art.ts` lê a pasta nova, mantendo o retrato do Admin em
+primeiro; pastas por nome vazias apagadas em `content/npcs/` (ficam os
+ofícios e o Brannoc).

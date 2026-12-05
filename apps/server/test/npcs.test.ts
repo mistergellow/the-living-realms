@@ -9,7 +9,7 @@ import {
   type TestApp,
 } from './helpers.js';
 
-/* Request #179: NPCs live in the database and are edited in the admin page. */
+/* Request #180: NPCs live in the database and are edited in the admin page. */
 
 const ADMIN = 'owner@example.com';
 let t: TestApp;
@@ -47,7 +47,7 @@ async function setup() {
   return { admin, player, id, locals };
 }
 
-describe('NPCs in the database (request #179)', () => {
+describe('NPCs in the database (request #180)', () => {
   it('an empty table is seeded with the default NPCs; every player can list them', async () => {
     const { player } = await setup();
     const list = (await req(player.cookie, 'GET', '/api/npcs')).json() as NpcListDto;

@@ -82,7 +82,7 @@ export function compareItemsForSort(a: SortableItem, b: SortableItem): number {
 }
 
 /**
- * What a general store sells by default (gold each). Request #179: each
+ * What a general store sells by default (gold each). Request #180: each
  * shopkeeper's stock is in the NPC registry (content/npcs.ts); this is the
  * stock they start with.
  */

@@ -20,7 +20,7 @@ const TABS = {
   characters: 'Characters',
   items: 'Items & weapons',
   abilities: 'Abilities',
-  // Request #179: the world's NPCs (database).
+  // Request #180: the world's NPCs (database).
   npcs: 'NPCs',
 } as const;
 type Tab = keyof typeof TABS;

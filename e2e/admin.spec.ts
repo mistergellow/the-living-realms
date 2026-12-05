@@ -103,7 +103,7 @@ test('admin page is closed to other accounts', async ({ page }) => {
   expect((await page.request.get('/api/admin/characters')).status()).toBe(403);
 });
 
-test('admin: NPCs — edit a shopkeeper and upload a portrait (request #179)', async ({ page }) => {
+test('admin: NPCs — edit a shopkeeper and upload a portrait (request #180)', async ({ page }) => {
   await loginAdmin(page);
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'NPCs' }).click();
@@ -118,7 +118,7 @@ test('admin: NPCs — edit a shopkeeper and upload a portrait (request #179)', a
   await expect(form.getByText('Saved — it is in the game now.')).toBeVisible();
   await form
     .getByLabel('Portrait file')
-    .setInputFiles('apps/web/src/features/people/npc/brannoc_the_stout/portrait.png');
+    .setInputFiles('packages/game-core/src/content/npcs/brannoc_the_stout/portrait.png');
   await expect(form.getByText('Uploaded portrait.')).toBeVisible();
   const img = form.locator('.adm-portrait img');
   await expect(img).toHaveAttribute('src', /\/api\/npcs\/.+\/portrait\?v=\d+/);

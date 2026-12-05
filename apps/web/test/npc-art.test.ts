@@ -10,15 +10,15 @@ import {
   npcSlug,
 } from '../src/features/people/npc-art';
 
-const NPC_DIR = join(__dirname, '../src/features/people/npc');
-/** The folders inside npc/ (one per name or role). */
+const NPC_DIR = join(__dirname, '../../../packages/game-core/src/content/npcs');
+/** The folders inside content/npcs/ (one per person or role). */
 const folders = readdirSync(NPC_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name);
 
 afterEach(() => setNpcs(DEFAULT_NPCS));
 
-describe('NPC portraits (requests #173–#179)', () => {
+describe('NPC portraits (requests #173–#180)', () => {
   it('turns names and roles into folder names', () => {
     expect(npcSlug('Brannoc the Stout')).toBe('brannoc_the_stout');
     expect(npcSlug('The Salt Road Caravan')).toBe('the_salt_road_caravan');

@@ -22,7 +22,7 @@ import { itemGroups } from './catalog';
 import { Num, Select, Text } from './fields';
 
 /*
- * Admin → NPCs (request #179): every NPC of the world, stored in the
+ * Admin → NPCs (request #180): every NPC of the world, stored in the
  * database. Change a name, move them, change what they sell, upload a
  * portrait. Changes reach the game at once (no deploy).
  */

@@ -93,7 +93,7 @@ const fromRegistry = (n: NpcDef): NpcSupplierDef => ({
 });
 
 /**
- * The gatherers living on a hex. Request #179: the ones placed in the NPC
+ * The gatherers living on a hex. Request #180: the ones placed in the NPC
  * registry (database) take the hex; elsewhere, sometimes one anonymous
  * gatherer is generated in the wilds (named after their trade).
  */
@@ -154,7 +154,7 @@ export interface MerchantOffer {
 }
 
 export interface WanderingMerchant {
-  /** Request #179: the NPC's id (registry). */
+  /** Request #180: the NPC's id (registry). */
   id: string;
   name: string;
   /** Number of the time window (changes every `hours`). */
@@ -166,7 +166,7 @@ export interface WanderingMerchant {
 
 /**
  * Where the wandering merchant is now, and what they sell (same for everyone).
- * Request #179: the merchant is the first active one in the NPC registry
+ * Request #180: the merchant is the first active one in the NPC registry
  * (null if none); their own goods, if set, replace the random rotation.
  */
 export function wanderingMerchant(now: Date = new Date()): WanderingMerchant | null {

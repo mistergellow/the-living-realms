@@ -1,3 +1,5 @@
+// All stylesheets, in cascade order, before any component (request #178).
+import './app/styles';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from './shared/ui/Toaster';
 import { StrictMode } from 'react';
@@ -20,11 +22,6 @@ import '@fontsource/grenze-gotisch/800.css';
 import '@fontsource/cormorant-garamond/500.css';
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
-import './styles/global.css';
-// Request #69: the gothic "Darkest" look (overrides the feature stylesheets).
-import './styles/theme.css';
-import './styles/game-feel.css'; // request #87, loaded last
-import './shared/ui/filters.css'; // request #170: one search/filter look
 
 // Request #112: a page from before a deploy reloads instead of breaking.
 installStaleBuildReload();

@@ -4,7 +4,7 @@ import { PROFESSIONS, type ProfessionDef } from './professions.js';
 import { REGIONS } from './world-map.js';
 
 /*
- * Request #179: the NPC registry. The database (table `npcs`, edited in the
+ * Request #180: the NPC registry. The database (table `npcs`, edited in the
  * admin page) is the source of truth; the server and every client fill this
  * registry with `setNpcs`. Until then — and in tests — it holds
  * `DEFAULT_NPCS`, which is also what an empty database is seeded with.
@@ -143,7 +143,7 @@ export const shopkeeperIn = (capital: string | null): NpcDef | undefined =>
 export const shopkeeperOf = (capital: string): string =>
   shopkeeperIn(capital)?.name ?? 'The shopkeeper';
 
-/** Friendship id of an NPC (npc_friendship.npc_id), kept as before request #179. */
+/** Friendship id of an NPC (npc_friendship.npc_id), kept as before request #180. */
 export function friendshipIdOf(n: Pick<NpcDef, 'id' | 'kind'>): string {
   if (n.kind === 'caravan') return `caravan:${n.id}`;
   if (n.kind === 'merchant') return `merchant:${n.id}`;

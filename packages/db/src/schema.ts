@@ -837,7 +837,7 @@ export const npcFriendship = pgTable(
   (t) => [primaryKey({ columns: [t.characterId, t.npcId] })],
 );
 
-// Request #179: the world's NPCs (shopkeepers, artisans, gatherers, the
+// Request #180: the world's NPCs (shopkeepers, artisans, gatherers, the
 // wandering merchant, caravans), edited in the admin page. `definition` is
 // validated with @realms/shared npcInputSchema and loaded into the game-core
 // NPC registry. Ids are stable: npc_friendship, npc_orders, npc_artisans and
@@ -861,7 +861,7 @@ export const npcs = pgTable(
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
-// Request #179: an NPC's portrait, uploaded in the admin page (served at
+// Request #180: an NPC's portrait, uploaded in the admin page (served at
 // /api/npcs/:id/portrait).
 export const npcPortraits = pgTable('npc_portraits', {
   npcId: text('npc_id')

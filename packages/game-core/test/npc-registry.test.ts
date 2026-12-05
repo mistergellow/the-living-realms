@@ -15,7 +15,7 @@ import {
   type NpcDef,
 } from '../src/index.js';
 
-/* Request #179: NPCs come from a registry filled from the database. */
+/* Request #180: NPCs come from a registry filled from the database. */
 
 afterEach(() => setNpcs(DEFAULT_NPCS));
 

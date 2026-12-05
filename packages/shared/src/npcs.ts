@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /* ---------------------------------------------------------------------------
- * Request #179: the world's NPCs live in the database (table `npcs`) and are
+ * Request #180: the world's NPCs live in the database (table `npcs`) and are
  * edited in the admin page — name, place, what they sell, portrait. The
  * server and every client load them into the game-core NPC registry.
  *

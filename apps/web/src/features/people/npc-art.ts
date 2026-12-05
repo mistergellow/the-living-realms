@@ -1,14 +1,15 @@
 import { getNpc } from '@realms/game-core';
-import placeholderPortrait from './npc/placeholder.png';
+import placeholderPortrait from '../../../../../packages/game-core/src/content/npcs/placeholder.png';
 
 /*
- * NPC portraits. Request #179: the portrait uploaded in the admin page
+ * NPC portraits. Request #180: the portrait uploaded in the admin page
  * (NPC registry, database) comes first. Then, from the repository (requests
- * #173–#175), a folder per name or role inside npc/:
+ * #173–#175), a folder per name or role in packages/game-core/src/content/npcs/
+ * (with the game's other pictures, request #179):
  *
- *   npc/brannoc_the_stout/portrait.png
- *   npc/woodcutter/portrait.png      (a role: everyone with it, e.g. the
- *                                     anonymous gatherers of the wilds)
+ *   npcs/brannoc_the_stout/portrait.png
+ *   npcs/woodcutter/portrait.png      (a role: everyone with it, e.g. the
+ *                                      anonymous gatherers of the wilds)
  *
  * The folder name is the name or role in lower case, with every character
  * other than a letter, a digit or "-" turned into "_" (`npcSlug`). Last, the
@@ -24,7 +25,7 @@ const byFolder = (files: Record<string, string>) =>
   ) as Record<string, string>;
 
 export const NPC_PORTRAIT = byFolder(
-  import.meta.glob<string>('./npc/**/portrait.png', {
+  import.meta.glob<string>('../../../../../packages/game-core/src/content/npcs/**/portrait.png', {
     eager: true,
     query: '?url',
     import: 'default',
