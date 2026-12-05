@@ -4002,3 +4002,19 @@ Ficheiros: `packages/game-core/src/content/realms/**`, `content/themes.ts`,
 testes `game-core/test/realms.test.ts` (novo), `rift-themes`,
 `character-system`, `server/test/{rifts,dungeons,lobbies}.test.ts`,
 `scripts/simulate-balance.ts`, `scripts/balance/fuzz-combat.ts`, docs.
+
+### #184 — 2026-12-05 — Artesãos só na sua capital
+
+**Pedido:** "os crafters parece que não estão associados ao hex. Estou num
+aleatório e tenho acesso a eles."
+
+**Causa:** o servidor já só devolve os artesãos da capital onde estás, mas a
+página guardava em cache os dados da cidade de antes de viajares.
+
+**Feito:** viajar volta a pedir os dados da cidade; o People só mostra
+artesãos quando a capital desses dados é a do hexágono onde estás; as
+encomendas noutras capitais aparecem na faixa do topo. Teste e2e: junto ao
+rio não há artesãos.
+
+Ficheiros: `apps/web/src/features/people/PeoplePage.tsx`,
+`apps/web/src/features/world/api.ts`, `e2e/foundation.spec.ts`.

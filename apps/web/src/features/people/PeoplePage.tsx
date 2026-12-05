@@ -2,7 +2,7 @@ import { Loading } from '../../shared/ui/Loading';
 import { Page } from '../../shared/ui/Page';
 import { Tabs } from '../../shared/ui/Tabs';
 import { SearchBox, FilterChips } from '../../shared/ui/Filters';
-import { FRIENDSHIP_LEVELS, getNpc, gradeRarity, greetingOf } from '@realms/game-core';
+import { FRIENDSHIP_LEVELS, getNpc, gradeRarity, greetingOf, mapHexAt } from '@realms/game-core';
 import type { FriendshipDto, ItemDto } from '@realms/shared';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
@@ -95,7 +95,12 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const deal = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
   const order = (path: string, body: Record<string, unknown>) => cityAction.mutate({ path, body });
   const busy = action.isPending || cityAction.isPending;
+  // Artisans work in their capital only: never show the last capital's ones on
+  // another hex (the city data may be from before you travelled).
+  const [q, r] = at.split(',').map(Number);
+  const capitalHere = mapHexAt({ q: q!, r: r! })?.capital ?? null;
   const artisans = city.data?.artisans;
+  const artisansHere = capitalHere && city.data?.capital === capitalHere ? artisans : undefined;
   const clock = (iso: string) =>
     new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const offer = (o: {
@@ -379,7 +384,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       ],
     });
   // Request #182: the artisans, dressed like everyone else — one card per thing they make.
-  for (const npc of artisans?.list ?? []) {
+  for (const npc of artisansHere?.list ?? []) {
     const full = npc.busy >= npc.queue;
     const mine = artisans!.orders.filter((o) => o.npcId === npc.id);
     const tabs: PersonTab[] = [
@@ -523,7 +528,11 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       <FormError error={locals.error ?? action.error ?? cityAction.error} />
       {/* Request #182: orders waiting in another capital (the ones here are with their artisan). */}
       {artisans && (
-        <ArtisanOrders orders={artisans.orders.filter((o) => !o.here)} busy={busy} run={order} />
+        <ArtisanOrders
+          orders={artisans.orders.filter((o) => o.capital !== capitalHere)}
+          busy={busy}
+          run={order}
+        />
       )}
       {people.length === 0 ? (
         <p className="people-empty">Nobody lives here. The wind is your only company.</p>

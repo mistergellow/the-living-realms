@@ -18,6 +18,7 @@ export function useTravel(characterId: string | null) {
       // What you can do depends on where you stand.
       void qc.invalidateQueries({ queryKey: ['world-boss'] });
       void qc.invalidateQueries({ queryKey: ['professions'] });
+      void qc.invalidateQueries({ queryKey: ['city'] });
     },
   });
 }

@@ -508,7 +508,11 @@ test('professions: Mastery sections, fishing with a rod, inspect a profile', asy
   // Fishing needs a river (request #43).
   await travel(page, angler, 'river');
   await expect(page.getByTestId('place-name')).toContainText('River');
-  await page.reload();
+  // Artisans work in their capital: nobody takes orders by the river.
+  await page.goto('/people');
+  await expect(page.getByTestId('people-page')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Carpentry/ })).toHaveCount(0);
+  await page.goto('/home');
   // Request #81: gathering happens on the hex — one action, its drops with %.
   const fishing = page.getByTestId('gather-fishing');
   await expect(fishing.getByTestId('drop-raw_fish')).toContainText('%');
