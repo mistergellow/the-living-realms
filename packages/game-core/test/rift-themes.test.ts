@@ -65,17 +65,15 @@ describe('Rift themes', () => {
     }
   });
 
-  it('harder themes only open at higher tiers; every Rift on the map has a theme', () => {
-    expect(themesForTier(1).map((t) => t.id)).toEqual(['hollow', 'crystal']);
+  it('every realm opens at any tier (request #183); every Rift on the map has one', () => {
+    expect(themesForTier(1)).toHaveLength(5);
     expect(themesForTier(5)).toHaveLength(5);
     const seen = new Set<string>();
     for (const { id, tier } of riftLayout(100).values()) {
       const r = getRift(id)!;
       expect(r.theme).toBeDefined();
       expect(getRift(id)!.theme!.id).toBe(r.theme!.id); // stable
-      expect(RIFT_THEMES[r.theme!.id as keyof typeof RIFT_THEMES].minTier).toBeLessThanOrEqual(
-        tier,
-      );
+      expect(tier).toBeGreaterThanOrEqual(1);
       seen.add(r.theme!.id);
     }
     expect(seen.size).toBeGreaterThanOrEqual(3);

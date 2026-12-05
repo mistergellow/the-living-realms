@@ -5,7 +5,7 @@ import {
   getAbility,
   statusPolarity,
 } from '@realms/game-core';
-import type { CombatantView, IntentView, StatusView } from '@realms/shared';
+import type { CombatantView, EscalationFlavour, IntentView, StatusView } from '@realms/shared';
 import { EffectIcon, StatusIcon, type EffectKind } from '../../shared/ui/EffectIcon';
 
 /*
@@ -40,13 +40,11 @@ export function IntentChips({
         const a = getAbility(it.abilityId);
         if (!a) return null;
         const dmg = a.effects.find((e) => e.kind === 'damage');
-        // Request #95: a repeated attack hits harder (+20 % per earlier round).
+        // Request #95: a repeated attack grows stronger; request #183: how
+        // depends on the realm (damage, Dodge, Strength, Chill, more targets).
         const repeats = it.repeats ?? 0;
-        const boost = 1 + COMBAT_RULES.enemyEscalation.perRepeat * repeats;
-        const stronger =
-          repeats > 0
-            ? ` · stronger each time it repeats: +${Math.round((boost - 1) * 100)}% damage`
-            : '';
+        const stronger = repeats > 0 ? ` · ${escalationText(it.flavour, it.boostPct)}` : '';
+        const boost = 1 + (it.boostPct ?? 0) / 100;
         const names = it.targetIds.map(nameOf).join(', ');
         const targets =
           a.targeting.area === 'all'
@@ -159,4 +157,21 @@ export function StatusChips({ unit }: { unit: CombatantView }) {
       ))}
     </span>
   );
+}
+
+/** Request #183: what a repeated enemy attack gains, in the realm's flavour. */
+export function escalationText(flavour: EscalationFlavour | undefined, boostPct?: number): string {
+  const dmg = boostPct ? `+${boostPct}% damage` : '';
+  switch (flavour) {
+    case 'block':
+      return `repeating it: +${COMBAT_RULES.escalationFlavours.blockPerRepeat} Dodge for the attacker`;
+    case 'strength':
+      return `repeating it: +${COMBAT_RULES.escalationFlavours.strengthPerRepeat} Strength for the attacker`;
+    case 'chill':
+      return `repeating it: +${COMBAT_RULES.escalationFlavours.chillPerRepeat} Chill on its targets`;
+    case 'targets':
+      return `repeating it: hits 1 more target${dmg ? `, ${dmg}` : ''}`;
+    default:
+      return `stronger each time it repeats${dmg ? `: ${dmg}` : ''}`;
+  }
 }

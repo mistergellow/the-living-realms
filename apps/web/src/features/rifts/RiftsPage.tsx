@@ -143,6 +143,13 @@ export function RiftsPage() {
                     {here.name}
                   </h2>
                   <span className="muted">{here.description}</span>
+                  {here.realm && (
+                    // Request #183: the realm it opens, its rule and what it drops.
+                    <span className="muted small" data-testid="rift-realm">
+                      Realm: <strong>{here.realm.name}</strong> · {here.realm.rule}:{' '}
+                      {here.realm.ruleText} · drops: {here.realm.drops.join(', ')}
+                    </span>
+                  )}
                   <span className="muted small">
                     Tier {here.tier} · {here.depth} rooms on any path · boss:{' '}
                     <strong>{here.bossName}</strong>

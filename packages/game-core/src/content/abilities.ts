@@ -2,6 +2,12 @@ import type { AbilitySource, Attributes, CombatColumn, StatusId } from '@realms/
 import { customAbilityDef } from './custom.js';
 import { WEAPON_TYPES, weaponScaling, type CatalogueWeaponType } from './weapons.js';
 import { getSkill } from './skills.js';
+import { ability, ALLY_ANY, ENEMY_ANY_COLUMN, ENEMY_FIRST_COLUMN } from './realms/kit.js';
+import { MONSTER_ABILITIES as CRYSTAL_ABILITIES } from './realms/crystal/monsters.js';
+import { MONSTER_ABILITIES as CULT_ABILITIES } from './realms/cult/monsters.js';
+import { MONSTER_ABILITIES as DROWNED_ABILITIES } from './realms/drowned/monsters.js';
+import { MONSTER_ABILITIES as HEART_ABILITIES } from './realms/heart/monsters.js';
+import { MONSTER_ABILITIES as HOLLOW_ABILITIES } from './realms/hollow/monsters.js';
 
 /*
  * Ability definitions (data). PROVISIONAL CONTENT — names and numbers are
@@ -60,6 +66,8 @@ export type AbilityEffect =
        * — and give the attacker back `refundFocus` Focus.
        */
       consume?: { status: StatusId; perPoint?: number; multiplier?: number; refundFocus?: number };
+      /** Request #183 (crossbow Reload & Pin): the attacker gains this much Focus after the hit. */
+      gainFocus?: number;
     }
   | { kind: 'heal'; min: number; max: number }
   | { kind: 'block'; min: number; max: number }
@@ -93,68 +101,6 @@ export interface AbilityDef {
    */
   from?: Column[];
 }
-
-// ---- request #71: compact enemy ability builders ----
-const BACK: AbilityTargeting = { side: 'enemy', reach: ['third', 'back'], area: 'single' };
-const ANY: AbilityTargeting = { side: 'enemy', reach: 'any', area: 'single' };
-const FIRST: AbilityTargeting = { side: 'enemy', reach: 'first', area: 'single' };
-const FIRST2_ALL: AbilityTargeting = { side: 'enemy', reach: 'first2', area: 'all' };
-const ALL: AbilityTargeting = { side: 'enemy', reach: 'any', area: 'all' };
-const SELF: AbilityTargeting = { side: 'self', reach: 'any', area: 'single' };
-const ALLY_ALL: AbilityTargeting = { side: 'ally', reach: 'any', area: 'all' };
-const dmg = (
-  damageType: DamageType,
-  min: number,
-  max: number,
-  o: { vsBlock?: number; drain?: boolean } = {},
-): AbilityEffect => ({
-  kind: 'damage',
-  damageType,
-  min,
-  max,
-  ...(o.vsBlock ? { bonusVsBlock: o.vsBlock } : {}),
-  ...(o.drain ? { drain: true } : {}),
-});
-const st = (status: StatusId, turns: number, value?: number): AbilityEffect => ({
-  kind: 'status',
-  status,
-  turns,
-  ...(value !== undefined ? { value } : {}),
-});
-const blk = (min: number, max: number): AbilityEffect => ({ kind: 'block', min, max });
-type EnemyAbilitySpec = [
-  name: string,
-  description: string,
-  focusCost: number,
-  targeting: AbilityTargeting,
-  effects: AbilityEffect[],
-];
-function enemyAbilities<K extends string>(
-  specs: Record<K, EnemyAbilitySpec>,
-): Record<K, AbilityDef> {
-  const out = {} as Record<K, AbilityDef>;
-  for (const id of Object.keys(specs) as K[]) {
-    const [name, description, focusCost, targeting, effects] = specs[id];
-    out[id] = {
-      id,
-      name,
-      description,
-      source: 'enemy',
-      focusCost,
-      manaCost: 0,
-      targeting,
-      effects,
-      scaling: {},
-    };
-  }
-  return out;
-}
-
-const ability = (a: AbilityDef) => a;
-// Request #35: one line of 4 positions per side; a "column" is one position.
-const ENEMY_FIRST_COLUMN: AbilityTargeting = { side: 'enemy', reach: 'first', area: 'column' };
-const ENEMY_ANY_COLUMN: AbilityTargeting = { side: 'enemy', reach: 'any', area: 'column' };
-const ALLY_ANY: AbilityTargeting = { side: 'ally', reach: 'any', area: 'single' };
 
 // Weapon scaling comes from the weapon catalogue (primary + secondary attribute).
 const SWORD = weaponScaling('sword');
@@ -531,6 +477,36 @@ export const ABILITIES = {
     scaling: weaponScaling('crossbow'),
   }),
 
+  // ---- request #183: each weapon type gets a pair with its own identity ----
+  riposte: ability({
+    id: 'riposte',
+    name: 'Riposte',
+    description: 'Stands on guard: Dodge, and strikes back at every melee attacker this round.',
+    source: 'weapon',
+    focusCost: 2,
+    manaCost: 0,
+    targeting: { side: 'self', reach: 'any', area: 'single' },
+    effects: [
+      { kind: 'block', min: 4, max: 5 },
+      { kind: 'status', status: 'counter', turns: 1, value: 8 },
+    ],
+    scaling: SWORD,
+  }),
+  reload_pin: ability({
+    id: 'reload_pin',
+    name: 'Reload & Pin',
+    description: 'Pins the target in place (it cannot change position) and reloads: +1 Focus.',
+    source: 'weapon',
+    focusCost: 2,
+    manaCost: 0,
+    targeting: ENEMY_ANY_COLUMN,
+    effects: [
+      { kind: 'damage', damageType: 'ranged', min: 4, max: 6, gainFocus: 1 },
+      { kind: 'status', status: 'pinned', turns: 2 },
+    ],
+    scaling: weaponScaling('crossbow'),
+  }),
+
   // ---- request #46: one power for every weapon that had none, and the new types ----
   skewer: ability({
     id: 'skewer',
@@ -816,523 +792,12 @@ export const ABILITIES = {
     scaling: TALISMAN,
   }),
 
-  // ---- enemies (PROVISIONAL); they scale with their own power multiplier ----
-  husk_claw: ability({
-    id: 'husk_claw',
-    name: 'Claw',
-    description: 'A clumsy rake at the nearest foe.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }],
-    scaling: {},
-  }),
-  spit_shard: ability({
-    id: 'spit_shard',
-    name: 'Shard Spit',
-    description: 'Spits a crystal shard at any foe.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'ranged', min: 3, max: 5 }],
-    scaling: {},
-  }),
-  hound_lunge: ability({
-    id: 'hound_lunge',
-    name: 'Lunge',
-    description: 'A fast bite that makes the target bleed.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: ENEMY_FIRST_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
-      { kind: 'status', status: 'bleed', turns: 2, value: 2 },
-    ],
-    scaling: {},
-  }),
-  bulwark_wall: ability({
-    id: 'bulwark_wall',
-    name: 'Bulwark',
-    description: 'Raises a barrier: Dodge for the two enemies at the front.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: { side: 'ally', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'block', min: 6, max: 8 }],
-    scaling: {},
-  }),
-  bulwark_bash: ability({
-    id: 'bulwark_bash',
-    name: 'Shield Bash',
-    description: 'A heavy shove at the nearest foe: pushes it 1 position back.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_FIRST_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'physical', min: 2, max: 3 },
-      { kind: 'move', who: 'target', by: 1 },
-    ],
-    scaling: {},
-  }),
-  warden_slam: ability({
-    id: 'warden_slam',
-    name: 'Rift Slam',
-    description: 'Shakes the two nearest foes.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }],
-    scaling: {},
-  }),
-  warden_pulse: ability({
-    id: 'warden_pulse',
-    name: 'Void Pulse',
-    description: 'A wave of rift energy that burns everyone.',
-    source: 'enemy',
-    focusCost: 3,
-    manaCost: 0,
-    targeting: { side: 'enemy', reach: 'any', area: 'all' },
-    effects: [
-      { kind: 'damage', damageType: 'magic', min: 3, max: 4 },
-      { kind: 'status', status: 'burn', turns: 2, value: 2 },
-    ],
-    scaling: {},
-  }),
-  // ---- request #44: enemies with their own mechanics ----
-  leech_drain: ability({
-    id: 'leech_drain',
-    name: 'Drain',
-    description: 'Bites and drinks: heals for the damage it deals.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 5, drain: true }],
-    scaling: {},
-  }),
-  thorn_lash: ability({
-    id: 'thorn_lash',
-    name: 'Thorn Lash',
-    description: 'A whip of barbed vines at the two nearest foes.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: { side: 'enemy', reach: 'first2', area: 'all' },
-    effects: [{ kind: 'damage', damageType: 'physical', min: 3, max: 4 }],
-    scaling: {},
-  }),
-  shaman_empower: ability({
-    id: 'shaman_empower',
-    name: 'Empower',
-    description: 'Fills an ally with rift-fury: +3 Strength for 2 rounds.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ALLY_ANY,
-    effects: [{ kind: 'status', status: 'strength', turns: 2, value: 3 }],
-    scaling: {},
-  }),
-  shaman_mend: ability({
-    id: 'shaman_mend',
-    name: 'Dark Mend',
-    description: 'Knits an ally back together.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: ALLY_ANY,
-    effects: [{ kind: 'heal', min: 7, max: 9 }],
-    scaling: {},
-  }),
-  brood_spawn: ability({
-    id: 'brood_spawn',
-    name: 'Spawn Mite',
-    description: 'Calls a Volatile Mite into an empty position.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: { side: 'self', reach: 'any', area: 'single' },
-    effects: [{ kind: 'summon', enemy: 'volatile_mite' }],
-    scaling: {},
-  }),
-  brood_slam: ability({
-    id: 'brood_slam',
-    name: 'Brood Slam',
-    description: 'A heavy body slam at the nearest foe.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_FIRST_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'physical', min: 4, max: 6 }],
-    scaling: {},
-  }),
-  mite_fuse: ability({
-    id: 'mite_fuse',
-    name: 'Light Fuse',
-    description: 'Starts to glow: explodes in 2 rounds unless killed.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: { side: 'self', reach: 'any', area: 'single' },
-    effects: [{ kind: 'status', status: 'fuse', turns: 3, value: 8 }],
-    scaling: {},
-  }),
-  stalker_phase: ability({
-    id: 'stalker_phase',
-    name: 'Phase Shift',
-    description: 'Slips half out of this world: Intangible until its next turn.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: { side: 'self', reach: 'any', area: 'single' },
-    effects: [{ kind: 'status', status: 'intangible', turns: 2 }],
-    scaling: {},
-  }),
-  stalker_strike: ability({
-    id: 'stalker_strike',
-    name: 'Shadow Strike',
-    description: 'Strikes any foe from nowhere and marks it.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: ENEMY_ANY_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'physical', min: 5, max: 7 },
-      { kind: 'status', status: 'mark', turns: 2 },
-    ],
-    scaling: {},
-  }),
-  zealot_ritual: ability({
-    id: 'zealot_ritual',
-    name: 'Dark Ritual',
-    description: 'Begins a ritual: gains 2 Strength at the start of every round.',
-    source: 'enemy',
-    focusCost: 2,
-    manaCost: 0,
-    targeting: { side: 'self', reach: 'any', area: 'single' },
-    effects: [{ kind: 'status', status: 'ritual', turns: 99, value: 2 }],
-    scaling: {},
-  }),
-  zealot_strike: ability({
-    id: 'zealot_strike',
-    name: 'Zealous Strike',
-    description: 'A frenzied blow at any foe.',
-    source: 'enemy',
-    focusCost: 1,
-    manaCost: 0,
-    targeting: ENEMY_ANY_COLUMN,
-    effects: [{ kind: 'damage', damageType: 'magic', min: 3, max: 4 }],
-    scaling: {},
-  }),
-  warden_seal: ability({
-    id: 'warden_seal',
-    name: 'Seal',
-    description: 'Locks one foe in place: they cannot act next round.',
-    source: 'enemy',
-    focusCost: 3,
-    manaCost: 0,
-    targeting: ENEMY_ANY_COLUMN,
-    effects: [
-      { kind: 'damage', damageType: 'magic', min: 2, max: 3 },
-      { kind: 'status', status: 'stun', turns: 1 },
-    ],
-    scaling: {},
-  }),
-
-  // ---- request #71: Rift themes (PROVISIONAL numbers, tuned by `pnpm sim`) ----
-  // Shared shapes: hit the nearest, hit anyone, hit the back line, everyone.
-  ...enemyAbilities({
-    // The Hollow Breach
-    crawler_rake: [
-      'Back Rake',
-      'Crawls past the front line and rakes the back: Bleed.',
-      2,
-      BACK,
-      [dmg('physical', 4, 6), st('bleed', 2, 2)],
-    ],
-    bone_volley: [
-      'Bone Volley',
-      'Bone shards at any foe; marks it.',
-      2,
-      ANY,
-      [dmg('ranged', 3, 5), st('mark', 2)],
-    ],
-    abom_taunt: [
-      'Bellow',
-      'Roars a challenge: you must strike it first (Taunt), and it braces.',
-      1,
-      SELF,
-      [st('taunt', 2), blk(5, 7)],
-    ],
-    abom_crush: ['Crush', 'Crushes the two nearest foes.', 2, FIRST2_ALL, [dmg('physical', 6, 8)]],
-    warden_quake: [
-      'Rift Quake',
-      'The floor splits under everyone.',
-      3,
-      ALL,
-      [dmg('physical', 5, 7), st('weaken', 1)],
-    ],
-    // The Crystal Nest
-    prism_beam: [
-      'Prism Beam',
-      'Light through crystal: magic at any foe.',
-      1,
-      ANY,
-      [dmg('magic', 3, 5)],
-    ],
-    geode_shatter: [
-      'Shatter',
-      'A blow that breaks guards: double damage against Dodge, and Chill.',
-      2,
-      FIRST,
-      [dmg('physical', 4, 6, { vsBlock: 2 }), st('chill', 2, 1)],
-    ],
-    titan_guard: [
-      'Crystal Guard',
-      'Draws every blow to itself (Taunt) and hardens.',
-      1,
-      SELF,
-      [st('taunt', 2), blk(6, 9)],
-    ],
-    titan_quake: [
-      'Geode Quake',
-      'Crystal spikes under the two nearest foes: Chill.',
-      2,
-      FIRST2_ALL,
-      [dmg('physical', 4, 6), st('chill', 2, 1)],
-    ],
-    shard_storm: [
-      'Shard Storm',
-      'A storm of crystal cuts everyone.',
-      3,
-      ALL,
-      [dmg('ranged', 4, 5), st('bleed', 2, 1)],
-    ],
-    crystallize: [
-      'Crystallize',
-      'Encases one foe in crystal: Stunned.',
-      2,
-      ANY,
-      [dmg('magic', 2, 3), st('stun', 1)],
-    ],
-    crystal_rend: [
-      'Crystal Rend',
-      'Tears the nearest foe apart.',
-      2,
-      FIRST,
-      [dmg('physical', 9, 12)],
-    ],
-    matriarch_call: [
-      'Brood Call',
-      'Calls a Volatile Mite.',
-      2,
-      SELF,
-      [{ kind: 'summon', enemy: 'volatile_mite' }],
-    ],
-    // The Crimson Cult
-    assassin_stab: [
-      'Back Stab',
-      'Slips behind your lines: heavy hit on the back, Bleed.',
-      2,
-      BACK,
-      [dmg('physical', 6, 8), st('bleed', 2, 2)],
-    ],
-    assassin_veil: [
-      'Veil',
-      'Hides in shadow: Intangible until its next turn.',
-      1,
-      SELF,
-      [st('intangible', 2)],
-    ],
-    flagellant_scourge: [
-      'Scourge',
-      'Whips itself into a frenzy and lashes the nearest foe.',
-      1,
-      FIRST,
-      [dmg('physical', 4, 6)],
-    ],
-    flagellant_zeal: [
-      'Mortify',
-      'Bleeding for its god: +2 Strength every round.',
-      2,
-      SELF,
-      [st('ritual', 99, 2)],
-    ],
-    priest_rite: [
-      'Blood Rite',
-      'Heals every ally a little.',
-      2,
-      ALLY_ALL,
-      [{ kind: 'heal', min: 4, max: 6 }],
-    ],
-    priest_curse: ['Curse of Frailty', 'Every foe is Weakened.', 2, ALL, [st('weaken', 2)]],
-    fanatic_charge: [
-      'Fanatic Charge',
-      'Throws itself at the nearest foe.',
-      1,
-      FIRST,
-      [dmg('physical', 5, 7)],
-    ],
-    inquisitor_brand: [
-      'Brand',
-      'Brands any foe: Marked and Stunned.',
-      3,
-      ANY,
-      [dmg('magic', 3, 4), st('mark', 2), st('stun', 1)],
-    ],
-    inquisitor_verdict: [
-      'Verdict',
-      'Breaks guards: double damage against Dodge.',
-      2,
-      FIRST,
-      [dmg('physical', 6, 9, { vsBlock: 2 })],
-    ],
-    saint_rain: [
-      'Blood Rain',
-      'Blood falls on everyone: Bleed.',
-      3,
-      ALL,
-      [dmg('magic', 3, 4), st('bleed', 3, 2)],
-    ],
-    saint_sacrament: [
-      'Sacrament',
-      'Drinks from the wounded: heals for the damage dealt.',
-      2,
-      ANY,
-      [dmg('magic', 5, 7, { drain: true })],
-    ],
-    // The Drowned Depths
-    thrall_grasp: [
-      'Cold Grasp',
-      'A drowned hand: Chill.',
-      1,
-      FIRST,
-      [dmg('physical', 3, 5), st('chill', 2, 1)],
-    ],
-    thrall_wall: [
-      'Drowned Wall',
-      'Stands in the way (Taunt).',
-      1,
-      SELF,
-      [st('taunt', 2), blk(4, 6)],
-    ],
-    lurker_undertow: [
-      'Undertow',
-      'Drags a back-line foe 1 position forward: Chill and Bleed.',
-      2,
-      BACK,
-      [
-        dmg('physical', 4, 6),
-        st('chill', 2, 1),
-        st('bleed', 2, 1),
-        { kind: 'move', who: 'target', by: -1 },
-      ],
-    ],
-    siren_song: [
-      'Drowning Song',
-      'Every foe is Weakened and Blinded.',
-      3,
-      ALL,
-      [st('weaken', 2), st('blind', 2, 25)],
-    ],
-    siren_wail: ['Wail', 'A scream at any foe.', 1, ANY, [dmg('magic', 3, 5)]],
-    knight_tide: [
-      'Tidebreaker',
-      'Breaks guards: double damage against Dodge.',
-      2,
-      FIRST,
-      [dmg('physical', 6, 8, { vsBlock: 2 })],
-    ],
-    maw_crush: [
-      'Maw Crush',
-      'Jaws close on the two nearest foes.',
-      2,
-      FIRST2_ALL,
-      [dmg('physical', 6, 8)],
-    ],
-    maw_wave: [
-      'Tidal Wave',
-      'Floods the room: everyone, Chill.',
-      3,
-      ALL,
-      [dmg('magic', 4, 5), st('chill', 2, 1)],
-    ],
-    maw_swallow: [
-      'Swallow',
-      'Swallows one foe whole: heavy damage, Stunned.',
-      3,
-      ANY,
-      [dmg('physical', 9, 12), st('stun', 1)],
-    ],
-    // The Rift Heart
-    horror_gaze: [
-      'Unmaking Gaze',
-      'Everyone is hurt and Marked.',
-      3,
-      ALL,
-      [dmg('magic', 3, 4), st('mark', 2)],
-    ],
-    knight_rend: [
-      'Rift Rend',
-      'Breaks guards: triple damage against Dodge.',
-      2,
-      FIRST,
-      [dmg('physical', 5, 7, { vsBlock: 3 })],
-    ],
-    knight_stand: [
-      'Hold the Line',
-      'You must strike it first (Taunt).',
-      1,
-      SELF,
-      [st('taunt', 2), blk(5, 8)],
-    ],
-    unmaker_drain: [
-      'Unmake',
-      'Pulls the Focus out of a foe: Chill 2.',
-      2,
-      ANY,
-      [dmg('magic', 3, 5), st('chill', 2, 2)],
-    ],
-    herald_command: [
-      'Command',
-      'Every ally gains +2 Strength for 2 rounds.',
-      2,
-      ALLY_ALL,
-      [st('strength', 2, 2)],
-    ],
-    herald_call: [
-      'Call the Stalkers',
-      'Calls a Phase Stalker.',
-      2,
-      SELF,
-      [{ kind: 'summon', enemy: 'phase_stalker' }],
-    ],
-    heart_pulse: [
-      'Heartbeat',
-      'The Rift beats: everyone burns.',
-      3,
-      ALL,
-      [dmg('magic', 4, 6), st('burn', 2, 2)],
-    ],
-    heart_tendril: [
-      'Tendril',
-      'A tendril takes any foe: drains it.',
-      2,
-      ANY,
-      [dmg('magic', 6, 8, { drain: true })],
-    ],
-    heart_collapse: [
-      'Collapse',
-      'Reality folds on the nearest two: Stunned.',
-      3,
-      FIRST2_ALL,
-      [dmg('physical', 6, 8), st('stun', 1)],
-    ],
-  }),
+  // ---- request #183: monster abilities live with their realm (content/realms/<id>/monsters.ts) ----
+  ...HOLLOW_ABILITIES,
+  ...CRYSTAL_ABILITIES,
+  ...CULT_ABILITIES,
+  ...DROWNED_ABILITIES,
+  ...HEART_ABILITIES,
 } satisfies Record<string, AbilityDef>;
 
 export type AbilityId = keyof typeof ABILITIES;
@@ -1371,6 +836,7 @@ export const STATUS_NAMES: Record<StatusId, string> = {
   guard: 'Guarded',
   counter: 'Riposte',
   stun_immune: 'Steadfast',
+  pinned: 'Pinned',
   rage: 'Rage',
   last_stand: 'Last Stand',
   opportunist: 'Opportunist',
@@ -1405,6 +871,7 @@ export const STATUS_DESCRIPTIONS: Record<StatusId, string> = {
   guard: 'An ally stands guard: hits aimed at this unit hit the guard instead.',
   counter: 'Strikes back for that much damage at every melee attacker.',
   stun_immune: 'Just shook off a stun: cannot be stunned again this round.',
+  pinned: 'Pinned down: cannot change position (push, pull, swap) and cannot turn Intangible.',
   rage: 'Every hit taken gives that much Strength for 2 rounds.',
   last_stand: 'The first time health falls below 30%, heals that % of maximum health.',
   opportunist: 'Every enemy it defeats gives that much Focus.',
@@ -1461,6 +928,8 @@ export function statusEffectText(e: Extract<AbilityEffect, { kind: 'status' }>):
       return `${n} ${v}: attackers take ${v} damage${rounds}`;
     case 'counter':
       return `${n} ${v}: strikes back at melee attackers${rounds}`;
+    case 'pinned':
+      return `${n}${rounds}: cannot change position; ends Intangible`;
     case 'chill':
       return `${n} ${v} (3 freeze solid): −${v} Focus per round${rounds}`;
     case 'blind':
@@ -1569,7 +1038,8 @@ export function describeEffects(a: AbilityDef): string[] {
               ? ` (×${e.bonusVs.multiplier} vs ${STATUS_NAMES[e.bonusVs.status].toLowerCase()})`
               : '') +
             (e.drain ? ', heals for the damage' : '') +
-            (e.bonusVsBlock ? ` (×${e.bonusVsBlock} vs Dodge)` : ''),
+            (e.bonusVsBlock ? ` (×${e.bonusVsBlock} vs Dodge)` : '') +
+            (e.gainFocus ? `; you gain ${e.gainFocus} Focus` : ''),
         ];
       case 'heal':
         return [`Heals ${e.min}–${e.max} HP`];

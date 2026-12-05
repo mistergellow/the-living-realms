@@ -20,6 +20,7 @@ import type {
   VoteView,
   WeaponSpecial,
 } from '@realms/shared';
+import { getRiftTheme } from '../content/themes.js';
 import { EVENT_RULES, getEvent, type EventEffect, type EventTarget } from '../content/events.js';
 import { getItemDef } from '../content/items.js';
 import type { EnemyId } from '../content/enemies.js';
@@ -603,9 +604,11 @@ function enterRoom(s: RunState, nodeId: string): void {
       const threat = node.type === 'boss' ? threatTier(s.threat) : null;
       // Every fight is scaled by the Rift's tier; the boss also by the Threat.
       const site = riftTierModifiers(rift.tier);
+      // Request #183: each realm's own strength, so every realm fits every tier.
+      const realm = getRiftTheme(rift.theme?.id)?.scale ?? { hp: 1, power: 1 };
       const tier = {
-        hpMultiplier: site.hpMultiplier * (threat?.hpMultiplier ?? 1),
-        powerMultiplier: site.powerMultiplier * (threat?.powerMultiplier ?? 1),
+        hpMultiplier: site.hpMultiplier * (threat?.hpMultiplier ?? 1) * realm.hp,
+        powerMultiplier: site.powerMultiplier * (threat?.powerMultiplier ?? 1) * realm.power,
         precisionBonus: threat?.precisionBonus ?? 0,
       };
       s.combat = createEncounter({
@@ -615,6 +618,8 @@ function enterRoom(s: RunState, nodeId: string): void {
         isLastRoom: node.type === 'boss',
         seed: rng.int(2 ** 31),
         enemyModifiers: { ...tier, champions: championRulesForTier(rift.tier) },
+        // Request #183: the realm's rule and escalation flavour.
+        theme: rift.theme?.id ?? null,
       });
       // Exploration conditions with combat effects were applied; anything the
       // combat statuses carry is visible on the fighters.

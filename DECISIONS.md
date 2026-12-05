@@ -1042,3 +1042,25 @@ the map (anonymous); a placed gatherer takes its hex.
 storage behind the same URL. The registry is global per process: tests that
 change it must restore it (`setNpcs(DEFAULT_NPCS)`, or truncate the table and
 reload).
+
+## ADR-059 — Rift realms: one folder per realm, rules in the engine
+
+**Status:** accepted (request #183)
+
+**Decision.** Every Rift opens a _realm_ (hollow, crystal, cult, drowned,
+heart). A realm is a folder `packages/game-core/src/content/realms/<id>/`
+with `realm.ts` (name, description, drop materials, its rule, escalation
+flavour, strength `scale`, rooms and boss) and `monsters.ts` (the abilities
+and enemies only it uses). `content/themes.ts` registers the realms;
+`abilities.ts` and `enemies.ts` spread their monsters into the global
+registries, so existing lookups (`getEnemy`, `getAbility`) are unchanged. The
+rule is data (`RealmRule`) plus a small engine hook keyed by the rule id
+(`themeRuleTick`, `onEnemyFalls`); its state travels in
+`CombatState.themeRule` and is shown to players. Every realm appears at
+every tier; the tier sets the difficulty and the realm's `scale` evens the
+realms out (tuned by `SIM=themes`).
+
+**Consequences.** Adding monsters or a realm touches one folder plus the
+registry; a new _kind_ of rule still needs engine code. Monsters keep their
+global ids, so old saved runs still load. `realms/kit.ts` must only import
+types from the registries to avoid import cycles.

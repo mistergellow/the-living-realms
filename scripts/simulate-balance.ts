@@ -349,10 +349,8 @@ function planRound(run: RunState): RunState {
 
 const STALEMATE_ROUNDS = 40;
 
-/** Request #94: the Rifts players meet at tier 1 (every theme that opens at tier 1). */
-const TIER1 = Object.values(RIFT_THEMES)
-  .filter((t) => t.minTier <= 1)
-  .map((t) => themedRift(t, 1));
+/** Request #94: the Rifts players meet at tier 1 (request #183: every realm opens at any tier). */
+const TIER1 = Object.values(RIFT_THEMES).map((t) => themedRift(t, 1));
 let rift: RiftDef = TIER1[0]!;
 let rotate = !process.env.SIM;
 
@@ -475,9 +473,7 @@ if (process.env.SIM === 'gear') {
       TIER1.splice(
         0,
         TIER1.length,
-        ...Object.values(RIFT_THEMES)
-          .filter((t) => t.minTier <= tier)
-          .map((t) => themedRift(t, tier)),
+        ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
       );
       const wins = sample.map((b) => simulate([b], runs).win);
       const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
@@ -507,9 +503,7 @@ if (process.env.SIM === 'gear') {
     TIER1.splice(
       0,
       TIER1.length,
-      ...Object.values(RIFT_THEMES)
-        .filter((t) => t.minTier <= tier)
-        .map((t) => themedRift(t, tier)),
+      ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
     );
     const wins = sample.map((b) => simulate([b], runs).win);
     const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
@@ -539,16 +533,16 @@ if (process.env.SIM === 'gear') {
     id: 'legacy',
     name: 'Legacy rooms',
     description: '',
-    minTier: 1,
     ...base.encounters,
   };
   // Runs look their Rift up by id: let getRift find the comparison rooms (sim only).
   (RIFT_THEMES as Record<string, unknown>).legacy = legacy;
-  const themes = Object.values(RIFT_THEMES).filter(
-    (t) => !process.env.THEME || t.id === process.env.THEME,
+  // The legacy rooms have no drops of their own: only when asked for by name.
+  const themes = Object.values(RIFT_THEMES).filter((t) =>
+    process.env.THEME ? t.id === process.env.THEME : 'materials' in t,
   );
   for (const theme of themes) {
-    for (let tier = theme.minTier; tier <= Number(process.env.TIER ?? 5); tier++) {
+    for (let tier = 1; tier <= Number(process.env.TIER ?? 5); tier++) {
       rift = themedRift(theme, tier);
       const wins = sample.map((b) => {
         const r = simulate([b], runs);
@@ -570,9 +564,7 @@ if (process.env.SIM === 'gear') {
     TIER1.splice(
       0,
       TIER1.length,
-      ...Object.values(RIFT_THEMES)
-        .filter((t) => t.minTier <= tier)
-        .map((t) => themedRift(t, tier)),
+      ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
     );
   const solo = Object.keys(BUILDS)
     .filter((b) => !only || only.includes(b))

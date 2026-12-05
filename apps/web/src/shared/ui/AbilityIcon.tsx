@@ -41,6 +41,7 @@ type Glyph = keyof typeof GLYPHS;
 const GLYPH_BY_ABILITY: Record<string, Glyph> = {
   slash: 'slash',
   cleave: 'sword',
+  riposte: 'shield',
   rend: 'drop',
   chop: 'axe',
   sunder: 'axe',
@@ -84,6 +85,7 @@ const GLYPH_BY_ABILITY: Record<string, Glyph> = {
   charge: 'target',
   bolt_shot: 'arrow',
   piercing_bolt: 'arrow',
+  reload_pin: 'arrow',
   fireball: 'flame',
   // request #46
   skewer: 'sword',

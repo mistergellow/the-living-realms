@@ -260,7 +260,7 @@ describe('Group loot: Need / Greed / Pass (request #95)', () => {
     let end: RunDto | undefined;
     for (let i = 0; i < 20 && end?.status !== 'victory'; i++) {
       for (const p of [a, b]) {
-        const r = await act(p, { type: 'plan', abilityId: 'cleave' });
+        const r = await act(p, { type: 'plan', abilityId: 'slash' });
         if (r.statusCode === 200 && (r.json() as RunDto).status === 'victory') end = r.json();
       }
       if (end?.status !== 'victory')

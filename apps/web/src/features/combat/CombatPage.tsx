@@ -2,7 +2,6 @@ import { StatusIcon, statusText } from '../../shared/ui/EffectIcon';
 import {
   abilityElement,
   CHAMPION_AFFIXES,
-  COMBAT_RULES,
   elementTraits,
   STATUS_NAMES,
   describeEffects,
@@ -115,7 +114,7 @@ export function CombatScreen({
         if (!it.targetIds.includes(me.id)) continue;
         const d = getAbility(it.abilityId)?.effects.find((x) => x.kind === 'damage');
         if (!d || d.kind !== 'damage') continue;
-        const boost = 1 + COMBAT_RULES.enemyEscalation.perRepeat * (it.repeats ?? 0);
+        const boost = 1 + (it.boostPct ?? 0) / 100;
         lo += d.min * e.power * boost;
         hi += d.max * e.power * boost;
       }
@@ -214,6 +213,17 @@ export function CombatScreen({
           <span className="round-banner" data-testid="round">
             Round {combat.round}
           </span>
+          {combat.themeRule && (
+            // Request #183: the realm's rule, always in sight.
+            <span
+              className="realm-rule"
+              data-testid="realm-rule"
+              data-rule={combat.themeRule.id}
+              title={combat.themeRule.text}
+            >
+              <strong>{combat.themeRule.name}</strong> · {combat.themeRule.text}
+            </span>
+          )}
           {initiative && (
             <span className="initiative" title="Team initiative: best roll + Agility of each side">
               Initiative {initiative.party} vs {initiative.enemies} ·{' '}

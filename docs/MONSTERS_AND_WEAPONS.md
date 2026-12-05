@@ -1,9 +1,11 @@
 # Monstros com identidade e 2 ataques bem diferentes por arma (pedido #95)
 
 > **Aprovado pelo dono (D143, pedido #99).** Implementado até agora: a
-> escalada geral (A150) e os drops temáticos da §3 (pedido #97, A154). Por
-> fazer: os 2 ataques por arma (§1), a regra e os sabores por tema e as
-> identidades dos monstros (§2). Os números são exemplos; os
+> escalada geral (A150), os drops temáticos da §3 (pedido #97, A154), e no
+> pedido #183 (D170, A196) a regra e os sabores por tema, as identidades dos
+> monstros (§2) — cada tema é agora um reino com pasta própria em
+> `content/realms/` — e os pares da Espada (Riposte) e da Besta (Reload &
+> Pin). Por fazer: os pares das outras armas (§1). Os números são exemplos; os
 > finais saem da simulação (`pnpm sim` + `scripts/balance/tune.ts`).
 
 ## 0. O problema hoje

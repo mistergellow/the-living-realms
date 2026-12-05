@@ -84,6 +84,7 @@ const STATUS_COLORS: Record<StatusId, number> = {
   guard: 0x8fb0f5,
   counter: 0xf0c674,
   stun_immune: 0xd6dbe4,
+  pinned: 0xc49a6c,
   rage: 0xff5d3a,
   last_stand: 0xffd66b,
   opportunist: 0x7fe0c0,

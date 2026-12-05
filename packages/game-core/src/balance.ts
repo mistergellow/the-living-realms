@@ -38,6 +38,7 @@ export const BUDGET_RULES = {
     shock: 4,
     guard: 6,
     stun_immune: 0,
+    pinned: 4,
     intangible: 12,
     ritual: 6,
     fuse: 4,
@@ -174,6 +175,7 @@ export function abilityValue(a: AbilityDef): number {
         if (e.drain) d *= BUDGET_RULES.drain;
         if (e.bonusVs) d *= BUDGET_RULES.bonusVs;
         if (e.bonusVsBlock) d *= BUDGET_RULES.bonusVsBlock;
+        if (e.gainFocus) d += e.gainFocus * BUDGET_RULES.perFocus;
         v += d;
         break;
       }

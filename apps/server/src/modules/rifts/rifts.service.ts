@@ -25,6 +25,8 @@ import {
   getEnemy,
   getEvent,
   getItemDef,
+  getRiftTheme,
+  themeRuleFor,
   getRift,
   HEALTH_RULES,
   hasDeadline,
@@ -165,7 +167,24 @@ export const toRiftDto = (r: RiftDef): RiftDto => ({
   dungeon: r.dungeon
     ? { kind: r.dungeon.kind, kindName: DUNGEON_KIND_NAMES[r.dungeon.kind] }
     : null,
+  realm: realmOf(r),
 });
+
+/** Request #183: the realm a Rift opens, for its card. */
+function realmOf(r: RiftDef): RiftDto['realm'] {
+  const realm = getRiftTheme(r.theme?.id);
+  const rule = themeRuleFor(realm?.id);
+  if (!realm || !rule) return null;
+  return {
+    id: realm.id,
+    name: realm.name,
+    rule: rule.name,
+    ruleText: rule.text,
+    drops: [realm.materials.special, ...realm.materials.family].map(
+      (id) => getItemDef(id)?.name ?? id,
+    ),
+  };
+}
 
 /**
  * Rifts are entered from their hex (request #43): every character must stand

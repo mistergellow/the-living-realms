@@ -152,7 +152,7 @@ let problems = 0;
 for (let run = 1; run <= RUNS; run++) {
   seedState = run * 7919;
   const theme = pick(themes);
-  const tier = theme.minTier + rand(Math.max(1, 6 - theme.minTier));
+  const tier = 1 + rand(5);
   const size = 1 + rand(4);
   const party = Array.from({ length: size }, (_, i) => member(i));
   let s = createRun({ rift: themedRift(theme, tier), party, leaderId: 'p0', seed: run });

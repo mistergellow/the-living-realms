@@ -3,6 +3,7 @@ import {
   SLOTS_PER_SIDE,
   type CombatColumn,
   type CombatSide,
+  type EscalationFlavour,
   type IntentView,
   type PlanActionInput,
   type EnemyFamily,
@@ -13,6 +14,7 @@ import {
 import { AFFIX_RULES } from '../content/affixes.js';
 import { CHAMPION_AFFIX_IDS, makeChampion, type ChampionAffixId } from '../content/champions.js';
 import { getEnemy } from '../content/enemies.js';
+import { refreshThemeRule, themeRuleFor, themeRuleValues } from '../content/themes.js';
 import {
   BASIC_ACTIONS,
   getAbility,
@@ -136,6 +138,7 @@ function onMoved(state: CombatState, u: Combatant): void {
 function moveUnit(state: CombatState, u: Combatant, by: number): void {
   if (u.downed || u.left || by === 0) return;
   if (u.isBoss) return note(state, u.id, `${u.name} cannot be moved.`);
+  if (hasStatus(u, 'pinned')) return note(state, u.id, `${u.name} is pinned down.`);
   const to = Math.max(0, Math.min(SLOTS_PER_SIDE - 1, u.slot + by));
   if (to === u.slot) return;
   const other = state.combatants.find(
@@ -183,6 +186,8 @@ export function createEncounter(opts: {
   isLastRoom: boolean;
   seed: number;
   enemyModifiers?: EnemyModifiers;
+  /** Request #183: the realm of the Rift (its rule and escalation flavour). */
+  theme?: string | null;
 }): CombatState {
   const state: CombatState = {
     round: 0,
@@ -203,6 +208,7 @@ export function createEncounter(opts: {
     planSeq: 0,
     isLastRoom: opts.isLastRoom,
     mode: 'pve',
+    themeRule: themeRuleFor(opts.theme),
   };
   const rng = new Rng(state.rng);
   for (const c of state.combatants) state.tiebreak[c.id] = rng.next();
@@ -286,11 +292,13 @@ export function createPvpEncounter(opts: {
 function startRound(state: CombatState): void {
   state.round += 1;
   pushLog(state, { t: 'round', round: state.round });
-  const units = state.combatants.filter((c) => alive(c) && !c.left);
   // Block is temporary. PvP: removed for everyone when a round begins. PvE
   // (Slay the Spire): the party's Block goes now; the enemies' Block lasts
   // through the party's turn and goes when the enemy phase begins.
   for (const u of state.combatants) if (isPvp(state) || u.side === 'party') u.block = 0;
+  // Request #183: the realm's rule (Decay, Tide, Instability) moves on.
+  themeRuleTick(state);
+  const units = state.combatants.filter((c) => alive(c) && !c.left);
   for (const u of units) {
     // Ritual (request #44): permanent Strength that grows every round.
     const ritual = u.statuses.find((s) => s.id === 'ritual');
@@ -408,6 +416,137 @@ function knockDown(state: CombatState, unit: Combatant): void {
   unit.statuses = [];
   unit.intents = [];
   pushLog(state, { t: 'downed', targetId: unit.id });
+  if (unit.kind === 'enemy') onEnemyFalls(state, unit);
+}
+
+// ---------------------------------------------------------------------------
+// Request #183: realms (their rule over the fight) and monster identities
+// ---------------------------------------------------------------------------
+
+/** How a repeated enemy attack escalates in this fight (the realm's flavour). */
+const flavourOf = (state: Pick<CombatState, 'themeRule'>): EscalationFlavour =>
+  state.themeRule?.escalation ?? 'damage';
+
+/** Request #183: the rule's counter moves at the start of every round. */
+function themeRuleTick(state: CombatState): void {
+  const rule = state.themeRule;
+  if (!rule || isPvp(state)) return;
+  const v = themeRuleValues(rule);
+  // Decay: the counter is how much smaller every Dodge is now.
+  if (rule.id === 'decay')
+    rule.counter =
+      Math.floor(Math.max(0, state.round - 1) / Math.max(1, v.everyRounds ?? 1)) *
+      (v.perRound ?? 1);
+  if (rule.id === 'tide' && state.round > 1) {
+    rule.counter += 1;
+    if (rule.counter >= (rule.max ?? 5)) {
+      rule.counter = 0;
+      const foes = on(state, 'enemies').filter(alive);
+      const power = foes.length ? foes.reduce((n, e) => n + e.power, 0) / foes.length : 1;
+      const damage = Math.max(1, Math.round((v.damage ?? 7) * power));
+      for (const p of on(state, 'party').filter((c) => alive(c) && !c.left)) {
+        note(state, p.id, `The tide crashes over ${p.name}!`);
+        hurt(state, p, damage);
+        if (!p.downed) addStatus(state, p, 'chill', 2, v.chill ?? 1);
+      }
+    }
+  }
+  if (rule.id === 'instability' && state.round > 1) {
+    rule.counter -= 1;
+    if (rule.counter <= 0) {
+      rule.counter = rule.max ?? 3;
+      shiftHeroes(state);
+    }
+  }
+  refreshThemeRule(rule);
+}
+
+/** Instability: the heroes still standing swap places at random. */
+function shiftHeroes(state: CombatState): void {
+  const heroes = on(state, 'party').filter((c) => alive(c) && !c.left);
+  if (heroes.length < 2) return;
+  const rng = new Rng(state.rng);
+  const slots = heroes.map((h) => h.slot);
+  // A shuffle that moves everyone (a rotation by a random step).
+  const step = 1 + rng.int(slots.length - 1);
+  state.rng = rng.state;
+  const before = heroes.map((h) => h.slot);
+  heroes.forEach((h, i) => (h.slot = slots[(i + step) % slots.length]!));
+  pushLog(state, {
+    t: 'phase',
+    actorId: heroes[0]!.id,
+    text: 'Reality shifts: the heroes swap places!',
+  });
+  heroes.forEach((h, i) => {
+    pushLog(state, {
+      t: 'swap',
+      actorId: h.id,
+      fromSlot: before[i]!,
+      toSlot: h.slot,
+      withId: null,
+    });
+    onMoved(state, h);
+  });
+}
+
+/** An enemy fell: Sacrifice and martyrs, monsters that feed on the dead, bursts. */
+function onEnemyFalls(state: CombatState, unit: Combatant): void {
+  const def = unit.enemyDefId ? getEnemy(unit.enemyDefId) : undefined;
+  if (!def) return;
+  const others = on(state, unit.side).filter((c) => alive(c) && !c.left && c.id !== unit.id);
+  // Cult (Sacrifice): the other cultists grow stronger; a martyr gives more.
+  const sacrifice =
+    state.themeRule?.id === 'sacrifice' ? (themeRuleValues(state.themeRule).strength ?? 2) : 0;
+  const strength = def.martyr ?? sacrifice;
+  if (strength > 0 && others.length) {
+    note(
+      state,
+      unit.id,
+      `${unit.name} falls — the others feed on the sacrifice (+${strength} Strength)!`,
+    );
+    for (const o of others) addStrength(state, o, strength);
+  }
+  for (const o of others) {
+    const eater = o.enemyDefId ? getEnemy(o.enemyDefId)?.devours : undefined;
+    if (!eater || !eater.enemies.includes(def.id)) continue;
+    note(state, o.id, `${o.name} devours the fallen ${def.name}!`);
+    heal(state, o, (o.maxHp * eater.healPct) / 100);
+    if (eater.strength > 0) addStrength(state, o, eater.strength);
+  }
+  if (def.deathBurst && def.deathBurst > 0) {
+    const heroes = on(state, opposite(unit.side)).filter((c) => alive(c) && !c.left);
+    const front = Math.min(...heroes.map((h) => h.slot));
+    const damage = Math.max(1, Math.round(def.deathBurst * unit.power));
+    if (heroes.length) note(state, unit.id, `${unit.name} bursts into shards!`);
+    for (const h of heroes.filter((x) => columnOfSlot(x.slot) === columnOfSlot(front))) {
+      const { toHp, blocked, blockLeft } = absorbWithBlock(damage, h.block);
+      h.block = blockLeft;
+      const amount = Math.min(h.hp, toHp);
+      h.hp -= amount;
+      pushLog(state, { t: 'damage', targetId: h.id, amount, crit: false, blocked });
+      if (h.hp <= 0) knockDown(state, h);
+    }
+  }
+}
+
+/** Crystal (Refraction): every hit hardens a crystal; an impact hit shatters what it gained. */
+function refract(state: CombatState, target: Combatant, impact: boolean): void {
+  if (state.themeRule?.id !== 'refraction' || target.kind !== 'enemy' || target.downed) return;
+  const v = themeRuleValues(state.themeRule);
+  const gained = target.refracted ?? 0;
+  if (impact) {
+    if (gained > 0) {
+      target.stats.armor -= gained;
+      target.refracted = 0;
+      note(state, target.id, `${target.name}'s crystal shell shatters!`);
+    }
+  } else {
+    const add = Math.min(v.armor ?? 2, (v.max ?? 12) - gained);
+    if (add <= 0) return;
+    target.stats.armor += add;
+    target.refracted = gained + add;
+  }
+  target.stats.physicalReduction = Math.round(reductionFromRating(target.stats.armor) * 100);
 }
 
 // ---------------------------------------------------------------------------
@@ -541,6 +680,15 @@ function addStatus(
   if (status === 'stun' && hasStatus(target, 'stun_immune')) {
     note(state, target.id, `${target.name} is Steadfast: no Stun.`);
     return;
+  }
+  // Request #183: a pinned unit cannot turn Intangible, and pinning ends it.
+  if (status === 'intangible' && hasStatus(target, 'pinned')) {
+    note(state, target.id, `${target.name} is pinned: no Intangible.`);
+    return;
+  }
+  if (status === 'pinned' && hasStatus(target, 'intangible')) {
+    removeStatus(target, 'intangible');
+    note(state, target.id, `${target.name} is pinned down, no longer Intangible!`);
   }
   const existing = target.statuses.find((s) => s.id === status);
   // Request #97 (C4): Bleed, Poison and Chill stack.
@@ -794,11 +942,15 @@ function applyEffect(
           actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + c.refundFocus);
         note(state, target.id, `${STATUS_NAMES[c.status]} used up!`);
       }
+      // Request #183: Reload & Pin gives the attacker Focus back.
+      if (foe && effect.gainFocus)
+        actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + effect.gainFocus);
       // Request #97 (C2): ranged and magic attacks are weak from the front rank.
       const pos = positionCheck(state, actor, ability);
       if (pos.ok && pos.weak) dmg *= 1 - POSITION_RULES.weakFrontPct / 100;
-      // Request #95: a repeated enemy attack hits harder each round.
-      dmg *= 1 + escalationBonus(actor, ability.id);
+      // Request #95: a repeated enemy attack hits harder each round
+      // (request #183: in realms whose escalation is damage).
+      dmg *= 1 + escalationBonus(actor, ability.id, flavourOf(state));
       // Request #67: "adds X damage" on the basic attack (same type as the attack).
       if (basic && g) dmg += addedRoll(rng, g.addedPhysical);
       // Request #53: Weaken and Mark carry their strength (percent) as value;
@@ -826,6 +978,18 @@ function applyEffect(
       if (element) dmg *= element.factor;
       // Strength (request #44): flat extra damage per hit.
       dmg += statusValue(actor, 'strength');
+      // Request #183: a horde hits harder for every other one of its kind standing.
+      const horde = actor.enemyDefId ? (getEnemy(actor.enemyDefId)?.horde ?? 0) : 0;
+      if (horde > 0)
+        dmg +=
+          horde *
+          state.combatants.filter(
+            (c) =>
+              c.id !== actor.id &&
+              alive(c) &&
+              c.side === actor.side &&
+              c.enemyDefId === actor.enemyDefId,
+          ).length;
       // Gear effects (requests #37, #67): +% damage, vs bosses, vs families…
       const factor = gearDamageFactor(state, actor, ability, target);
       dmg *= factor;
@@ -914,6 +1078,20 @@ function applyEffect(
           heal(state, target, (target.maxHp * stand) / 100);
         }
       }
+      // Request #183: realms and monster identities react to the hit.
+      if (foe) refract(state, target, el === 'impact');
+      if (
+        foe &&
+        amount > 0 &&
+        actor.kind === 'player' &&
+        state.phase === 'planning' &&
+        target.intents.length > 0 &&
+        target.enemyDefId &&
+        getEnemy(target.enemyDefId)?.silencedByDamage
+      ) {
+        target.intents = [];
+        note(state, target.id, `${target.name} falls silent!`);
+      }
       // 4–5. Status update and defeat check.
       const killed = target.hp <= 0;
       if (killed) knockDown(state, target);
@@ -995,7 +1173,10 @@ function applyEffect(
         ability.id === 'block' && actor.attributes
           ? Math.floor(actor.attributes.agility * BASIC_ACTIONS.block.perAgility)
           : 0;
-      const amount = Math.max(1, Math.round(roll(rng, effect.min, effect.max) * mult) + agility);
+      let amount = Math.max(1, Math.round(roll(rng, effect.min, effect.max) * mult) + agility);
+      // Request #183 (Hollow, Decay): every round gone by makes the heroes' Dodge smaller.
+      if (state.themeRule?.id === 'decay' && target.side === 'party' && !isPvp(state))
+        amount = Math.max(0, amount - state.themeRule.counter);
       target.block += amount;
       pushLog(state, { t: 'block', targetId: target.id, amount });
       return true;
@@ -1042,12 +1223,17 @@ export const weakenFactor = (value: number) =>
  * (0.2 = +20 %). Counts earlier rounds in which it used the ability.
  */
 export function escalationBonus(
-  unit: Pick<Combatant, 'kind' | 'escalation'>,
+  unit: Pick<Combatant, 'kind' | 'escalation'> & Partial<Pick<Combatant, 'enemyDefId' | 'phase'>>,
   abilityId: string,
+  flavour: EscalationFlavour = 'damage',
 ): number {
   if (unit.kind !== 'enemy') return 0;
   const { perRepeat, maxRepeats } = COMBAT_RULES.enemyEscalation;
-  return perRepeat * Math.min(maxRepeats, unit.escalation?.[abilityId] ?? 0);
+  // Request #183: the Rift Heart's beats speed its escalation up, phase by phase.
+  const heart = unit.enemyDefId === 'rift_heart';
+  if (flavour !== 'damage' && !heart) return 0;
+  const step = perRepeat + (heart ? COMBAT_RULES.heartAccelerationPerPhase * (unit.phase ?? 0) : 0);
+  return step * Math.min(maxRepeats, unit.escalation?.[abilityId] ?? 0);
 }
 
 const statusValue = (c: Combatant, id: StatusId) => c.statuses.find((s) => s.id === id)?.value ?? 0;
@@ -1287,13 +1473,15 @@ function planEnemyIntents(state: CombatState): void {
         COMBAT_RULES.enemyEscalation.maxRepeats,
         enemy.escalation?.[plan.ability.id] ?? 0,
       );
+      const hits = plan.ability.effects.some((e) => e.kind === 'damage');
+      const boost = Math.round(escalationBonus(enemy, plan.ability.id, flavourOf(state)) * 100);
       enemy.intents.push({
         abilityId: plan.ability.id,
         targetIds: plan.targets.map((t) => t.id),
         column: plan.column,
-        ...(repeats > 0 && plan.ability.effects.some((e) => e.kind === 'damage')
-          ? { repeats }
-          : {}),
+        ...(repeats > 0 && hits ? { repeats } : {}),
+        ...(repeats > 0 && hits && state.themeRule ? { flavour: flavourOf(state) } : {}),
+        ...(boost > 0 && hits ? { boostPct: boost } : {}),
       });
       focus -= plan.ability.focusCost;
     }
@@ -1572,7 +1760,31 @@ function resolveIntent(state: CombatState, rng: Rng, actorId: string, intent: In
   if (a.focusCost > enemy.focus) return skip(state, enemy.id, a.id, 'no Focus');
   const targets = currentTargets(state, enemy, a, intent.column, intent.targetIds, rng);
   if (!targets.length) return skip(state, enemy.id, a.id, 'no target');
+  // Request #183: what a repeat gives in this realm (besides damage).
+  const repeats = Math.min(COMBAT_RULES.enemyEscalation.maxRepeats, enemy.escalation?.[a.id] ?? 0);
+  const hits = a.effects.some((e) => e.kind === 'damage');
+  const flavour = flavourOf(state);
+  const F = COMBAT_RULES.escalationFlavours;
+  if (repeats > 0 && hits) {
+    if (flavour === 'block') {
+      enemy.block += F.blockPerRepeat;
+      pushLog(state, { t: 'block', targetId: enemy.id, amount: F.blockPerRepeat });
+    }
+    if (flavour === 'strength') addStrength(state, enemy, F.strengthPerRepeat);
+    if (flavour === 'targets' && a.targeting.area === 'single' && a.targeting.side === 'enemy') {
+      const more = validTargets(state, enemy, a).filter((t) => !targets.includes(t));
+      if (more.length) {
+        const extra = more[rng.int(more.length)]!;
+        note(state, extra.id, `${enemy.name}'s attack splits and reaches ${extra.name} too!`);
+        targets.push(extra);
+      }
+    }
+  }
   applyAbility(state, rng, enemy, a, targets);
+  if (repeats > 0 && hits && flavour === 'chill')
+    for (const t of targets)
+      if (alive(t) && t.side !== enemy.side)
+        inflict(state, rng, enemy, t, 'chill', 2, F.chillPerRepeat);
   // Request #95: count the round once per ability (several uses in a round
   // share the same bonus; the next round's use is the "repeat").
   enemy.escalation ??= {};

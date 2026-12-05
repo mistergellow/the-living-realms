@@ -61,6 +61,8 @@ export const STATUS_IDS = [
   'guard',
   'counter',
   'stun_immune',
+  // request #183: crossbow Reload & Pin
+  'pinned',
   // request #139: reactions (they trigger on their own)
   'rage',
   'last_stand',
@@ -91,6 +93,37 @@ export interface IntentView {
    * in this fight — each one adds damage (ENEMY_ESCALATION). Absent = 0.
    */
   repeats?: number;
+  /**
+   * Request #183: what the repeats give in this fight (the Rift theme's
+   * escalation flavour). Absent = 'damage'.
+   */
+  flavour?: EscalationFlavour;
+  /** Request #183: extra damage of this intent from repeats, in % (0 when the flavour is not damage). */
+  boostPct?: number;
+}
+
+/**
+ * Request #183: how a repeated enemy attack escalates, per Rift theme —
+ * more damage (Hollow), more Dodge (Crystal), more Strength (Cult), Chill on
+ * the hit (Drowned) or one more target (Heart).
+ */
+export const ESCALATION_FLAVOURS = ['damage', 'block', 'strength', 'chill', 'targets'] as const;
+export type EscalationFlavour = (typeof ESCALATION_FLAVOURS)[number];
+
+/** Request #183: the rule of a Rift theme, a visible "clock" over the fight. */
+export interface ThemeRuleView {
+  id: 'decay' | 'refraction' | 'sacrifice' | 'tide' | 'instability';
+  /** The theme it belongs to (hollow, crystal…). */
+  theme: string;
+  name: string;
+  /** What it does, with the current numbers. */
+  text: string;
+  /** Decay: rounds gone by; Tide: the water level; Instability: rounds to the next shift. */
+  counter: number;
+  /** The level at which something happens (Tide), or null. */
+  max: number | null;
+  /** How the enemies' repeated attacks escalate here. */
+  escalation: EscalationFlavour;
 }
 
 /**
@@ -159,6 +192,8 @@ export interface CombatantView {
   family?: EnemyFamily;
   /** Request #71: Champion affixes of this enemy (ids from CHAMPION_AFFIXES). */
   affixes?: string[];
+  /** Request #183 (Crystal, Refraction): Armor gained from the hits it took. */
+  refracted?: number;
   /** Request #71: how many boss/mini-boss phases it has gone through. */
   phase?: number;
   /** Request #76: players only — what they hold (absent in older runs). */
@@ -245,6 +280,8 @@ export interface CombatView {
   ready: string[];
   combatants: CombatantView[];
   outcome: 'victory' | 'defeat' | null;
+  /** Request #183: the Rift theme's rule over this fight (null = none). */
+  themeRule?: ThemeRuleView | null;
   /** Most recent entries last. Each entry has a sequence number. */
   log: Array<CombatLogEntry & { seq: number }>;
 }
@@ -277,6 +314,11 @@ export interface RiftDto {
   site: HexCoord | null;
   /** Request #140: a fixed dungeon (never closes; loot once a day). */
   dungeon: { kind: string; kindName: string } | null;
+  /**
+   * Request #183: the realm the Rift opens — its rule and the materials its
+   * monsters drop (players pick the Rift for the items they need).
+   */
+  realm?: { id: string; name: string; rule: string; ruleText: string; drops: string[] } | null;
 }
 
 export interface MapNodeDto {

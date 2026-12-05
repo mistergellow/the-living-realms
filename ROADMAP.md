@@ -63,7 +63,8 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 - [x] **Request #95:** enemies escalate when they repeat an attack (+20 % per repeat, shown on the intent); group loot rolls Need / Greed / Pass
 - [x] **Request #97:** C2 positions & movement (use-from ranks, ranged weak from the front, push / pull / advance / fall back; A152/A157); C4 statuses with their own rules (Bleed doubles on a move, Burn spreads, Poison, Chill → Frozen → shatter, Shock, Mark = guaranteed crit, Vulnerable, Steadfast, Guard, Riposte; A156); themed drops (D140: theme materials, monster drops, Void Essence for +8…+10; A153–A155); buffs/debuffs readable (gold ▲ / red ▼ frames, tap to read, spelled out on the unit card); rebalanced by simulation
 - [x] **Requests #98/#99:** Precision weapons deal less damage per attack (−10 % / −5 %, D142/D146); C3 damage types (slash, pierce, impact, fire, ice, lightning, holy, shadow) and family weaknesses ×1.5 / resistances ×0.5 / status immunities, shown on the unit card and on every hit (A159); in a group every drop is shared out with Need / Greed / Pass and a claim timer, gold is the same for all (D144)
-- 🔜 Monster identities, theme rules, escalation flavours and distinct weapon pairs (approved, D143: `docs/MONSTERS_AND_WEAPONS.md`); C7 combat screen — the owner dislikes the enemy intents display and the combat UI (D145)
+- [x] **Request #183:** every Rift opens a realm (own folder, monsters, rule, escalation flavour, drops; any realm at any tier); monster identities; sword Riposte and crossbow Reload & Pin
+- 🔜 Distinct pairs for the other weapons (`docs/MONSTERS_AND_WEAPONS.md` §1); C7 combat screen — the owner dislikes the enemy intents display and the combat UI (D145)
 - Enemy AI; combat log and replay from `game-core`
 - First playable test Rift to tune numbers
 

@@ -39,6 +39,9 @@ export const ABILITY_ELEMENTS: Readonly<Record<string, DamageElement>> = {
   // skills
   whirlwind: 'slash',
   flurry: 'slash',
+  // request #183: no longer on the starter weapons (kept for admin-made items)
+  cleave: 'slash',
+  piercing_bolt: 'pierce',
   // request #139: payoffs
   hemorrhage: 'slash',
   combust: 'fire',

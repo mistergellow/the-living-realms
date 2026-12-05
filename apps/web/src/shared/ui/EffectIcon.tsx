@@ -177,6 +177,12 @@ const ICONS: Record<EffectKind, { color: string; path: string; label: string }> 
     label: 'Steadfast',
     path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM9 12h6',
   },
+  // Request #183: crossbow Reload & Pin.
+  pinned: {
+    color: '#c49a6c',
+    label: 'Pinned',
+    path: 'M12 2v14M8 6h8M7 22h10M12 16l-3 6M12 16l3 6',
+  },
   // Request #139: reactions.
   rage: {
     color: '#ff5d3a',

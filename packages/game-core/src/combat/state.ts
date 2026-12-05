@@ -43,6 +43,14 @@ export const COMBAT_RULES = {
    */
   enemyEscalation: { perRepeat: 0.2, maxRepeats: 5 },
   /**
+   * Request #183 — PROVISIONAL (A196): escalation flavours of the realms that
+   * do not escalate damage (per repeated use): Dodge (Crystal), Strength
+   * (Cult), Chill on the targets (Drowned); Heart hits one more hero.
+   */
+  escalationFlavours: { blockPerRepeat: 3, strengthPerRepeat: 1, chillPerRepeat: 1 },
+  /** Request #183: the Rift Heart's beats speed up its escalation (+10 % per repeat per phase). */
+  heartAccelerationPerPhase: 0.1,
+  /**
    * Request #97 (C4) — PROVISIONAL (A156): statuses with their own rules.
    * Chill stacks freeze at `freezeAtChill`; a physical hit on a Frozen unit
    * does ×`shatterMultiplier`; Poison scales heals by `poisonHealFactor`;
@@ -250,6 +258,7 @@ export function toCombatView(state: CombatState): CombatView {
     ready: state.ready,
     combatants: state.combatants,
     outcome: state.outcome,
+    themeRule: state.themeRule ?? null,
     log: state.log,
   };
 }

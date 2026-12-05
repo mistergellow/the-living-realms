@@ -33,6 +33,9 @@ export const ABILITY_POWER: Readonly<Record<string, number>> = {
   lance_thrust: 0.95,
   marking_shot: 1.165,
   piercing_bolt: 1.339,
+  // Request #183: Reload & Pin trades damage for Focus and control (PROVISIONAL, A196).
+  reload_pin: 1.2,
+  riposte: 1.1,
   radiance: 1.103,
   rampage: 1.6,
   reap: 0.75,

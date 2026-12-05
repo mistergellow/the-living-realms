@@ -157,7 +157,7 @@ export const ITEMS = {
     kind: 'weapon',
     slots: ['mainHand'],
     weaponType: 'sword',
-    abilities: ['slash', 'cleave'],
+    abilities: ['slash', 'riposte'],
   }),
   woodcutter_axe: item({
     id: 'woodcutter_axe',
@@ -312,7 +312,7 @@ export const ITEMS = {
     slots: ['mainHand'],
     twoHanded: true,
     weaponType: 'crossbow',
-    abilities: ['bolt_shot', 'piercing_bolt'],
+    abilities: ['bolt_shot', 'reload_pin'],
   }),
   // ---- request #46: the new types ----
   oak_scepter: item({

@@ -55,8 +55,10 @@ async function rig(runId: string) {
         statuses: [],
         gear: undefined,
       });
-    else Object.assign(c, { stats: { ...c.stats, critChance: 0 } });
+    // Request #183: sturdy heroes and no realm rule, so the run only tests the flow.
+    else Object.assign(c, { hp: 999, maxHp: 999, stats: { ...c.stats, critChance: 0 } });
   }
+  (state.combat as { themeRule?: unknown }).themeRule = null;
   await t.dbHandle
     .sql`update rift_runs set state = ${JSON.stringify(state)}::jsonb where id = ${runId}`;
 }
@@ -69,7 +71,7 @@ async function winFight(h: Hero, runId: string): Promise<RunDto> {
   let run: RunDto | undefined;
   for (let i = 0; i < 20; i++) {
     // PvE: the attack happens at once; it may already win the fight.
-    const hit = await act(h, runId, { type: 'plan', abilityId: 'cleave' });
+    const hit = await act(h, runId, { type: 'plan', abilityId: 'slash' });
     if (hit.statusCode === 200 && (hit.json() as RunDto).combat?.phase !== 'planning') {
       run = hit.json();
       break;
