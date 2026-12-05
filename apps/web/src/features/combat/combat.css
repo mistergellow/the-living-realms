@@ -199,7 +199,8 @@
 /* ---------- the HUD ---------- */
 .combat-hud {
   position: relative;
-  z-index: 3;
+  /* Above the fighters' chips (z 8), so skill cards open over them. */
+  z-index: 12;
   display: grid;
   grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.1fr) minmax(15rem, 1fr);
   gap: var(--space-3);
@@ -757,7 +758,7 @@
   bottom: calc(100% + 0.6rem);
   z-index: 20;
   width: max-content;
-  max-width: 18rem;
+  max-width: 21rem;
   padding: 0.6rem 0.75rem;
   font-size: 0.88rem;
   text-align: left;

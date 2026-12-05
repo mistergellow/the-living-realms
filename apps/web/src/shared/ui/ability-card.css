@@ -63,14 +63,16 @@
 }
 .ac-does li {
   display: grid;
-  grid-template-columns: 2.1rem 1fr;
-  align-items: start;
+  /* The icon column fits the icon and its badges, so they never cover the text. */
+  grid-template-columns: minmax(2.1rem, max-content) minmax(0, 1fr);
+  align-items: center;
   gap: 0.45rem;
   color: var(--text, #efe3cc);
 }
 .ac-fx {
   display: grid;
-  justify-items: start;
+  justify-items: center;
+  padding: 6px;
 }
 .ac-who {
   display: inline-block;

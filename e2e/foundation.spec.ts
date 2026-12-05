@@ -378,6 +378,12 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await expect(page.getByTestId('my-focus')).toHaveText('0');
   await page.waitForTimeout(700);
   await page.screenshot({ path: 'test-results/screens/07-combat.png' });
+  // Hovering a skill shows its card above the bar.
+  await page.getByRole('button', { name: /^Riposte/ }).hover();
+  await expect(page.getByRole('tooltip').filter({ hasText: 'Riposte' })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/screens/07b-combat-hover.png' });
+  await page.mouse.move(5, 5);
 
   await page.getByRole('button', { name: 'End turn' }).click();
   // The enemy phase plays out on the canvas first (the text log keeps pace with it).

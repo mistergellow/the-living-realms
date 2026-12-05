@@ -4018,3 +4018,20 @@ rio não há artesãos.
 
 Ficheiros: `apps/web/src/features/people/PeoplePage.tsx`,
 `apps/web/src/features/world/api.ts`, `e2e/foundation.spec.ts`.
+
+### #185 — 2026-12-05 — Cartão das habilidades no combate
+
+**Pedido:** "quando dou hover aos poderes no combate faz uma mancha preta e
+desformata. Está horrível."
+
+**Causa:** a coluna dos ícones dos efeitos era mais estreita do que os ícones
+(com os seus emblemas), que tapavam o texto; os estados dos lutadores ficavam
+numa camada acima da barra de baixo e apareciam por cima do cartão.
+
+**Feito:** a coluna do ícone ajusta-se ao ícone (cartão comum a todo o
+jogo); a barra do combate fica acima das fichas dos lutadores; o cartão no
+combate pode ser um pouco mais largo (21rem). Captura nova no e2e
+(`07b-combat-hover.png`).
+
+Ficheiros: `apps/web/src/shared/ui/ability-card.css`,
+`apps/web/src/features/combat/combat.css`, `e2e/foundation.spec.ts`.

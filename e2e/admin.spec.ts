@@ -122,9 +122,10 @@ test('admin: NPCs — edit a shopkeeper and upload a portrait (request #180)', a
   await expect(form.getByText('Uploaded portrait.')).toBeVisible();
   const img = form.locator('.adm-portrait img');
   await expect(img).toHaveAttribute('src', /\/api\/npcs\/.+\/portrait\?v=\d+/);
-  expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(
-    true,
-  );
+  // The new portrait loads a moment after its URL changes.
+  await expect
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+    .toBe(true);
   await form.locator('h3').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/screens/21-admin-npcs.png' });
   // Every player now gets the new line.
