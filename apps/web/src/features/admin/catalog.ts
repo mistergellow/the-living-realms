@@ -29,6 +29,15 @@ export function itemGroups(custom: CustomContentDto | undefined): CatalogGroup<I
     { label: 'Skill books', entries: builtIn.filter((i) => !!i.teaches) },
     { label: 'Consumables', entries: builtIn.filter((i) => i.kind === 'consumable' && !i.teaches) },
     { label: 'Materials', entries: byKind('material') },
+    // Request #177: tools and anything else (shopkeepers sell them).
+    {
+      label: 'Tools & other',
+      entries: builtIn.filter(
+        (i) =>
+          !['weapon', 'offhand', 'armor', 'accessory', 'consumable', 'material'].includes(i.kind) &&
+          !i.teaches,
+      ),
+    },
   ].filter((g) => g.entries.length);
 }
 

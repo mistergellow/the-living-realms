@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CARAVAN_RULES,
-  CARAVANS,
+  caravans,
   caravanNow,
   caravanRoute,
   caravansAt,
@@ -10,9 +10,11 @@ import {
   REGIONS,
 } from '../src/index.js';
 
+const CARAVAN_LIST = caravans();
+
 describe('caravans (request #124)', () => {
   it('each road joins two capitals over land, one hex at a time', () => {
-    for (const c of CARAVANS) {
+    for (const c of CARAVAN_LIST) {
       const route = caravanRoute(c);
       expect(route[0]).toEqual(REGIONS[c.from].capital!.hex);
       expect(route.at(-1)).toEqual(REGIONS[c.to].capital!.hex);
@@ -24,7 +26,7 @@ describe('caravans (request #124)', () => {
   });
 
   it('rests in a capital, then walks the road and comes back', () => {
-    const c = CARAVANS[0]!;
+    const c = CARAVAN_LIST[0]!;
     const route = caravanRoute(c);
     const step = CARAVAN_RULES.minutesPerHex * 60_000;
     let t = new Date('2026-12-01T00:00:00Z');
@@ -48,8 +50,8 @@ describe('caravans (request #124)', () => {
 
   it('sells and buys different things, the same all trip long', () => {
     const t = new Date('2026-12-01T10:00:00Z');
-    const a = caravanNow(CARAVANS[1]!, t);
-    const b = caravanNow(CARAVANS[1]!, new Date(t.getTime() + 60_000));
+    const a = caravanNow(CARAVAN_LIST[1]!, t);
+    const b = caravanNow(CARAVAN_LIST[1]!, new Date(t.getTime() + 60_000));
     // Request #171: no Skill Books for sale any more.
     expect(a.sells.length).toBe(4);
     expect(a.sells.some((o) => o.item.startsWith('book_'))).toBe(false);
@@ -61,7 +63,7 @@ describe('caravans (request #124)', () => {
 
   it('can be found on its hex', () => {
     const t = new Date('2026-12-01T10:00:00Z');
-    for (const c of CARAVANS) {
+    for (const c of CARAVAN_LIST) {
       const now = caravanNow(c, t);
       expect(caravansAt(now.hex, t).some((x) => x.def.id === c.id)).toBe(true);
     }

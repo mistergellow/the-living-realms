@@ -1,11 +1,6 @@
 import { Rng } from './combat/rng.js';
-import { REGIONS } from './content/world-map.js';
-import {
-  MASTERY_RULES,
-  PROFESSIONS,
-  type ActivityDef,
-  type ProfessionDef,
-} from './content/professions.js';
+import { activeNpcs, getNpc, type NpcDef } from './content/npcs.js';
+import { MASTERY_RULES, type ActivityDef } from './content/professions.js';
 import { activityChance, addMastery, masteryPoints } from './professions.js';
 
 /*
@@ -44,47 +39,27 @@ export interface NpcArtisanDef {
   maxRank: number;
 }
 
-const FIRST_NAMES = [
-  'Aldo',
-  'Brena',
-  'Corvin',
-  'Dara',
-  'Edric',
-  'Fenna',
-  'Galen',
-  'Hilde',
-  'Ivo',
-  'Jora',
-];
+/** Request #177: the artisans come from the NPC registry (database). */
+const toArtisan = (n: NpcDef): NpcArtisanDef => ({
+  id: n.id,
+  name: n.name,
+  professionId: n.professionId ?? '',
+  capital: n.capital ?? '',
+  startRank: n.startRank,
+  maxRank: Math.min(n.maxRank, NPC_CRAFT_RULES.maxRank),
+});
 
-/** One NPC per crafting profession in each capital. */
-export const NPC_ARTISANS: readonly NpcArtisanDef[] = (() => {
-  const out: NpcArtisanDef[] = [];
-  const crafts = (Object.values(PROFESSIONS) as ProfessionDef[]).filter(
-    (p) => p.category === 'crafting',
-  );
-  let n = 0;
-  for (const [key, region] of Object.entries(REGIONS)) {
-    if (!region.capital) continue;
-    for (const p of crafts) {
-      const first = FIRST_NAMES[n++ % FIRST_NAMES.length]!;
-      out.push({
-        id: `${key}:${p.id}`,
-        name: `${first} the ${p.title}`,
-        professionId: p.id,
-        capital: region.capital.name,
-        // Capitals start their craftsmen at Apprentice or Journeyman.
-        startRank: 1 + (n % 2),
-        maxRank: NPC_CRAFT_RULES.maxRank,
-      });
-    }
-  }
-  return out;
-})();
+/** Every active artisan. */
+export const npcArtisans = (): NpcArtisanDef[] => activeNpcs('artisan').map(toArtisan);
 
-export const getNpcArtisan = (id: string) => NPC_ARTISANS.find((a) => a.id === id);
+/** An artisan by id, active or not (so old orders can still be collected). */
+export function getNpcArtisan(id: string): NpcArtisanDef | undefined {
+  const n = getNpc(id);
+  return n?.kind === 'artisan' ? toArtisan(n) : undefined;
+}
+
 export const npcArtisansIn = (capital: string | null) =>
-  capital ? NPC_ARTISANS.filter((a) => a.capital === capital) : [];
+  capital ? npcArtisans().filter((a) => a.capital === capital) : [];
 
 /** What an NPC of `rank` can make: crafting recipes at or below its rank (no repairs). */
 export function npcCanMake(a: ActivityDef, rank: number): boolean {

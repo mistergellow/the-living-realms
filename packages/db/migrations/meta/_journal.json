@@ -253,6 +253,13 @@
       "when": 1796050438126,
       "tag": "0035_attribute_resets",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796165137548,
+      "tag": "0036_npcs",
+      "breakpoints": true
     }
   ]
 }

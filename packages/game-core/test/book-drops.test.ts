@@ -26,7 +26,7 @@ describe('Skill Book drops (request #171)', () => {
       expect(r.secretRoom.loot.some(isBook)).toBe(false);
     }
     for (let h = 0; h < 48; h += 3) {
-      const m = wanderingMerchant(new Date(Date.UTC(2026, 11, 1, h)));
+      const m = wanderingMerchant(new Date(Date.UTC(2026, 11, 1, h)))!;
       expect(m.offers.some((o) => o.item.startsWith('book_'))).toBe(false);
     }
   });

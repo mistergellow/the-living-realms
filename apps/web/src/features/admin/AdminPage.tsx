@@ -7,6 +7,7 @@ import { AbilityEditor } from './AbilityEditor';
 import { useCustomContent } from './api';
 import { CharacterTools } from './CharacterTools';
 import { ItemEditor } from './ItemEditor';
+import { NpcEditor } from './NpcEditor';
 import './admin.css';
 
 /*
@@ -18,6 +19,8 @@ const TABS = {
   characters: 'Characters',
   items: 'Items & weapons',
   abilities: 'Abilities',
+  // Request #177: the world's NPCs (database).
+  npcs: 'NPCs',
 } as const;
 type Tab = keyof typeof TABS;
 
@@ -58,6 +61,7 @@ export function AdminPage() {
           {tab === 'characters' && <CharacterTools custom={custom.data} />}
           {tab === 'items' && <ItemEditor custom={custom.data} />}
           {tab === 'abilities' && <AbilityEditor custom={custom.data} />}
+          {tab === 'npcs' && <NpcEditor custom={custom.data} />}
         </div>
       </main>
     </Screen>

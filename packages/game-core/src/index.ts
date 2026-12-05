@@ -44,6 +44,7 @@ export * from './content/world-boss.js';
 export * from './content/skills.js';
 export * from './reputation.js';
 export * from './content/economy.js';
+export * from './content/npcs.js';
 export * from './npc-artisans.js';
 export * from './npc-locals.js';
 export * from './world-life.js';

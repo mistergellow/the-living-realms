@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   doublePrecision,
   index,
   integer,
@@ -836,6 +837,41 @@ export const npcFriendship = pgTable(
   (t) => [primaryKey({ columns: [t.characterId, t.npcId] })],
 );
 
+// Request #177: the world's NPCs (shopkeepers, artisans, gatherers, the
+// wandering merchant, caravans), edited in the admin page. `definition` is
+// validated with @realms/shared npcInputSchema and loaded into the game-core
+// NPC registry. Ids are stable: npc_friendship, npc_orders, npc_artisans and
+// npc_supply point at them. Seeded with game-core DEFAULT_NPCS when empty.
+export const npcs = pgTable(
+  'npcs',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').notNull(),
+    definition: jsonb('definition').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'npcs_kind_ck',
+      sql`${t.kind} in ('shopkeeper', 'artisan', 'gatherer', 'merchant', 'caravan')`,
+    ),
+  ],
+);
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+// Request #177: an NPC's portrait, uploaded in the admin page (served at
+// /api/npcs/:id/portrait).
+export const npcPortraits = pgTable('npc_portraits', {
+  npcId: text('npc_id')
+    .primaryKey()
+    .references(() => npcs.id, { onDelete: 'cascade' }),
+  mime: text('mime').notNull(),
+  data: bytea('data').notNull(),
+  updatedAt: updatedAt(),
+});
+
 // Request #109: one of each wandering-merchant offer per player and visit.
 export const merchantPurchases = pgTable(
   'merchant_purchases',
@@ -998,3 +1034,4 @@ export type RiftRunParticipant = typeof riftRunParticipants.$inferSelect;
 export type Friendship = typeof friendships.$inferSelect;
 export type RiftLobby = typeof riftLobbies.$inferSelect;
 export type RiftLobbyMember = typeof riftLobbyMembers.$inferSelect;
+export type Npc = typeof npcs.$inferSelect;

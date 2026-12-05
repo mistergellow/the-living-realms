@@ -1,50 +1,46 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  CARAVANS,
-  NPC_ARTISANS,
-  REGIONS,
-  SHOPKEEPERS,
-  suppliersAt,
-  wanderingMerchant,
-} from '@realms/game-core';
-import { describe, expect, it } from 'vitest';
-import { npcPortraitOf, npcSlug } from '../src/features/city/npc-art';
+import { DEFAULT_NPCS, setNpcs } from '@realms/game-core';
+import { GATHERER_ROLES } from '@realms/shared';
+import { afterEach, describe, expect, it } from 'vitest';
+import { NPC_PLACEHOLDER, npcPortrait, npcPortraitOf, npcSlug } from '../src/features/city/npc-art';
 
 const NPC_DIR = join(__dirname, '../src/features/city/npc');
-/** The folders inside npc/ (one per person or role). */
+/** The folders inside npc/ (one per name or role). */
 const folders = readdirSync(NPC_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name);
-const has = (names: Iterable<string>) =>
-  expect(folders).toEqual(expect.arrayContaining([...names].map(npcSlug)));
 
-describe('NPC portraits (requests #173–#175)', () => {
+afterEach(() => setNpcs(DEFAULT_NPCS));
+
+describe('NPC portraits (requests #173–#177)', () => {
   it('turns names and roles into folder names', () => {
     expect(npcSlug('Brannoc the Stout')).toBe('brannoc_the_stout');
     expect(npcSlug('The Salt Road Caravan')).toBe('the_salt_road_caravan');
     expect(npcSlug('Wandering merchant')).toBe('wandering_merchant');
   });
 
-  it('prefers the person, then the role, then nothing', () => {
+  it('repository folders: the name, then the role, then nothing', () => {
     const art = { brannoc_the_stout: 'brannoc.png', shopkeeper: 'any-shopkeeper.png' };
     expect(npcPortraitOf('Brannoc the Stout', 'shopkeeper', art)).toBe('brannoc.png');
     expect(npcPortraitOf('Hilde Varn', 'shopkeeper', art)).toBe('any-shopkeeper.png');
     expect(npcPortraitOf('Zarek the Wanderer', 'wandering merchant', art)).toBeNull();
   });
 
-  it('has a folder for every NPC and role', () => {
-    has(Object.values(SHOPKEEPERS));
-    has(CARAVANS.map((c) => c.name));
-    has([wanderingMerchant().name]);
-    has(NPC_ARTISANS.map((a) => a.name));
-    const capital = Object.values(REGIONS).find((r) => r.capital)!.capital!.hex;
-    has([
+  it('the portrait uploaded in the admin page wins', () => {
+    setNpcs(DEFAULT_NPCS.map((n) => (n.id === 'zarek' ? { ...n, portrait: '/api/x.png' } : n)));
+    expect(npcPortrait('zarek', 'Zarek the Wanderer', 'wandering merchant')).toBe('/api/x.png');
+    expect(npcPortrait('nobody', 'Nobody', 'nothing')).toBe(NPC_PLACEHOLDER);
+  });
+
+  it('has a folder for every role (portrait shared by everyone with it)', () => {
+    const roles = [
       'shopkeeper',
       'caravan',
       'wandering merchant',
-      ...suppliersAt(capital).map((s) => s.role),
-      ...NPC_ARTISANS.map((a) => a.professionId),
-    ]);
+      ...GATHERER_ROLES,
+      ...DEFAULT_NPCS.flatMap((n) => (n.professionId ? [n.professionId] : [])),
+    ];
+    expect(folders).toEqual(expect.arrayContaining(roles.map(npcSlug)));
   });
 });

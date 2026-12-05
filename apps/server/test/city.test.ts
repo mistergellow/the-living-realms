@@ -1,6 +1,6 @@
 import {
   CARAVAN_RULES,
-  CARAVANS,
+  caravans,
   healerPrice,
   INVENTORY_RULES,
   poiAt,
@@ -165,13 +165,13 @@ describe('city services (request #50)', () => {
     expect(f.offers[0]!.price).toBe(Math.max(1, Math.round(o.basePrice * 0.9)));
     expect(f.offers[0]!.max).toBe(o.max + 4);
     // The merchant: go where they stand.
-    const m = here.merchant;
+    const m = here.merchant!;
     expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
     await t.dbHandle
       .sql`update characters set hex_q = ${m.hex.q}, hex_r = ${m.hex.r} where id = ${h.id}`;
     const there = (await postLocals('merchant/buy', { index: 0 })).json() as LocalsDto;
-    expect(there.merchant.here).toBe(true);
-    expect(there.merchant.offers[0]!.bought).toBe(true);
+    expect(there.merchant!.here).toBe(true);
+    expect(there.merchant!.offers[0]!.bought).toBe(true);
     expect((await postLocals('merchant/buy', { index: 0 })).statusCode).toBe(400);
   });
 
@@ -189,7 +189,7 @@ describe('city services (request #50)', () => {
         await t.app.inject({ url: `/api/characters/${h.id}/locals`, headers: { cookie: h.cookie } })
       ).json() as LocalsDto
     ).caravans;
-    expect(list.length).toBe(CARAVANS.length);
+    expect(list.length).toBe(caravans().length);
     // Prefer one resting in a capital (it stays put for a while).
     const k = list.find((c) => c.state === 'resting') ?? list[0]!;
     await t.dbHandle

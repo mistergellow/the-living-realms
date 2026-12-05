@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activityChance,
   MAX_RANK,
-  NPC_ARTISANS,
+  npcArtisans,
   NPC_CRAFT_RULES,
   npcAfterOrder,
   npcCanMake,
@@ -24,8 +24,8 @@ const crafts = (Object.values(PROFESSIONS) as ProfessionDef[]).filter(
 describe('NPC craftsmen', () => {
   it('every capital has one per crafting profession, never above Expert', () => {
     const capitals = Object.values(REGIONS).filter((r) => r.capital).length;
-    expect(NPC_ARTISANS).toHaveLength(capitals * crafts.length);
-    for (const n of NPC_ARTISANS) {
+    expect(npcArtisans()).toHaveLength(capitals * crafts.length);
+    for (const n of npcArtisans()) {
       expect(n.maxRank).toBeLessThanOrEqual(NPC_CRAFT_RULES.maxRank);
       expect(n.startRank).toBeLessThanOrEqual(n.maxRank);
     }

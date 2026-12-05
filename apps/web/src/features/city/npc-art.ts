@@ -1,20 +1,18 @@
+import { getNpc } from '@realms/game-core';
 import placeholderPortrait from './npc/placeholder.png';
 
 /*
- * Requests #173–#175: one portrait per NPC, found by NAME. All NPCs share one
- * folder, with a folder per person (or role) inside it:
+ * NPC portraits. Request #177: the portrait uploaded in the admin page
+ * (NPC registry, database) comes first. Then, from the repository (requests
+ * #173–#175), a folder per name or role inside npc/:
  *
  *   npc/brannoc_the_stout/portrait.png
- *   npc/the_salt_road_caravan/portrait.png
- *   npc/aldo_the_crafter/portrait.png
- *   npc/woodcutter/portrait.png      (a role: everyone with it)
+ *   npc/woodcutter/portrait.png      (a role: everyone with it, e.g. the
+ *                                     anonymous gatherers of the wilds)
  *
- * The folder name is the NPC's name (or role) in lower case, with every
- * character other than a letter, a digit or "-" turned into "_" (`npcSlug`).
- * Lookup order: the person's name → their
- * role → npc/placeholder.png. Dropping `portrait.png` into the folder is
- * enough for it to show. apps/web/test/npc-art.test.ts checks that every NPC
- * has its folder.
+ * The folder name is the name or role in lower case, with every character
+ * other than a letter, a digit or "-" turned into "_" (`npcSlug`). Last, the
+ * placeholder. apps/web/test/npc-art.test.ts checks every role has a folder.
  */
 
 const byFolder = (files: Record<string, string>) =>
@@ -40,7 +38,7 @@ export const npcSlug = (id: string) =>
     .replace(/[^a-z0-9-]+/g, '_')
     .replace(/^_+|_+$/g, '');
 
-/** The NPC's own portrait, else their role's, else null. */
+/** A portrait from the repository folders: the name's, else the role's, else null. */
 export function npcPortraitOf(
   name: string | null,
   role: string | null,
@@ -56,6 +54,8 @@ export function npcPortraitOf(
 
 export const NPC_PLACEHOLDER = placeholderPortrait;
 
-/** Same, falling back to the placeholder portrait. */
-export const npcPortrait = (name: string | null, role: string | null) =>
-  npcPortraitOf(name, role) ?? placeholderPortrait;
+/** An NPC's portrait: uploaded (admin) → name folder → role folder → placeholder. */
+export function npcPortrait(id: string | null, name: string | null, role: string | null): string {
+  const uploaded = id ? getNpc(id)?.portrait : null;
+  return uploaded ?? npcPortraitOf(name, role) ?? placeholderPortrait;
+}

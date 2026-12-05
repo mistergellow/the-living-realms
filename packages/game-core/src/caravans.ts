@@ -4,6 +4,7 @@ import { FAMILY_MATERIALS } from './content/rifts.js';
 import { RIFT_THEMES } from './content/themes.js';
 import { mapHexAt, REGIONS, type RegionId } from './content/world-map.js';
 import { hexEquals, hexKey, hexNeighbors } from './hex.js';
+import { activeNpcs, type NpcDef } from './content/npcs.js';
 import { CONTRACT_RULES } from './world-life.js';
 
 /*
@@ -36,17 +37,28 @@ export interface CaravanDef {
   name: string;
   from: RegionId;
   to: RegionId;
+  /** Request #177: fixed goods (empty = a random choice each trip). */
+  offers: Array<{ item: string; price: number }>;
 }
 
-/** One caravan on each road between two capitals. */
-/** [story] Placeholder names until the story is written. */
-export const CARAVANS: readonly CaravanDef[] = [
-  { id: 'west-east', name: 'The Salt Road Caravan', from: 'west', to: 'east' },
-  { id: 'east-north', name: 'The Frost Wagon Train', from: 'east', to: 'north' },
-  { id: 'north-west', name: 'The Pine Crossing Caravan', from: 'north', to: 'west' },
-];
+const isRegion = (x: string | null): x is RegionId =>
+  !!x && x in REGIONS && !!REGIONS[x as RegionId].capital;
 
-export const getCaravan = (id: string) => CARAVANS.find((c) => c.id === id);
+const toCaravan = (n: NpcDef): CaravanDef | null =>
+  isRegion(n.from) && isRegion(n.to) && n.from !== n.to
+    ? { id: n.id, name: n.name, from: n.from, to: n.to, offers: n.offers }
+    : null;
+
+/**
+ * Request #177: the caravans come from the NPC registry (database) — one per
+ * road between two capitals by default.
+ */
+export const caravans = (): CaravanDef[] =>
+  activeNpcs('caravan')
+    .map(toCaravan)
+    .filter((c): c is CaravanDef => !!c);
+
+export const getCaravan = (id: string) => caravans().find((c) => c.id === id);
 
 const routeCache = new Map<string, HexCoord[]>();
 
@@ -106,7 +118,12 @@ export function caravanNow(def: CaravanDef, now: Date = new Date()): CaravanNow 
   // A trip = rest in a capital, then the road to the other one.
   const tripMs = restMs + legMs;
   // Each caravan starts at a different point of its loop.
-  const offset = (CARAVANS.indexOf(def) * tripMs) / CARAVANS.length;
+  const all = caravans();
+  const at = Math.max(
+    0,
+    all.findIndex((c) => c.id === def.id),
+  );
+  const offset = (at * tripMs) / Math.max(1, all.length);
   const t = now.getTime() + offset;
   const trip = Math.floor(t / tripMs);
   const into = t - trip * tripMs;
@@ -157,12 +174,14 @@ export function caravanTrade(
     while (out.length < n && pool.length) out.push(pool.splice(rng.int(pool.length), 1)[0]!);
     return out;
   };
-  const sellItems: Array<{ item: string; price: number }> = [
+  const random: Array<{ item: string; price: number }> = [
     ...take(crafted, 2).map((item) => ({ item, price: S.crafted })),
     ...take(themed, 1).map((item) => ({ item, price: S.themed })),
     ...take(family, 1).map((item) => ({ item, price: S.family })),
     // Request #171: Skill Books are no longer sold (Elites and bosses only).
   ];
+  // Request #177: a caravan with goods of its own always sells those.
+  const sellItems = def.offers?.length ? def.offers.map((o) => ({ ...o })) : random;
   const selling = new Set(sellItems.map((o) => o.item));
   const buyItems: Array<{ item: string; price: number }> = [
     ...take(
@@ -185,7 +204,7 @@ export function caravanTrade(
 }
 
 /** Every caravan, where it is now. */
-export const caravansNow = (now: Date = new Date()) => CARAVANS.map((c) => caravanNow(c, now));
+export const caravansNow = (now: Date = new Date()) => caravans().map((c) => caravanNow(c, now));
 
 /** The caravans standing on a hex right now. */
 export const caravansAt = (h: HexCoord, now: Date = new Date()) =>

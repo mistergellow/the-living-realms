@@ -1,4 +1,4 @@
-import { FRIENDSHIP_LEVELS, gradeRarity } from '@realms/game-core';
+import { FRIENDSHIP_LEVELS, getNpc, gradeRarity, greetingOf } from '@realms/game-core';
 import type { FriendshipDto, ItemDto } from '@realms/shared';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
@@ -109,6 +109,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       </Offer>
     );
 
+  /** Request #177: what an NPC says (their own line from the admin page, or their kind's). */
+  const said = (id: string, kind: Parameters<typeof greetingOf>[0]['kind']) =>
+    greetingOf(getNpc(id) ?? { kind, greeting: '' });
   const people: Person[] = [];
   // Request #166: the general store is the capital's shopkeeper.
   if (d.shop) {
@@ -117,9 +120,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: shop.id,
       name: shop.name,
       role: 'Shopkeeper · general store',
-      portrait: npcPortrait(shop.name, 'shopkeeper'),
+      portrait: npcPortrait(shop.id, shop.name, 'shopkeeper'),
       icon: 'coin',
-      greeting: 'Potions, tools, a sword for the road. And I buy used gear — no questions asked.',
+      greeting: said(shop.id, 'shopkeeper'),
       friendship: shop.friendship,
       tabs: [
         {
@@ -221,9 +224,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: `caravan:${k.id}`,
       name: k.name,
       role: 'Trade caravan',
-      portrait: npcPortrait(k.name, 'caravan'),
+      portrait: npcPortrait(k.id, k.name, 'caravan'),
       icon: 'bag',
-      greeting: `${k.state === 'resting' ? `We leave for ${k.heading} at` : `We reach ${k.heading} at`} ${clock(k.until)}. Buying or selling?`,
+      greeting: `${k.state === 'resting' ? `We leave for ${k.heading} at` : `We reach ${k.heading} at`} ${clock(k.until)}. ${said(k.id, 'caravan')}`,
       friendship: k.friendship,
       tabs: [
         {
@@ -321,9 +324,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       key: `supplier:${sup.id}`,
       name: sup.name,
       role: sup.role,
-      portrait: npcPortrait(null, sup.role),
+      portrait: npcPortrait(sup.id, sup.name, sup.role),
       icon: 'gear',
-      greeting: 'I work around here. What I gather, I sell — and I keep some back for you.',
+      greeting: said(sup.id, 'gatherer'),
       friendship: sup.friendship,
       tabs: [
         {
@@ -357,22 +360,23 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         },
       ],
     });
-  if (d.merchant.here)
+  const merchant = d.merchant;
+  if (merchant?.here)
     people.push({
       key: 'merchant',
-      name: d.merchant.name,
+      name: merchant.name,
       role: 'Wandering merchant',
-      portrait: npcPortrait(d.merchant.name, 'wandering merchant'),
+      portrait: npcPortrait(merchant.id, merchant.name, 'wandering merchant'),
       icon: 'coin',
-      greeting: `Rare goods, one of each. I leave at ${clock(d.merchant.until)}.`,
-      friendship: d.merchant.friendship,
+      greeting: `${said(merchant.id, 'merchant')} I leave at ${clock(merchant.until)}.`,
+      friendship: merchant.friendship,
       tabs: [
         {
           id: 'buy',
           label: 'Buy',
           body: (
             <div className="people-offers" data-testid="merchant">
-              {d.merchant.offers.map((o, i) =>
+              {merchant.offers.map((o, i) =>
                 offer({
                   key: o.index,
                   i,

@@ -2,7 +2,9 @@ import type { HexCoord } from '@realms/shared';
 import { Rng } from './combat/rng.js';
 import { FAMILY_MATERIALS } from './content/rifts.js';
 import { RIFT_THEMES } from './content/themes.js';
+import { activeNpcs, getNpc, type NpcDef } from './content/npcs.js';
 import { mapHexAt, worldMapHexes, type Terrain } from './content/world-map.js';
+import { hexEquals } from './hex.js';
 
 /*
  * Request #109 (D151, docs/NPC_TRADES.md §2–§3): the people of the world.
@@ -69,19 +71,6 @@ const SUPPLIERS: Record<Exclude<Terrain, 'city'>, Omit<NpcSupplierDef, 'id' | 'n
   },
 };
 
-const NAMES = [
-  'Old Tam',
-  'Mira',
-  'Bram',
-  'Wenna',
-  'Oskar',
-  'Lisbet',
-  'Hal',
-  'Nessa',
-  'Rook',
-  'Ilse',
-];
-
 /** Stable value in [0, 1) per hex and key. */
 function hash(q: number, r: number, key: string): number {
   let n = (q * 374761393 + r * 668265263) | 0;
@@ -90,22 +79,37 @@ function hash(q: number, r: number, key: string): number {
   return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
 }
 
-/** The gatherers living on a hex: every kind in a capital, sometimes one in the wilds. */
+/** The usual goods of a gatherer's trade (role), for NPCs with no goods of their own. */
+export function gathererGoods(role: string): SupplyOffer[] {
+  const kind = Object.values(SUPPLIERS).find((k) => k.role.toLowerCase() === role.toLowerCase());
+  return kind ? kind.offers.map((o) => ({ ...o })) : [];
+}
+
+const fromRegistry = (n: NpcDef): NpcSupplierDef => ({
+  id: n.id,
+  name: n.name,
+  role: n.role || 'Gatherer',
+  offers: n.offers.length ? n.offers.map((o) => ({ ...o })) : gathererGoods(n.role),
+});
+
+/**
+ * The gatherers living on a hex. Request #177: the ones placed in the NPC
+ * registry (database) take the hex; elsewhere, sometimes one anonymous
+ * gatherer is generated in the wilds (named after their trade).
+ */
 export function suppliersAt(h: HexCoord): NpcSupplierDef[] {
+  const placed = activeNpcs('gatherer').filter((n) => n.hex && hexEquals(n.hex, h));
+  if (placed.length) return placed.map(fromRegistry);
   const m = mapHexAt(h);
-  if (!m) return [];
-  const make = (terrain: Exclude<Terrain, 'city'>, i: number): NpcSupplierDef => ({
-    id: `supply:${h.q},${h.r}:${terrain}`,
-    name: NAMES[Math.floor(hash(h.q, h.r, `name${i}`) * NAMES.length)]!,
-    ...SUPPLIERS[terrain],
-  });
-  if (m.capital)
-    return (Object.keys(SUPPLIERS) as Array<Exclude<Terrain, 'city'>>).map((t, i) => make(t, i));
-  if (m.terrain === 'city' || m.rift) return [];
-  return hash(h.q, h.r, 'supplier') < NPC_SUPPLY_RULES.hexShare ? [make(m.terrain, 0)] : [];
+  if (!m || m.capital || m.terrain === 'city' || m.rift) return [];
+  if (hash(h.q, h.r, 'supplier') >= NPC_SUPPLY_RULES.hexShare) return [];
+  const kind = SUPPLIERS[m.terrain];
+  return [{ id: `supply:${h.q},${h.r}:${m.terrain}`, name: kind.role, ...kind }];
 }
 
 export function getSupplier(id: string): NpcSupplierDef | undefined {
+  const n = getNpc(id);
+  if (n?.kind === 'gatherer') return n.active ? fromRegistry(n) : undefined;
   const m = /^supply:(-?\d+),(-?\d+):/.exec(id);
   if (!m) return undefined;
   return suppliersAt({ q: Number(m[1]), r: Number(m[2]) }).find((s) => s.id === id);
@@ -150,6 +154,8 @@ export interface MerchantOffer {
 }
 
 export interface WanderingMerchant {
+  /** Request #177: the NPC's id (registry). */
+  id: string;
   name: string;
   /** Number of the time window (changes every `hours`). */
   window: number;
@@ -158,8 +164,14 @@ export interface WanderingMerchant {
   offers: MerchantOffer[];
 }
 
-/** Where the wandering merchant is now, and what they sell (same for everyone). */
-export function wanderingMerchant(now: Date = new Date()): WanderingMerchant {
+/**
+ * Where the wandering merchant is now, and what they sell (same for everyone).
+ * Request #177: the merchant is the first active one in the NPC registry
+ * (null if none); their own goods, if set, replace the random rotation.
+ */
+export function wanderingMerchant(now: Date = new Date()): WanderingMerchant | null {
+  const def = activeNpcs('merchant')[0];
+  if (!def) return null;
   const span = WANDERING_MERCHANT_RULES.hours * 3_600_000;
   const window = Math.floor(now.getTime() / span);
   const rng = new Rng(window * 7919 + 17);
@@ -182,10 +194,13 @@ export function wanderingMerchant(now: Date = new Date()): WanderingMerchant {
     offers.push({ index: offers.length, ...o! });
   }
   return {
-    name: 'Zarek the Wanderer',
+    id: def.id,
+    name: def.name,
     window,
     hex: { q: hex.q, r: hex.r },
     until: new Date((window + 1) * span),
-    offers,
+    offers: def.offers.length
+      ? def.offers.map((o, index) => ({ index, item: o.item, price: o.price }))
+      : offers,
   };
 }

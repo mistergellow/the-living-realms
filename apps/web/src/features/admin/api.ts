@@ -1,4 +1,4 @@
-import { setCustomContent } from '@realms/game-core';
+import { setCustomContent, setNpcs } from '@realms/game-core';
 import type {
   AdminCharacterDto,
   AdminCharacterListResponse,
@@ -10,6 +10,9 @@ import type {
   CustomContentDto,
   CustomItemDto,
   CustomItemInput,
+  NpcDto,
+  NpcInput,
+  NpcListDto,
 } from '@realms/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -113,5 +116,48 @@ export function useSaveCustomAbility() {
         ? api<CustomAbilityDto>('PUT', `/admin/content/abilities/${id}`, input)
         : api<CustomAbilityDto>('POST', '/admin/content/abilities', input),
     onSuccess: () => qc.invalidateQueries({ queryKey: customContentQueryKey }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Request #177: the world's NPCs (database). Every client loads them into the
+// game-core NPC registry (caravans on the map, names, greetings, portraits).
+// ---------------------------------------------------------------------------
+
+export const npcsQueryKey = ['npcs'] as const;
+
+/** Loads the NPCs into the registry. Used by RequireAuth before any game screen. */
+export function useNpcs(enabled: boolean) {
+  return useQuery({
+    queryKey: npcsQueryKey,
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const list = await api<NpcListDto>('GET', '/npcs');
+      setNpcs(list.npcs);
+      return list;
+    },
+  });
+}
+
+const npcUrl = (id: string) => `/admin/npcs/${encodeURIComponent(id)}`;
+
+export function useSaveNpc() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string | null; input: NpcInput }) =>
+      id ? api<NpcDto>('PUT', npcUrl(id), input) : api<NpcDto>('POST', '/admin/npcs', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: npcsQueryKey }),
+  });
+}
+
+export function useNpcPortrait() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dataUrl }: { id: string; dataUrl: string | null }) =>
+      dataUrl
+        ? api<NpcDto>('PUT', `${npcUrl(id)}/portrait`, { dataUrl })
+        : api<NpcDto>('DELETE', `${npcUrl(id)}/portrait`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: npcsQueryKey }),
   });
 }

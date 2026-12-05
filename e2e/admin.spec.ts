@@ -102,3 +102,35 @@ test('admin page is closed to other accounts', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   expect((await page.request.get('/api/admin/characters')).status()).toBe(403);
 });
+
+test('admin: NPCs — edit a shopkeeper and upload a portrait (request #177)', async ({ page }) => {
+  await loginAdmin(page);
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'NPCs' }).click();
+  const list = page.getByTestId('npc-list');
+  await list.getByLabel('Kind').selectOption('shopkeeper');
+  await expect(list.getByRole('button', { name: /Osric Pell/ })).toBeVisible();
+  await list.getByRole('button', { name: /Osric Pell/ }).click();
+  const form = page.getByTestId('npc-form');
+  const line = `Fresh bread and old swords (${letters(4)}).`;
+  await form.getByLabel('Greeting (empty = the usual line)').fill(line);
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(form.getByText('Saved — it is in the game now.')).toBeVisible();
+  await form
+    .getByLabel('Portrait file')
+    .setInputFiles('apps/web/src/features/city/npc/brannoc_the_stout/portrait.png');
+  await expect(form.getByText('Uploaded portrait.')).toBeVisible();
+  const img = form.locator('.adm-portrait img');
+  await expect(img).toHaveAttribute('src', /\/api\/npcs\/.+\/portrait\?v=\d+/);
+  expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(
+    true,
+  );
+  await form.locator('h3').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/screens/21-admin-npcs.png' });
+  // Every player now gets the new line.
+  const npcs = (await (await page.request.get('/api/npcs')).json()).npcs as Array<{
+    name: string;
+    greeting: string;
+  }>;
+  expect(npcs.find((n) => n.name === 'Osric Pell')?.greeting).toBe(line);
+});

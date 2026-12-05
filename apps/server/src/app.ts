@@ -14,6 +14,8 @@ import { registerErrorHandler } from './lib/errors.js';
 import { adminRoutes, contentRoutes } from './modules/admin/admin.routes.js';
 import { AdminService } from './modules/admin/admin.service.js';
 import { CustomContentService } from './modules/admin/custom-content.service.js';
+import { NpcService } from './modules/npcs/npcs.service.js';
+import { adminNpcRoutes, npcRoutes } from './modules/npcs/npcs.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { SessionService } from './modules/auth/session.service.js';
 import { charactersRoutes } from './modules/characters/characters.routes.js';
@@ -52,6 +54,8 @@ export interface BuiltApp {
   app: FastifyInstance;
   gateway: RealtimeGateway;
   ctx: AppContext;
+  /** Request #177: the NPC registry (tests reload it after resetting the table). */
+  npcs: NpcService;
 }
 
 export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
@@ -76,7 +80,13 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   // Admin-made items/abilities (request #41) must be in the registry before any request.
   const content = new CustomContentService(ctx, app.log);
   await content.reload();
-  gateway.onContentChanged = () => content.reload();
+  // Request #177: the NPCs (database) too — after the custom items they may sell.
+  const npcs = new NpcService(ctx, app.log);
+  await npcs.reload();
+  gateway.onContentChanged = async () => {
+    await content.reload();
+    await npcs.reload();
+  };
 
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);
@@ -142,6 +152,12 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       await api.register(socialRoutes, { prefix: '/social', friends });
       await api.register(worldRoutes, { prefix: '/world', ctx });
       await api.register(contentRoutes, { prefix: '/content', content });
+      await api.register(npcRoutes, { prefix: '/npcs', npcs });
+      await api.register(adminNpcRoutes, {
+        prefix: '/admin/npcs',
+        npcs,
+        adminEmails: config.ADMIN_EMAILS,
+      });
       await api.register(adminRoutes, {
         prefix: '/admin',
         admin: new AdminService(ctx, sheets),
@@ -181,7 +197,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 
   app.addHook('onClose', async () => gateway.stop());
   await gateway.start();
-  return { app, gateway, ctx };
+  return { app, gateway, ctx, npcs };
 }
 
 /**

@@ -114,6 +114,7 @@ export interface NpcArtisansDto {
   /** Your orders not yet collected (in any capital). */
   orders: Array<{
     id: string;
+    npcId: string;
     npcName: string;
     capital: string;
     recipeName: string;
@@ -160,7 +161,9 @@ export interface LocalsDto {
     action: string;
     usedToday: boolean;
   } | null;
+  /** Request #177: null when no wandering merchant is active. */
   merchant: {
+    id: string;
     name: string;
     friendship: FriendshipDto;
     here: boolean;
@@ -174,7 +177,7 @@ export interface LocalsDto {
       basePrice: number;
       bought: boolean;
     }>;
-  };
+  } | null;
   /** Request #124: the trade caravans — where each is, and its trade when it is here. */
   caravans: CaravanDto[];
   /** Request #166: the capital's shopkeeper (the general store); null outside capitals. */

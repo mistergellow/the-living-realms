@@ -66,7 +66,8 @@ import {
   armorValue,
   friendshipOf,
   friendPrice,
-  shopkeeperOf,
+  shopkeeperIn,
+  friendshipIdOf,
   FRIENDSHIP_RULES,
   gradedPrice,
   gradeOf,
@@ -740,6 +741,7 @@ export class CityService {
         const prof = getProfession(o.professionId);
         return {
           id: o.id,
+          npcId: o.npcId,
           npcName: npc?.name ?? o.npcId,
           capital: npc?.capital ?? '',
           recipeName: (prof && findActivity(prof, o.activityId)?.name) ?? o.activityId,
@@ -861,10 +863,14 @@ export class CityService {
     const rows = await db.select().from(npcSupply).where(eq(npcSupply.characterId, c.id));
     const now = new Date();
     const m = wanderingMerchant(now);
-    const bought = await db
-      .select()
-      .from(merchantPurchases)
-      .where(and(eq(merchantPurchases.characterId, c.id), eq(merchantPurchases.window, m.window)));
+    const bought = m
+      ? await db
+          .select()
+          .from(merchantPurchases)
+          .where(
+            and(eq(merchantPurchases.characterId, c.id), eq(merchantPurchases.window, m.window)),
+          )
+      : [];
     const [fresh] = await db
       .select({ gold: characters.gold })
       .from(characters)
@@ -907,21 +913,27 @@ export class CityService {
           }),
         };
       }),
-      merchant: {
-        name: m.name,
-        friendship: friend(`merchant:${m.name}`),
-        here: m.hex.q === hex.q && m.hex.r === hex.r,
-        hex: m.hex,
-        until: m.until.toISOString(),
-        offers: m.offers.map((o) => ({
-          index: o.index,
-          defId: o.item,
-          item: this.catalogueItem(o.item, base),
-          price: friendPrice(this.price(c, o.price), friend(`merchant:${m.name}`)),
-          basePrice: this.price(c, o.price),
-          bought: bought.some((b) => b.offerIndex === o.index),
-        })),
-      },
+      merchant: m
+        ? {
+            id: m.id,
+            name: m.name,
+            friendship: friend(friendshipIdOf({ id: m.id, kind: 'merchant' })),
+            here: m.hex.q === hex.q && m.hex.r === hex.r,
+            hex: m.hex,
+            until: m.until.toISOString(),
+            offers: m.offers.map((o) => ({
+              index: o.index,
+              defId: o.item,
+              item: this.catalogueItem(o.item, base),
+              price: friendPrice(
+                this.price(c, o.price),
+                friend(friendshipIdOf({ id: m.id, kind: 'merchant' })),
+              ),
+              basePrice: this.price(c, o.price),
+              bought: bought.some((b) => b.offerIndex === o.index),
+            })),
+          }
+        : null,
       caravans: await this.caravansView(db, c, now),
       shop: await this.shopView(db, c, friend),
       ...(message ? { message } : {}),
@@ -937,16 +949,17 @@ export class CityService {
     c: Character,
     friend: (npcId: string) => ReturnType<typeof friendshipOf>,
   ): Promise<LocalsDto['shop']> {
-    const capital = this.capitalOf(c);
-    if (!capital) return null;
+    // Request #177: the shopkeeper of this capital in the NPC registry (database).
+    const keeper = shopkeeperIn(this.capitalOf(c));
+    if (!keeper) return null;
     const base = baseAttributesOf(c);
-    const f = friend(`shop:${capital}`);
+    const f = friend(friendshipIdOf(keeper));
     const bag = await db.select().from(items).where(placeWhere(c.id, 'bag'));
     return {
-      id: `shop:${capital}`,
-      name: shopkeeperOf(capital),
+      id: keeper.id,
+      name: keeper.name,
       friendship: f,
-      offers: SHOP_STOCK.map((s) => ({
+      offers: keeper.offers.map((s) => ({
         defId: s.item,
         item: this.catalogueItem(s.item, base),
         price: friendPrice(s.price, f),
@@ -964,27 +977,34 @@ export class CityService {
     };
   }
 
+  /** Request #177: the shopkeeper of the capital you stand in; throws elsewhere. */
+  private shopkeeperHere(c: Character) {
+    const keeper = shopkeeperIn(this.storageCity(c));
+    if (!keeper) throw errors.validation('There is no shopkeeper here.');
+    return keeper;
+  }
+
   /** Request #166: buy from the shopkeeper (People). */
   shopkeeperBuy(accountId: string, characterId: string, defId: string, qty: number) {
     return this.localsAct(accountId, characterId, async (tx, c) => {
-      const capital = this.storageCity(c);
-      const entry = SHOP_STOCK.find((s) => s.item === defId);
+      const keeper = this.shopkeeperHere(c);
+      const entry = keeper.offers.find((s) => s.item === defId);
       if (!entry) throw errors.validation('The store does not sell that.');
       const n = isStackable(getItemDef(defId)) ? qty : 1;
-      const f = (await this.friendships(tx, c))(`shop:${capital}`);
+      const f = (await this.friendships(tx, c))(friendshipIdOf(keeper));
       const total = friendPrice(entry.price, f) * n;
       await this.spendGold(tx, c, total);
       await giveItem(tx, c.id, defId, { qty: n, source: 'shop', strict: true });
-      await this.befriend(tx, c, `shop:${capital}`, FRIENDSHIP_RULES.perItem * n);
+      await this.befriend(tx, c, friendshipIdOf(keeper), FRIENDSHIP_RULES.perItem * n);
       const name = getItemDef(defId)?.name ?? defId;
-      return `${shopkeeperOf(capital)} sells you ${n} × ${name} for ${total} gold.`;
+      return `${keeper.name} sells you ${n} × ${name} for ${total} gold.`;
     });
   }
 
   /** Request #166: sell used gear to the shopkeeper (People). */
   shopkeeperSell(accountId: string, characterId: string, itemId: string) {
     return this.localsAct(accountId, characterId, async (tx, c) => {
-      const capital = this.storageCity(c);
+      const keeper = this.shopkeeperHere(c);
       const item = await this.owned(tx, c, itemId);
       if (item.equippedSlot || item.inStorage)
         throw errors.validation('Only items in your bag can be sold.');
@@ -1001,9 +1021,9 @@ export class CityService {
         .update(characters)
         .set({ gold: sql`${characters.gold} + ${price}` })
         .where(eq(characters.id, c.id));
-      await this.befriend(tx, c, `shop:${capital}`, FRIENDSHIP_RULES.perItem);
+      await this.befriend(tx, c, friendshipIdOf(keeper), FRIENDSHIP_RULES.perItem);
       const name = getItemDef(item.itemDefId)?.name ?? item.itemDefId;
-      return `${shopkeeperOf(capital)} buys your ${name} for ${price} gold.`;
+      return `${keeper.name} buys your ${name} for ${price} gold.`;
     });
   }
 
@@ -1410,8 +1430,8 @@ export class CityService {
   merchantBuy(accountId: string, characterId: string, index: number) {
     return this.localsAct(accountId, characterId, async (tx, c) => {
       const m = wanderingMerchant();
-      if (m.hex.q !== c.hexQ || m.hex.r !== c.hexR)
-        throw errors.validation(`${m.name} is not here.`);
+      if (!m || m.hex.q !== c.hexQ || m.hex.r !== c.hexR)
+        throw errors.validation(`${m?.name ?? 'The merchant'} is not here.`);
       const offer = m.offers.find((o) => o.index === index);
       if (!offer) throw errors.validation('No such offer.');
       const inserted = await tx
@@ -1420,10 +1440,11 @@ export class CityService {
         .onConflictDoNothing()
         .returning();
       if (!inserted.length) throw errors.validation('You already bought that one.');
-      const f = (await this.friendships(tx, c))(`merchant:${m.name}`);
+      const fid = friendshipIdOf({ id: m.id, kind: 'merchant' });
+      const f = (await this.friendships(tx, c))(fid);
       await this.spendGold(tx, c, friendPrice(this.price(c, offer.price), f));
       await giveItem(tx, c.id, offer.item, { qty: 1, source: 'merchant', strict: true });
-      await this.befriend(tx, c, `merchant:${m.name}`, FRIENDSHIP_RULES.perMerchantBuy);
+      await this.befriend(tx, c, fid, FRIENDSHIP_RULES.perMerchantBuy);
       return `${m.name} sells you ${getItemDef(offer.item)?.name ?? offer.item}.`;
     });
   }

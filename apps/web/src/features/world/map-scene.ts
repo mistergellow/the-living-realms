@@ -1,5 +1,5 @@
 import {
-  CARAVANS,
+  caravans,
   caravanRoute,
   HEX_DIRECTIONS,
   REGIONS,
@@ -671,7 +671,7 @@ export class MapScene implements PixiScene {
 
   /** Request #124: a dotted road per caravan route, drawn once. */
   private drawRoads() {
-    for (const c of CARAVANS) {
+    for (const c of caravans()) {
       const pts = caravanRoute(c).map((h) => hexToPixel(h, HEX_SIZE));
       pts.forEach((p, i) => {
         if (i % 2 === 0) this.roadG.circle(p.x, p.y, 2.2);

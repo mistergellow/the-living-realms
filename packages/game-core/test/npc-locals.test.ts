@@ -37,10 +37,10 @@ describe('NPC gatherers', () => {
 
 describe('the wandering merchant', () => {
   it('stands on a land hex, moves every few hours, sells real items', () => {
-    const a = wanderingMerchant(new Date('2026-01-01T00:00:00Z'));
+    const a = wanderingMerchant(new Date('2026-01-01T00:00:00Z'))!;
     const b = wanderingMerchant(
       new Date(Date.parse('2026-01-01T00:00:00Z') + WANDERING_MERCHANT_RULES.hours * 3_600_000),
-    );
+    )!;
     expect(a.window).not.toBe(b.window);
     expect(a.offers).toHaveLength(WANDERING_MERCHANT_RULES.offers);
     for (const o of a.offers) expect(getItemDef(o.item)).toBeTruthy();

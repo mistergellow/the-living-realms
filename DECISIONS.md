@@ -1018,3 +1018,27 @@ is the owner).
 **Consequences.** Real furniture art can replace `drawArt` per piece later.
 Rooms with bonuses (workshop, storage, garden) and several rooms per house are
 the next step.
+
+## ADR-058 — NPCs are data: a database table loaded into a game-core registry
+
+**Status:** accepted (request #177)
+
+**Decision.** Every named NPC (shopkeepers, artisans, the gatherers placed on
+a hex, the wandering merchant, caravans) is a row of `npcs` with a JSON
+definition validated by `npcInputSchema`, and an optional portrait in
+`npc_portraits` (bytea, served with a versioned, immutable URL). The admin
+page edits them. Exactly like admin-made items (ADR for request #41), the
+server loads the table into a game-core registry (`setNpcs`) at start and on
+the `content.changed` control message, and every client fetches `/api/npcs`
+before any game screen — so game-core rules (caravans on the map, gatherers
+on a hex) stay pure and shared. An empty table is seeded from
+`DEFAULT_NPCS`, whose ids are the ones the code used before, so friendship,
+orders and stock rows still match. Ids never change and an NPC never changes
+kind; names, places and goods do. Gatherers of the wilds stay generated from
+the map (anonymous); a placed gatherer takes its hex.
+
+**Consequences.** Content changes need no deploy. Portraits live in Postgres
+(small images, no file storage on Railway); if they grow, move them to object
+storage behind the same URL. The registry is global per process: tests that
+change it must restore it (`setNpcs(DEFAULT_NPCS)`, or truncate the table and
+reload).

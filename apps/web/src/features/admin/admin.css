@@ -212,3 +212,50 @@
 .adm-table input:disabled {
   opacity: 0.4;
 }
+
+/* Request #177: NPC editor. */
+.adm-npc-pick {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  text-align: left;
+  gap: 0.6rem;
+}
+.adm-npc-pick img {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 15%;
+  background: #1b140e;
+}
+.adm-npc-pick > span {
+  display: grid;
+  justify-items: start;
+}
+.adm-npc-pick.is-off {
+  opacity: 0.5;
+}
+.adm-portrait {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.adm-portrait img {
+  width: 8rem;
+  height: 8rem;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.adm-offers {
+  border: 1px solid rgb(201 169 106 / 0.25);
+  border-radius: 0.35rem;
+  padding: 0.6rem 0.8rem;
+}
+.adm-offers legend {
+  padding: 0 0.3rem;
+}
+.adm-offers select {
+  width: 100%;
+}

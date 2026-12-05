@@ -178,6 +178,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D166 | Pedido #161: **todas as capitais têm todas as estações** (forja, bancada…), por isso fabricar numa capital funciona sempre (a pagar). Pedido #162: o People abre **num ecrã próprio**; escolhe-se a pessoa e abrem-se **todas as interações** com ela (comprar, vender, explorar; rumores e quests entram depois como novos separadores) | 2026-11-30 | `PeoplePage` (`Locals.tsx`) |
 | D167 | Pedido #163: **amizade com os NPCs** — quanto mais negócio, mais gostam de nós, **vendem mais e mais barato**; mostrado na interação. A página People é a **página-tipo** (retrato grande em PNG sem moldura, estilo Darkest Dungeon; tooltips nos itens; separadores do tema; Back geral; animações) | 2026-11-30 | `npc-friendship.ts`, `Locals.tsx`, `BackButton.tsx` |
 | D168 | Pedido #166: **a loja geral é uma pessoa** — o lojista de cada capital, no People, com as mesmas ferramentas dos outros NPCs (retrato, separadores Buy/Sell, tooltips, amizade); o People ganha **pesquisa e filtro compacto**; o **mercado tem página própria** (`/market`) | 2026-11-30 | `SHOPKEEPERS`, `Locals.tsx`, `MarketPage` |
+| D169 | Pedido #177: **os NPCs estão na base de dados** e editam-se no Admin (nome, sítio, o que vendem, saudação, retrato por upload); recolectores do mapa continuam gerados e anónimos, e os postos à mão num hexágono substituem-nos; as caravanas também (nome, rota, stock fixo opcional) | 2026-12-05 | Admin → NPCs; tabela `npcs` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -375,8 +376,9 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A190 | Equipamento esperado por tier e força dos tiers (pedido #155) | Esperado: tier 1–2 +0; tier 3 +3 com 1 efeito; tier 4 +5 com 2; tier 5 +7 com 2 (conjunto médio). Inimigos (× sobre `baseHp`/`basePower`): vida 1 · 1,15 · 1,8 · 3,5 · 3,9; força 1 · 1,08 · 1,4 · 2,3 · 2,45 (tiers 1–2 iguais a antes). Com o esperado: solo T1 55 %, T2 21 %, T3 4 %; duo T3 80 %, T4 5 %; trio T3 100 %, T4 93 %, T5 73 % | `RIFT_TIER_RULES.hpByTier/powerByTier` (`content/rifts.ts`), `EXPECTED_GEAR` (`scripts/simulate-balance.ts`) |
 | A191 | Estações de crafting (pedido #158) | Uma por profissão: Workbench (Crafting), Forge (Blacksmithing), Rune Altar (Runecrafting), Carpenter's Bench (Carpentry), Tanning Rack (Leatherworking), Loom (Tailoring), Jeweler's Bench (Jewelcrafting), Alchemy Table (Alchemy), Cooking Hearth (Cooking), Writing Desk (Scribing); taxa da cidade por tentativa e rank da receita: 3 / 5 / 8 / 12 / 18 / 25 ouro; cada estação fabrica-se na sua profissão (Apprentice, 60 %) ou compra-se ao vendedor de mobília por 600 ouro; cancelar devolve a taxa das tentativas não feitas; a reparação também paga | `STATION_RULES`, `PROFESSION_STATIONS`, `STATION_RECIPES` (`content/professions.ts`), estações em `content/furniture.ts`, `FURNITURE_SHOP` (`housing.ts`) |
 | A192 | Amizade com NPCs (pedido #163) | +1 ponto por item comprado ou vendido; +3 por compra ao mercador ambulante. Níveis: Stranger 0, Acquaintance 10 (−5 %, +2 de stock), Friend 30 (−10 %, +4), Close friend 70 (−15 %, +6), Trusted 150 (−20 %, +10). Vale para os recolectores, as caravanas (por caravana; também querem comprar mais) e o mercador | `FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES` (`npc-friendship.ts`) |
-| A193 | Lojistas (pedido #166) | West Capital: Hilde Varn; East Capital: Osric Pell; North Capital: Brannoc the Stout (nomes provisórios); mesmo stock e preços da loja; com amizade (−5 … −20 %); +1 de amizade por item comprado ou vendido | `SHOPKEEPERS` (`economy.ts`) |
+| A193 | Lojistas (pedido #166) | West Capital: Hilde Varn; East Capital: Osric Pell; North Capital: Brannoc the Stout (nomes provisórios); mesmo stock e preços da loja; com amizade (−5 … −20 %); +1 de amizade por item comprado ou vendido | Admin → NPCs (pedido #177) |
 | A194 | Reset dos atributos (pedido #169) | 1 reset total grátis só para os personagens que já existiam (confirmado pelo dono; os novos nascem com o reset gasto): tudo volta a 5 e todos os pontos voltam a ser distribuídos na ficha (podem ser gastos aos poucos). "Suggested for <kit>" na criação: primeiro os atributos que as habilidades do kit usam (até 10, depois 4), o resto em Endurance — só um atalho | `ATTRIBUTE_RULES.freeResets` (`attributes.ts`), `suggestedAttributes` (`CharacterCreatePage.tsx`) |
+| A195 | Nomes dos NPCs (pedido #177) | Nomes únicos e provisórios: lojistas Hilde Varn / Osric Pell / Brannoc the Stout; artesãos West Aldo…Jora, East Kael…Tamsin, North Ulf…Dagny ("<nome> the <ofício>"); recolectores das capitais West Wenna, Nessa, Tobin, Old Tam; East Rook, Ilse, Bram, Greta; North Mira, Lisbet, Hal, Oskar; mercador Zarek the Wanderer; caravanas como antes. Os recolectores gerados no mapa ficam com o nome do ofício (Woodcutter…) | Admin → NPCs (ou `DEFAULT_NPCS` em `content/npcs.ts`, só para uma base de dados vazia) |
 
 ---
 
@@ -3726,3 +3728,52 @@ PNG) e corrigir a miniatura redonda, que não focava a cara num retrato
 
 Ficheiros: `apps/web/src/features/city/people.css`, `Locals.tsx`,
 `npc-art.ts` (`NPC_PLACEHOLDER`), `docs/CHANGE_MAP.md`.
+
+### #177 — 2026-12-05 — NPCs na base de dados, editados no Admin
+
+**Pedido:** "Se um dia quiser mudar o que eles vendem, tem que ser no código?
+Devia haver algum tipo de base de dados para controlar o nome e localização
+deles" → "faz isso então". Escolhas do dono: retratos por **upload no
+Admin**; recolectores **gerados + manuais**; caravanas **também**.
+
+**Decisões (D169, A195, ADR-058):**
+- Tabela `npcs` (um NPC por linha: tipo, nome, saudação, ativo, capital,
+  hexágono, ofício, profissão e ranks, rota, o que vende) e `npc_portraits`
+  (imagem do retrato). A base de dados vazia é preenchida com os NPCs atuais
+  (`DEFAULT_NPCS`), com **nomes únicos** (os artesãos e recolectores
+  repetiam-se entre capitais).
+- Admin → separador **NPCs**: lista com filtro por tipo, capital e nome;
+  editar nome, sítio, saudação, o que vendem; ativar/desativar; criar NPCs
+  novos; **upload do retrato** (PNG/WebP/JPEG até 2 MB). As mudanças valem
+  logo no jogo, sem deploy.
+- Ids fixos: amizade, encomendas e stock continuam ligados ao mesmo NPC
+  quando o nome muda. O tipo de um NPC não muda depois de criado.
+- Por tipo: lojista (capital + stock); artesão (capital, profissão, rank
+  inicial e máximo); recolector (hexágono, ofício, stock — vazio = o habitual
+  do ofício); mercador (stock fixo opcional — vazio = rotação aleatória);
+  caravana (rota entre duas capitais, stock fixo opcional).
+- Recolectores do mapa sem linha na tabela continuam gerados e passam a ser
+  **anónimos** (nome = ofício). Pôr um recolector num hexágono substitui o
+  gerado nesse hexágono.
+- Retrato: o do upload primeiro; depois as pastas do repositório
+  (`npc/<nome>/`, `npc/<ofício>/`); depois o placeholder. As pastas por nome
+  vazias foram apagadas (ficam as dos ofícios, úteis para os anónimos, e a
+  do Brannoc). A amizade com o mercador passou de `merchant:<nome>` para
+  `merchant:zarek` (migração).
+
+Ficheiros: `packages/shared/src/npcs.ts` (novo), `shared/city.ts`
+(`merchant.id`, `merchant` pode ser null, `orders[].npcId`);
+`game-core/src/content/npcs.ts` (novo: registo, `DEFAULT_NPCS`,
+`shopkeeperIn`, `friendshipIdOf`, `greetingOf`, `npcProblem`),
+`npc-artisans.ts` (`npcArtisans()`), `npc-locals.ts` (`suppliersAt`,
+`gathererGoods`, `wanderingMerchant` pode ser null), `caravans.ts`
+(`caravans()`), `content/economy.ts` (sem `SHOPKEEPERS`);
+`db/src/schema.ts` + migração `0036_npcs.sql`; servidor
+`modules/npcs/*` (novo), `app.ts`, `city.service.ts`; web
+`admin/NpcEditor.tsx` (novo), `admin/api.ts` (`useNpcs`, `useSaveNpc`,
+`useNpcPortrait`), `AdminPage.tsx`, `admin.css`, `catalog.ts`,
+`auth/guards.tsx`, `city/Locals.tsx`, `city/CityPage.tsx`, `city/npc-art.ts`,
+`world/map-scene.ts`; testes `game-core/test/npc-registry.test.ts`,
+`server/test/npcs.test.ts`, `e2e/admin.spec.ts`, `web/test/npc-art.test.ts`
+e os testes antigos de NPCs.
+
