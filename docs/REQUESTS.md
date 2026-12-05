@@ -3777,3 +3777,13 @@ Ficheiros: `packages/shared/src/npcs.ts` (novo), `shared/city.ts`
 `server/test/npcs.test.ts`, `e2e/admin.spec.ts`, `web/test/npc-art.test.ts`
 e os testes antigos de NPCs.
 
+
+### #178 — 2026-12-05 — Handoff para continuar noutra conversa
+
+**Pedido:** "Depois faz o handoff para começar a conversa noutro sítio".
+
+**Feito:** `HANDOFF.md` reescrito com o estado atual (branch, o #177 por
+enviar para o `main`, o que foi feito nos pedidos #173–#177, o que espera
+pelo dono, como correr localmente e cuidados).
+
+Ficheiros: `HANDOFF.md`, `docs/REQUESTS.md`.
