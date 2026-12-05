@@ -77,11 +77,11 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Contrato: `EQUIP_SLOTS`, `ItemDto`, `equipRequestSchema`, `unequipRequestSchema` (`api.ts`); erro `INVALID_EQUIPMENT` (`errors.ts`)
 - BD: tabela `items` (índice único de slot por personagem, CHECK de qualidade, `upgrade_level`/`specials`/`rune_slots`); migrações de dados `0002_starter_kit_for_existing_characters.sql`, `0011_equipment_slots_and_loadout.sql` (espaços novos)
 - Servidor: `modules/characters/items.repository.ts`, `sheet.service.ts` (`equip`, `unequip`, `toItemDto`), `characters.routes.ts` (`/:id/equip`, `/:id/unequip`), kit inicial em `characters.service.ts`
-- Web: `CharacterSheetPage.tsx` (tabs), `characters/sheet/EquipmentTab.tsx` (boneco, mochila, drag and drop, stats), `sheet/ItemTooltip.tsx` (tooltip do item), `items/ItemIcon.tsx` (ícone por tipo de item: `BY_DEF`, `BY_WEAPON`, `SLOT_GLYPH`), `sheet/slots.ts` (`SLOT_LABELS`, `LEFT_SLOTS`/`RIGHT_SLOTS`), `sheet/drag.tsx` (drag and drop por ponteiro, `Tooltip`), `sheet/sheet.css`; `api.ts` (`useEquipment`)
+- Web: `CharacterSheetPage.tsx` (tabs), `characters/sheet/EquipmentTab.tsx` (boneco, mochila, drag and drop, stats), `items/ItemTooltip.tsx` (tooltip do item), `items/ItemIcon.tsx` (ícone por tipo de item: `BY_DEF`, `BY_WEAPON`, `SLOT_GLYPH`), `items/slots.ts` (`SLOT_LABELS`, `LEFT_SLOTS`/`RIGHT_SLOTS`), `items/drag.tsx` + `shared/ui/Tooltip.tsx` (drag and drop por ponteiro, `Tooltip`), `sheet/sheet.css`; `api.ts` (`useEquipment`)
 - Testes: `character-system.test.ts`, `character-sheet.test.ts`, `e2e`
 - Itens feitos pelo admin: ver "Admin e conteúdo personalizado" (`getItemDef` procura primeiro em `ITEMS`, depois no registo)
 - **Item novo:** acrescentar em `content/items.ts`; se for arma, o tipo tem de existir em `content/weapons.ts` (a 1.ª habilidade é o ataque básico do tipo) e o desenho em `features/avatar/CharacterAvatar.tsx` (`Weapon`/`Offhand`) + `weapon-art.ts` (`MAIN`, `artFromAbilities`); se for de kit inicial, rever a migração de dados para personagens antigos e `startingSlot`/`BUILDS` do simulador; se puder cair de Rifts, `content/rifts.ts` (`rewards.loot`, `lootRoom`, `secretRoom`)
-- **Espaço de equipamento novo:** `EQUIP_SLOTS` (shared), `SLOT_LABELS`/`LEFT_SLOTS`/`RIGHT_SLOTS` (`sheet/slots.ts`), `SLOT_GLYPH` (`items/ItemIcon.tsx`), itens que o usam (`content/items.ts`), migração de dados para itens equipados no espaço antigo, testes (`character-system.test.ts`, `character-sheet.test.ts`)
+- **Espaço de equipamento novo:** `EQUIP_SLOTS` (shared), `SLOT_LABELS`/`LEFT_SLOTS`/`RIGHT_SLOTS` (`items/slots.ts`), `SLOT_GLYPH` (`items/ItemIcon.tsx`), itens que o usam (`content/items.ts`), migração de dados para itens equipados no espaço antigo, testes (`character-system.test.ts`, `character-sheet.test.ts`)
 - **Item novo:** ícone próprio = PNG `_item_icon_<id>.png` (ver `docs/ICONS.md`); sem PNG, desenho por tipo (`BY_DEF` em `items/ItemIcon.tsx` se o do tipo não servir)
 
 ## Habilidades (armas, skills aprendidas, universais)
@@ -92,7 +92,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Contrato: `AbilityDto` (`api.ts`, inclui `effects` e `scaling` em texto), `MAX_PREPARED_SKILLS`, `CharacterSheetDto.learnedSkills`/`loadout`, `loadoutRequestSchema`
 - BD: `character_skills` (skills aprendidas por livros; `loadout_slot` 0–7 = preparada; as de arma não se guardam)
 - Servidor: `sheet.service.ts` (`abilities`, `learnedSkills`, `loadout`, `setLoadout`, `combatProfile` usa só as preparadas), `items.repository.ts` (`learnedSkills`, `setLoadout`), `characters.routes.ts` (`PUT /:id/loadout`)
-- Web: `characters/sheet/AbilitiesTab.tsx` (pedido #94: kit de combate Weapon/Prepared/Basic, biblioteca agrupada por escola com botão +, painel de detalhe; estilos `.sk-*`, `.kit-*`, `.library-*` em `sheet.css`), `api.ts` (`useLoadout`), `CharacterCreatePage.tsx` (habilidades de cada arma inicial); ícones em `rifts/AbilityIcon.tsx` (estilos `.ability-icon`/`.school-*` em `styles/global.css`)
+- Web: `characters/sheet/AbilitiesTab.tsx` (pedido #94: kit de combate Weapon/Prepared/Basic, biblioteca agrupada por escola com botão +, painel de detalhe; estilos `.sk-*`, `.kit-*`, `.library-*` em `sheet.css`), `api.ts` (`useLoadout`), `CharacterCreatePage.tsx` (habilidades de cada arma inicial); ícones em `shared/ui/AbilityIcon.tsx` (estilos `.ability-icon`/`.school-*` em `styles/global.css`)
 - **Número de skills preparadas:** `MAX_PREPARED_SKILLS` (shared) + CHECK `character_skills_loadout_range` (schema + migração)
 - Testes: `character-system.test.ts`, `character-sheet.test.ts` (loadout), `e2e` (tab Abilities)
 - Futuro: execução em combate no motor M2
@@ -100,7 +100,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Ícones dos itens (pedidos #73, #75, #177)
 
 - **Guia: `docs/ICONS.md`**; `pnpm icons` (`scripts/icons.ts`) lista cada item/tipo de dano/efeito, se tem imagem e onde pôr o PNG
-- Padrões de nomes: `apps/web/src/features/items/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
+- Padrões de nomes: `apps/web/src/shared/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
 - Ordem de procura do ícone de um item: `paintedIconFor` em `apps/web/src/features/items/ItemIcon.tsx` (`_item_icon_<id>.png` em qualquer pasta de `content/items/**` → `_weapon_icon_<tipo>.png` → variantes `content/items/_variants/<helm|boots|belt|mask|book>_<n>.webp` por `variant(defId)`, capacetes/botas por peso em `BY_WEIGHT`, espaço → variante em `SLOT_VARIANT` → mobília `FurnitureIcon` → `GLYPHS`); `ItemIcon` (instância) e `DefIcon` (definição) partilham `ItemPicture`
 - Moldura/fundo: `content/items/_item_frame.png`, `_item_tile.png`; estilos `.item-icon` em `styles/theme.css` (`::before` = cor da raridade, `::after` = moldura)
 - **Item novo:** nada a fazer para o ícone (segue o tipo); imagem própria = `content/items/<grupo>/<id>/_item_icon_<id>.png`
@@ -108,7 +108,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Pasta por item de craft (pedido #78)
 
 - `packages/game-core/src/content/items/{materials,consumables,tools}/<id>/item.ts` + `_item_icon_<id>.png`; lista em `<grupo>/index.ts`; `items/define.ts` (`defineItem`); juntados em `content/items.ts` (`MATERIALS`, `TOOLS`)
-- Ícones encontrados pelo nome: `ITEM_ICON` (`apps/web/src/features/items/art.ts`) → `paintedIconFor` (`items/ItemIcon.tsx`, tem prioridade)
+- Ícones encontrados pelo nome: `ITEM_ICON` (`apps/web/src/shared/art.ts`) → `paintedIconFor` (`items/ItemIcon.tsx`, tem prioridade)
 - Raridade pelo grau: `GRADE_RARITY`, `gradeRarity` (`gathering.ts`) → `toItemDto` (`sheet.service.ts`); cor do grau = cor da raridade (`[data-grade]` em `global.css`)
 - **Item novo:** copiar uma pasta, mudar o `id`/nome dos ficheiros e acrescentar ao `index.ts` do grupo
 - Testes: `game-core/test/gathering.test.ts` (pastas e raridade)
@@ -117,7 +117,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - Ataques/poderes das armas: `content/weapons/<tipo>/_ability_icon_<id>.png` (nomes listados em cada `weapon.ts`; escudo/talismã em `README.md`)
 - Skills: `content/skills/<id>/skill.ts` + `_skill_icon_<id>.png`; `skills/index.ts` (ordem por atributo), `skills/define.ts` (`defineSkill`, alvos comuns); `skills.ts` reexporta como `SKILLS`
-- Cliente: `ABILITY_ICON` (`apps/web/src/features/items/art.ts`) → `AbilityIcon.tsx` (imagem se houver, senão o desenho); CSS `.ability-icon.painted` (`global.css`)
+- Cliente: `ABILITY_ICON` (`apps/web/src/shared/art.ts`) → `AbilityIcon.tsx` (imagem se houver, senão o desenho); CSS `.ability-icon.painted` (`global.css`)
 - **Skill novo:** copiar uma pasta de `skills/`, mudar o id e acrescentar a `skills/index.ts` (+ livro e loot automáticos via `SKILLS`)
 - Testes: `game-core/test/content-folders.test.ts` (pastas e nomes dos ícones)
 - **Cor pelo nível (pedido #80):** `SKILL_LEVEL_RARITY`, `skillLevelRarity` (`skills.ts`) → `AbilityIcon` (`level`, `data-rarity`; CSS `.ability-icon[data-rarity]` em `theme.css`); nível na ficha: `AbilityDto.level` (`AbilitiesTab.tsx`); no combate: `abilityLevels` em `combatProfile` (`sheet.service.ts`) → `rifts.service.ts` → `RunMember` (`rift/run.ts`) → `PartyMemberInput`/`partyCombatant` (`combat/state.ts`) → `CombatantView.abilityLevels` (`shared/combat.ts`) → `AbilityBar` (`levels`, `CombatPage.tsx`); teste em `skill-levels.test.ts`
@@ -176,13 +176,13 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Armazém e filtros de itens (pedidos #50, #52, #59)
 
 - Posições (pedido #59): BD `items.slot`, `characters.storage_slots` (migração 0020); `ensureSlots`, `firstFreeSlot`, `placeWhere` (`bag.ts`, usados por `giveItem`, `buildSheet`, `equip`/`unequip`, cidade, guildas); `move`/`sort` (`city.service.ts`, rotas `/characters/:id/items/move|sort`, esquemas `moveItemSchema`/`sortItemsSchema`); `compareItemsForSort`, `INVENTORY_RULES.storageSlots` (`economy.ts`); `ItemDto.slot`, `CityDto.storageSlots`, `CityDto.shop[].item`
-- Web: `ItemGrid`, `SplitDialog`, `GridTools`, `parseCellKey` (`sheet/ItemGrid.tsx`); `useInventoryActions` (`city/api.ts`); `DropMods` (Shift) em `drag.tsx`; ficha (`EquipmentTab.tsx`), armazém e loja (`CityPage.tsx`)
+- Web: `ItemGrid`, `SplitDialog`, `GridTools`, `parseCellKey` (`items/ItemGrid.tsx`); `useInventoryActions` (`city/api.ts`); `DropMods` (Shift) em `drag.tsx`; ficha (`EquipmentTab.tsx`), armazém e loja (`CityPage.tsx`)
 
-- Filtros/pesquisa partilhados: `apps/web/src/features/characters/sheet/item-filters.ts` (`ITEM_FILTERS`, `itemMatches`, `isGear`) usados por `EquipmentTab.tsx` e `CityPage.tsx`
-- Arrastar-e-largar: `useDragAndDrop`/`DragGhost` (`sheet/drag.tsx`); no armazém `data-drop="bag|storage"` → `storage/deposit|withdraw` (`city.routes.ts`)
-- **Vários itens de uma vez (pedido #94):** `useItemSelection` (`sheet/selection.ts`) em `EquipmentTab.tsx` (barra `.sel-bar`, layout `eq-layout`) e `CityPage.tsx`; `ItemGrid` aceita `selected` como Set; servidor `moveMany` (`city.service.ts`), rotas `storage/deposit-many|withdraw-many` (`city.routes.ts`), esquema `itemsActionSchema` (`shared/city.ts`); web `useInventoryActions().moveMany` (`city/api.ts`); teste `city.test.ts` ("several items go to storage and back at once")
-- **Deitar fora (drop, pedido #68):** rota `POST /characters/:id/items/:itemId/drop` (`characters.routes.ts`, `dropItemRequestSchema` em `shared/api.ts`) → `dropItem` (`sheet.service.ts`: só itens da mochila, funciona em qualquer lado, também num Rift; apaga ou reduz a pilha); web `useEquipment().drop` (`characters/api.ts`), menu do botão direito `ItemMenu` e confirmação `DropDialog` (`sheet/ItemGrid.tsx`, prop `onContextMenu`), usados em `sheet/EquipmentTab.tsx`, estilos `.item-menu*` (`sheet.css`); testes `character-sheet.test.ts` ("dropping items") e `e2e/foundation.spec.ts`
-- Ferreiro, comparação (pedido #54): `CityDto.upgrades[id].compare/preview` (`shared/city.ts`, `city.service.ts` com `weaponInfo`/`upgradeMultiplier`), `UpgradeCompare` (`CityPage.tsx`)
+- Filtros/pesquisa partilhados: `apps/web/src/features/items/item-filters.ts` (`ITEM_FILTERS`, `itemMatches`, `isGear`) usados por `EquipmentTab.tsx`, `city/Storage.tsx`, `market/MarketPage.tsx`
+- Arrastar-e-largar: `useDragAndDrop`/`DragGhost` (`items/drag.tsx` + `shared/ui/Tooltip.tsx`); no armazém `data-drop="bag|storage"` → `storage/deposit|withdraw` (`city.routes.ts`)
+- **Vários itens de uma vez (pedido #94):** `useItemSelection` (`items/selection.ts`) em `EquipmentTab.tsx` (barra `.sel-bar`, layout `eq-layout`) e `city/Storage.tsx`; `ItemGrid` aceita `selected` como Set; servidor `moveMany` (`city.service.ts`), rotas `storage/deposit-many|withdraw-many` (`city.routes.ts`), esquema `itemsActionSchema` (`shared/city.ts`); web `useInventoryActions().moveMany` (`city/api.ts`); teste `city.test.ts` ("several items go to storage and back at once")
+- **Deitar fora (drop, pedido #68):** rota `POST /characters/:id/items/:itemId/drop` (`characters.routes.ts`, `dropItemRequestSchema` em `shared/api.ts`) → `dropItem` (`sheet.service.ts`: só itens da mochila, funciona em qualquer lado, também num Rift; apaga ou reduz a pilha); web `useEquipment().drop` (`characters/api.ts`), menu do botão direito `ItemMenu` e confirmação `DropDialog` (`items/ItemGrid.tsx`, prop `onContextMenu`), usados em `sheet/EquipmentTab.tsx`, estilos `.item-menu*` (`sheet.css`); testes `character-sheet.test.ts` ("dropping items") e `e2e/foundation.spec.ts`
+- Ferreiro, comparação (pedido #54): `CityDto.upgrades[id].compare/preview` (`shared/city.ts`, `city.service.ts` com `weaponInfo`/`upgradeMultiplier`), `SmithCompare` (`city/Blacksmith.tsx`)
 - **Tipo de item novo (`ItemKind`):** acrescentar a `ITEM_FILTERS` e a `KIND_LABEL` (`ItemTooltip.tsx`)
 - Testes: `apps/server/test/city.test.ts`, e2e "city storage"
 
@@ -201,7 +201,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - BD: `market_listings` (migração 0021; TRUNCATE em `helpers.ts`/`worker.test.ts`); eventos `market.listed`, `market.sold`
 - Servidor: `apps/server/src/modules/market/` (`market.service.ts`, `market.routes.ts` em `/api/characters/:id/market…`), registado em `app.ts`
 - Contrato: `packages/shared/src/market.ts` (`MarketDto`, `MarketListingDto`, esquemas)
-- Web: `Market` em `CityPage.tsx` (separador `/city/market`), `useMarket`/`useMarketAction` (`city/api.ts`)
+- Web: `Market` em `market/MarketPage.tsx` (página `/market`, CSS `market.css`), `useMarket`/`useMarketAction` (`city/api.ts`)
 - Testes: `apps/server/test/market.test.ts`, e2e "city storage"
 
 ## Itens com nome e classes de armadura (pedido #62, D119)
@@ -272,7 +272,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Caravanas, correio, quadro de encomendas, selo, preços por região (pedido #124, D154)
 
-- **Caravanas:** regras e rotas em `packages/game-core/src/caravans.ts` (`CARAVAN_RULES`, `CARAVANS`, `caravanRoute`, `caravanNow`, `caravanTrade`); contrato `CaravanDto` em `LocalsDto` (`packages/shared/src/city.ts`, `caravanTradeSchema`); servidor `city.service.ts` (`caravansView`, `caravanTrade`; stock por viagem em `npc_supply` com `supplier_id = caravan:<id>:<trip>`), rotas `/locals/caravan/buy|sell` (`city.routes.ts`); web `Locals.tsx`, `world/caravans.ts` (`useCaravans`), `map-scene.ts` (`drawRoads`, `placeCaravans`), `HexMap.tsx`, `WorldPage.tsx`
+- **Caravanas:** regras e rotas em `packages/game-core/src/caravans.ts` (`CARAVAN_RULES`, `CARAVANS`, `caravanRoute`, `caravanNow`, `caravanTrade`); contrato `CaravanDto` em `LocalsDto` (`packages/shared/src/city.ts`, `caravanTradeSchema`); servidor `city.service.ts` (`caravansView`, `caravanTrade`; stock por viagem em `npc_supply` com `supplier_id = caravan:<id>:<trip>`), rotas `/locals/caravan/buy|sell` (`city.routes.ts`); web `people/PeoplePage.tsx`, `world/caravans.ts` (`useCaravans`), `map-scene.ts` (`drawRoads`, `placeCaravans`), `HexMap.tsx`, `WorldPage.tsx`
 - **Correio e quadro:** regras `packages/game-core/src/trade-services.ts` (`MAIL_RULES`, `mailQuote`, `BOARD_RULES`, `boardCatalogue`); contrato `packages/shared/src/trade.ts`; BD `mail`, `craft_requests` (migração 0027; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); servidor `apps/server/src/modules/trade/` (registado em `app.ts`); web `features/city/Trade.tsx` (`MailTab`, `BoardTab`), `city/api.ts` (`useTrade`, `useTradeAction`, `useMailQuote`), separadores em `CityPage.tsx`; ações `mail`/`board` em `locations.ts` e `HomePage.tsx` (`ACTION_ICON`, `ACTION_TO`)
 - **Selo do artesão:** coluna `crafted_by` em `items`, `market_listings`, `guild_items`; `giveItem` (`craftedBy`, `bag.ts`) chamado em `professions.service.ts` (`give`); passa em `market.service.ts`, `guilds.service.ts`, `trade.service.ts`; `ItemDto.craftedBy` (`toItemDto`); cartão `ItemTooltip.tsx` (`.tip-seal`). **Sítio novo onde itens mudam de dono:** copiar `craftedBy`
 - **Preços por região:** `REGIONAL_PRICE_RULES`, `regionalPrice` (`trade-services.ts`) usados em `city.service.ts` (`price`: artesãos, recolhedores, caravanas a vender, mercador errante). **Guerra/território novo:** trocar a região do hex por quem a controla em `regionalPriceFactor`
@@ -303,11 +303,11 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Lugares da capital (pedido #130)
 
 - Estações: `CAPITAL_PLACES` em `packages/game-core/src/content/locations.ts` (cada lugar abre o primeiro serviço do grupo), ícones/rotas em `HomePage.tsx` (`ACTION_ICON`, `ACTION_TO`); Rumours dentro de People nas capitais (`HomePage.tsx`)
-- Página da cidade: `GROUPS` em `CityPage.tsx` (lugar → separadores), `.city-subtabs` em `city.css`. **Serviço novo na cidade:** acrescentar o separador a `TABS` e ao grupo certo em `GROUPS`
+- Página da cidade: `GROUPS` em `CityPage.tsx` (lugar → separadores, com `Tabs` e `Tabs size="sm"`); um ficheiro por serviço (`Storage.tsx`, `Blacksmith.tsx`, `Artisans.tsx`, `Contracts.tsx`, `Healer.tsx`), props comuns `CityTabProps`/`minutes` em `city/city-tab.ts`. **Serviço novo na cidade:** ficheiro novo em `features/city/`, separador em `TABS` e no grupo certo em `GROUPS`
 
 ## Ecrãs sem scroll (pedido #131, D157)
 
-- Grelhas que cabem: `.pane-fit` (`city.css`, células calculadas com `--cols`/`--rows` postos por `ItemGrid.tsx`); páginas do armazém `STORAGE_PAGE` (`CityPage.tsx`, prop `start` de `ItemGrid`)
+- Grelhas que cabem: `.pane-fit` (`city.css`, células calculadas com `--cols`/`--rows` postos por `ItemGrid.tsx`); páginas do armazém `STORAGE_PAGE` (`city/Storage.tsx`, prop `start` de `ItemGrid`)
 - Atributos compactos: `.allocate` em `sheet.css`; lista de profissões `professions.css`/`theme.css`; telemóvel em `global.css` (fim do ficheiro)
 - **Ecrã novo:** medir com uma passagem de Playwright (zonas com `scrollHeight > clientHeight`) antes de dar por acabado
 
@@ -318,7 +318,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Log do combate (pedido #134)
 
-- `apps/web/src/features/rifts/CombatLog.tsx` (agrupa por ação; texto de apoio em `combat-text.ts`), usado em `CombatPage.tsx`; estilos `.cl-*` em `combat.css`. **Entrada de log nova:** um `case` em `group`/`chip` (e em `describeLog`)
+- `apps/web/src/features/combat/CombatLog.tsx` (agrupa por ação; texto de apoio em `combat-text.ts`), usado em `CombatPage.tsx`; estilos `.cl-*` em `combat.css`. **Entrada de log nova:** um `case` em `group`/`chip` (e em `describeLog`)
 
 ## Força dos skills (pedido #137)
 
@@ -330,7 +330,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Pontos: `adventurePoints` (pedido #141; coluna `guild_points` na BD) em `ContractDef`/`CONTRACT_RULES`/`ContractDto`
 - BD `characters.adventurer_rank`, `characters.guild_points` (migração 0030) → `CharacterDto`/`CharacterRefDto`/`PresencePlayer.adventurerRank`
 - Servidor: `city.service.ts` (`contractsView`, `contractTurnIn`, `adventurerView` → `CityDto.adventurer`), `rifts.service.ts` (`addHuntProgress` com missões de Rift, exame no fim da Rift → `RunRewardsDto.rankUp`, `assertAtRift` → erro `RANK_TOO_LOW`)
-- Web: `shared/ui/RankBadge.tsx` (ao lado de `NationFlag` em `HudTop`, ficha, lobby, amigos, mundo), cartão em `CityPage.tsx` (`Contracts`), aviso em `RiftsPage.tsx`; estação `guild` em `locations.ts`
+- Web: `shared/ui/RankBadge.tsx` (ao lado de `NationFlag` em `HudTop`, ficha, lobby, amigos, mundo), cartão em `city/Contracts.tsx`, aviso em `RiftsPage.tsx`; estação `guild` em `locations.ts`
 - Testes `world-life.test.ts`, `rifts.test.ts` ("higher tiers need a higher adventurer rank"), `city.test.ts`
 
 ## Skills: burst, rebentar, posturas, reações (pedido #139)
@@ -354,7 +354,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Barra de baixo: `BottomNav` em `GameShell.tsx` (Character, World, Here, Crafts, **Guild** com convites)
 - Amigos: `AlliesMenu` (`features/social/AlliesMenu.tsx`, `allies.css`) no `HudTop.tsx`; testids `friends-link` (botão), `allies-menu`, `friends`, `friend-row`; `/friends` redireciona (`router.tsx`)
 - Estações do Here: `HomePage.tsx` filtra `map` e `npcs` das ações de `locationAt` (o `ACTION.map` continua em `locations.ts`)
-- People: `LocalsPanel` (`city/Locals.tsx`: lista `locals-who` + `locals-talk`, `Offer`), CSS `.locals-*` em `city.css`
+- People: `LocalsPanel` (`people/PeoplePage.tsx`: lista `locals-who` + `locals-talk`, `Offer`), CSS `.locals-*` em `city.css`
 - Guild: `GuildPage.tsx` (`MyGuild` com `guild-stats` e separadores `guild-tab-*`: `Members`, `Bank`, `Land`); armazém só com terreno em `storageHere`/`assertStorage` (`guilds.service.ts`, A184)
 - Rumores removidos da UI e do `ProfessionsDto`; `gatheringRumours` continua em `game-core/gathering.ts` (sem uso no servidor)
 
@@ -364,19 +364,19 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Mudar os números da qualidade** = `QUALITY_RULES`/`GRADE_NUMBERS_STEP` e o teste `game-core/test/quality.test.ts`
 - Armazém por cidade: `items.storage_city` + tabela `city_storages` (`schema.ts`, migração 0031; **TRUNCATE** em `helpers.ts` e `worker.test.ts`); `STORAGE_RULES`/`storageExpansion` (`economy.ts`); `placeWhere(characterId, place, city)`, `firstFreeSlot(…, city)`, `storageSlotsOf`, `overflowCity` (`bag.ts`); `city.service.ts` (`storageCity`, `assertStoredHere`, `expandStorage`, `CityDto.storageExpansion`/`otherStorages`); rota `…/city/storage/expand`; web `Storage` em `CityPage.tsx` (`storage-title`, `storage-expand`, `other-storages`). **Código novo que ponha algo no armazém** tem de pôr `storageCity`
 - Crafting com qualidade: `profession_jobs.material_grades` (migração 0032); `professions.service.ts` (`materials` = mochila + armazém da capital, `pickGrades`, `consumeGrade`, `giveBack`, `giveCrafted`, `ActivityDto.inputs[].minGrade/minGradeName/grades`, `ProfessionJobDto.materials`); `startJobSchema.grades`; web `MaterialPicker`/`cheapestGrade` em `ProfessionsPage.tsx`, `useStartJob` (`grades`), CSS `.mat-*` em `professions.css`
-- Ferreiro: `consumeGraded`/`planMaterialUse` e quote `material.minGrade/uses/better` (`city.service.ts`, `shared/city.ts`); web `upgrade-material-*` em `CityPage.tsx`
-- Preços: caravanas `buys[].grades` e venda com `grade` (`caravanTradeSchema`), web `Locals.tsx` (`local-sell`)
+- Ferreiro: `consumeGraded`/`planMaterialUse` e quote `material.minGrade/uses/better` (`city.service.ts`, `shared/city.ts`); web `upgrade-material-*` em `city/Blacksmith.tsx`
+- Preços: caravanas `buys[].grades` e venda com `grade` (`caravanTradeSchema`), web `people/PeoplePage.tsx` (`local-sell`)
 - Drops das Rifts: `riftGrade` em `rifts.service.ts` (loot, achados e Need/Greed)
 - Ficha: `toOwned` (grade do equipamento), `toItemDto` (armadura/dano pela qualidade; raridade do equipamento continua pelos efeitos) em `sheet.service.ts`
 
 ## Melhorias de armadura (pedido #150, A188)
 
-- `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`, `upgradeQuote` (`economy.ts`); `armorValue`/`ARMOR_UPGRADE_RULES` (`stats.ts`, pedido #154: +10 % por nível, mínimo +1; usado em `computeStats`, `toItemDto` em `sheet.service.ts` e na comparação do ferreiro em `city.service.ts`); `UpgradeStatsDto` (`shared/city.ts`); web `Blacksmith`/`UpgradeCompare` (`CityPage.tsx`)
+- `ARMOR_UPGRADE_MATERIALS`, `upgradeMaterial`, `upgradeQuote` (`economy.ts`); `armorValue`/`ARMOR_UPGRADE_RULES` (`stats.ts`, pedido #154: +10 % por nível, mínimo +1; usado em `computeStats`, `toItemDto` em `sheet.service.ts` e na comparação do ferreiro em `city.service.ts`); `UpgradeStatsDto` (`shared/city.ts`); web `Blacksmith`/`SmithCompare` (`city/Blacksmith.tsx`)
 
 ## Ícones de itens nos textos (pedido #151)
 
 - `ItemText` (nomes de itens num texto → ícone + nome) e `ItemName` em `apps/web/src/features/items/ItemText.tsx` (+ `item-text.css`); ligados em `FormError` (todos os erros) e nas mensagens `city-message`. **Texto novo que nomeie itens** = usar `ItemText` ou `ItemName`. Um item novo é reconhecido pelo nome automaticamente (`ITEMS`)
-- Ferreiro (pedidos #152/#153): `Blacksmith` em `CityPage.tsx` — lista `smith-item-<defId>` (Weapons/Armour, pronto/em falta), `smith-detail` com a bigorna (agora → depois, anel da probabilidade), `SmithCompare` (`upgrade-compare`), casas `.smith-slot` de `SmithNeed` (ouro, `upgrade-material-<id>`, essência, scroll; `data-short` = em falta), botão `Upgrade <nome>` que diz o que falta; CSS `.smith-*` em `city.css`
+- Ferreiro (pedidos #152/#153): `Blacksmith` em `city/Blacksmith.tsx` — lista `smith-item-<defId>` (Weapons/Armour, pronto/em falta), `smith-detail` com a bigorna (agora → depois, anel da probabilidade), `SmithCompare` (`upgrade-compare`), casas `.smith-slot` de `SmithNeed` (ouro, `upgrade-material-<id>`, essência, scroll; `data-short` = em falta), botão `Upgrade <nome>` que diz o que falta; CSS `.smith-*` em `city.css`
 
 ## Escolhas dos eventos das Rifts (pedidos #132, #157)
 
@@ -391,19 +391,19 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Ícones dos tipos de dano e dos efeitos (pedido #177)
 
-- Tipos de dano: `content/damage-types/<tipo>/_damage_icon_<tipo>.png` → `DAMAGE_ICON` (`items/art.ts`) → `DamageIcon`/`DamageType`/`DamageTypes` (`apps/web/src/shared/ui/DamageType.tsx`, desenho provisório e cor em `GLYPH`, CSS `damage-type.css`); usados em `AbilityCard.tsx`, `ItemTooltip.tsx` (tipo da arma, armadura que resiste), `CombatPage.tsx` (`Readout`, `ElementLine`). **Tipo de dano novo:** `DAMAGE_ELEMENTS` (shared), `ELEMENT_NAMES` (`elements.ts`), `GLYPH` + `.dmg-chip[data-element]`, pasta em `content/damage-types/`
+- Tipos de dano: `content/damage-types/<tipo>/_damage_icon_<tipo>.png` → `DAMAGE_ICON` (`shared/art.ts`) → `DamageIcon`/`DamageType`/`DamageTypes` (`apps/web/src/shared/ui/DamageType.tsx`, desenho provisório e cor em `GLYPH`, CSS `damage-type.css`); usados em `AbilityCard.tsx`, `ItemTooltip.tsx` (tipo da arma, armadura que resiste), `CombatPage.tsx` (`Readout`, `ElementLine`). **Tipo de dano novo:** `DAMAGE_ELEMENTS` (shared), `ELEMENT_NAMES` (`elements.ts`), `GLYPH` + `.dmg-chip[data-element]`, pasta em `content/damage-types/`
 - Efeitos (estados e intenções): `content/effects/<id>/_effect_icon_<id>.png` → `EFFECT_ICON` → `EffectIcon` (`shared/ui/EffectIcon.tsx`, `.fx-art` em `effect-icons.css`). **Estado novo:** também a pasta em `content/effects/` (o teste `content-folders.test.ts` falha sem ela)
 
 ## People do hex (pedidos #109, #147, #162)
 
-- Ecrã `/people` (`PeoplePage` em `features/city/Locals.tsx`, rota em `router.tsx`, estação People do `HomePage.tsx` é um link); `LocalsPanel` monta `Person { greeting, tabs[] }` — **interação nova com NPCs (rumores, quests…) = um separador novo** na pessoa; CSS `.people-*` em `city.css`
+- Ecrã `/people` (`PeoplePage` em `features/people/PeoplePage.tsx`, rota em `router.tsx`, estação People do `HomePage.tsx` é um link); `LocalsPanel` monta `Person { greeting, tabs[] }` — **interação nova com NPCs (rumores, quests…) = um separador novo** na pessoa; CSS `.people-*` em `city.css`
 - Fim da Rift: `EndOverlay.tsx` (`.end-banner`, `.end-tiles`, `.end-damage` em `combat.css`); reparar: `repair-pick` em `ProfessionsPage.tsx`
-- **Pesquisa global (pedido #177):** `PersonTab.items` (o que cada separador lista) → pesquisa por cima da lista (`people-side-list`, rótulo "Search what they offer") esconde quem não vende/compra nada que combine, `Wares` mostra os ícones do que vendem (ou do que combina), contagem por separador (`people-tab-hits`), testid `people-no-match`; filtros só no painel (`Locals.tsx`, `people.css`). Artesãos: pesquisa "Search what they make" em `Artisans` (`CityPage.tsx`, `makes`)
+- **Pesquisa global (pedido #177):** `PersonTab.items` (o que cada separador lista) → pesquisa por cima da lista (`people-side-list`, rótulo "Search what they offer") esconde quem não vende/compra nada que combine, `Wares` mostra os ícones do que vendem (ou do que combina), contagem por separador (`people-tab-hits`), testid `people-no-match`; filtros só no painel (`people/PeoplePage.tsx`, `people.css`). Artesãos: pesquisa "Search what they make" em `Artisans` (`CityPage.tsx`, `makes`)
 
 ## Amizade com NPCs e página-tipo (pedido #163, D167, A192)
 
 - Regras `packages/game-core/src/npc-friendship.ts` (`FRIENDSHIP_LEVELS`, `FRIENDSHIP_RULES`, `friendshipOf`, `friendPrice`); BD `npc_friendship` (migração 0034; **TRUNCATE** em `helpers.ts`/`worker.test.ts`); servidor `friendships`/`befriend` em `city.service.ts` (ids: `<supplierId>`, `caravan:<id>`, `merchant:<nome>`); contrato `FriendshipDto` e `basePrice` (`shared/city.ts`). **NPC novo com loja** = id próprio, `friendship` no DTO, `friendPrice` no preço e `befriend` na compra
-- Página-tipo: `Locals.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/city/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). **Retratos por NPC (pedidos #173–#175):** `apps/web/src/features/city/npc-art.ts` (`NPC_PORTRAIT`, `npcSlug`, `npcPortraitOf`, `npcPortrait`) → uma pasta para todos, `features/city/npc/<nome>/portrait.png`; `<nome>` = nome do NPC e, se faltar, o papel; usado em `Locals.tsx` e no `NpcPortrait` dos artesãos (`CityPage.tsx`, CSS `.npc-portrait.painted`); teste `apps/web/test/npc-art.test.ts` exige uma pasta por NPC (lê `SHOPKEEPERS`, `CARAVANS`, `wanderingMerchant`, `NPC_ARTISANS`, `suppliersAt`). **NPC novo ou nome mudado** = criar/renomear a pasta em `npc/`. Apresentação (pedido #176): retrato grande sem moldura (`.people-stage`, `.people-portrait` com `contain`); miniatura redonda com zoom na cara só para retratos verdadeiros (`img.painted` em `people.css`, `NPC_PLACEHOLDER` em `npc-art.ts`) Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
+- Página-tipo: `people/PeoplePage.tsx` (`Person { portrait, greeting, friendship, tabs }`, `Friendship`, `Offer` com tooltip) + `people.css`; retrato placeholder `features/people/npc/placeholder.png` (fonte `art/npc/placeholder.svg`). **Retratos por NPC (pedidos #173–#175):** `apps/web/src/features/people/npc-art.ts` (`NPC_PORTRAIT`, `npcSlug`, `npcPortraitOf`, `npcPortrait`) → uma pasta para todos, `features/people/npc/<nome>/portrait.png`; `<nome>` = nome do NPC e, se faltar, o papel; usado em `people/PeoplePage.tsx` e no `NpcPortrait` dos artesãos (`CityPage.tsx`, CSS `.npc-portrait.painted`); teste `apps/web/test/npc-art.test.ts` exige uma pasta por NPC (lê `SHOPKEEPERS`, `CARAVANS`, `wanderingMerchant`, `NPC_ARTISANS`, `suppliersAt`). **NPC novo ou nome mudado** = criar/renomear a pasta em `npc/`. Apresentação (pedido #176): retrato grande sem moldura (`.people-stage`, `.people-portrait` com `contain`); miniatura redonda com zoom na cara só para retratos verdadeiros (`img.painted` em `people.css`, `NPC_PLACEHOLDER` em `npc-art.ts`) Back geral: `shared/ui/BackButton.tsx` (+ `PageHeader back=`)
 
 ## Avisos e Back (pedido #165)
 
@@ -412,14 +412,18 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Lojista e mercado (pedido #166, D168, A193)
 
-- Lojista: `SHOPKEEPERS`/`shopkeeperOf` + `SHOP_STOCK`/`npcSellPrice` (`economy.ts`); servidor `shopView`, `shopkeeperBuy`, `shopkeeperSell` (`city.service.ts`; amizade `shop:<capital>`), rotas `locals/shop/buy|sell`; contrato `LocalsDto.shop`; web pessoa "shop" em `Locals.tsx`. As rotas antigas `city/shop/*` continuam no servidor (sem UI)
-- Pesquisa/filtro do People: `people-tools` em `Locals.tsx` (usa `ITEM_FILTERS`/`itemMatches`), CSS em `people.css`
-- Mercado: `MarketPage` (em `CityPage.tsx`), rota `/market`, estação "Market" da capital (`CAPITAL_PLACES.shops` em `locations.ts`, `ACTION_TO` em `HomePage.tsx`)
+- Lojista: `SHOPKEEPERS`/`shopkeeperOf` + `SHOP_STOCK`/`npcSellPrice` (`economy.ts`); servidor `shopView`, `shopkeeperBuy`, `shopkeeperSell` (`city.service.ts`; amizade `shop:<capital>`), rotas `locals/shop/buy|sell`; contrato `LocalsDto.shop`; web pessoa "shop" em `people/PeoplePage.tsx`. As rotas antigas `city/shop/*` continuam no servidor (sem UI)
+- Pesquisa/filtro do People: `people-tools` em `people/PeoplePage.tsx` (usa `ITEM_FILTERS`/`itemMatches`), CSS em `people.css`
+- Mercado: `MarketPage` (`features/market/MarketPage.tsx`), rota `/market`, estação "Market" da capital (`CAPITAL_PLACES.shops` em `locations.ts`, `ACTION_TO` em `HomePage.tsx`)
 
-## Pesquisa e filtros (pedido #170)
+## Páginas homogéneas: molde, separadores, pesquisa, carregar (pedidos #170, #178)
 
-- Aparência única: `apps/web/src/shared/ui/filters.css` (`.bag-search`, `.people-search`, `.bag-filters .chip-btn`, `.grid-tools`). **Pesquisa/filtro novo** = usar estas classes (`bag-search` no input, `bag-filters` + `chip-btn` com `aria-selected`) e `ITEM_FILTERS`/`itemMatches` (`sheet/item-filters.ts`); não criar estilos próprios
-- Usado em: `ItemGrid.tsx` (`GridTools`), `CityPage.tsx` (armazém, mercado), `GuildPage.tsx`, `AbilitiesTab.tsx`, `Locals.tsx` (People, classes `people-*` com o mesmo aspeto)
+- **Página nova do jogo = `Page`** (`apps/web/src/shared/ui/Page.tsx`: Back, título, `lead`, `actions`, `width` narrow/normal/wide, `className`, `testId`; usa `PageHeader`). Não escrever `screen-body`/`contain`/`<h1>` à mão. Exceções com layout próprio: `HomePage`, `WorldPage`, ficha do herói (`CharacterSheetPage`), ecrãs fora do jogo (login, personagens, lobby, admin)
+- **Separadores = `Tabs`** (`shared/ui/Tabs.tsx` + `tabs.css`: `items` com `badge`/`alert`/`testId`, `size="sm"` para a segunda linha). Usado em People, ficha, cidade, casa, guilda, admin
+- **Pesquisa e filtro = `SearchBox` + `FilterChips`** (`shared/ui/Filters.tsx` + `filters.css`, `.grid-tools` para alinhar com botões) e `ITEM_FILTERS`/`itemMatches` (`items/item-filters.ts`). Usado em `ItemGrid.tsx` (`GridTools`), `city/Storage.tsx`, `city/Artisans.tsx`, `market/MarketPage.tsx`, `GuildPage.tsx`, `AbilitiesTab.tsx`, `people/PeoplePage.tsx`
+- **A carregar = `Loading`** (`shared/ui/Loading.tsx`; ecrã inteiro: `FullPageMessage`)
+- **Dicas flutuantes = `Tooltip`/`useHover`** (`shared/ui/Tooltip.tsx`); arrastar e largar itens em `features/items/drag.tsx`
+- Rotas carregadas a pedido: `page(() => import(...), 'Nome')` em `app/router.tsx` (cada página é um ficheiro JS à parte). **Página nova:** rota com `lazy: page(...)`
 
 ## Drops das Rifts (pedidos #171, #172)
 

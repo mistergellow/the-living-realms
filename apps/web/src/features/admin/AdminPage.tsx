@@ -1,3 +1,4 @@
+import { Tabs } from '../../shared/ui/Tabs';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { Icon } from '../../shared/ui/Icon';
@@ -35,19 +36,12 @@ export function AdminPage() {
           Characters
         </Link>
         <span className="logo">Admin</span>
-        <nav className="adm-tabs" role="tablist">
-          {(Object.keys(TABS) as Tab[]).map((t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              className={`btn btn-sm${tab === t ? ' btn-primary' : ' btn-ghost'}`}
-              onClick={() => setTab(t)}
-            >
-              {TABS[t]}
-            </button>
-          ))}
-        </nav>
+        <Tabs
+          label="Sections"
+          value={tab}
+          onChange={setTab}
+          items={(Object.keys(TABS) as Tab[]).map((t) => ({ id: t, label: TABS[t] }))}
+        />
         <span className="spacer" />
         <span className="muted" style={{ fontSize: '0.85rem' }}>
           {me.data.email}

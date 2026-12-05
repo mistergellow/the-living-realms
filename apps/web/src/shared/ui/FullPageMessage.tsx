@@ -1,3 +1,4 @@
+import { Loading } from './Loading';
 import type { ReactNode } from 'react';
 import { Screen } from './Screen';
 
@@ -12,10 +13,13 @@ export function FullPageMessage({
   return (
     <Screen>
       <div className="centered">
-        <div className="loading" role="status">
-          {spinner && <span className="rune-spinner" aria-hidden />}
-          <div>{children}</div>
-        </div>
+        {spinner ? (
+          <Loading>{children}</Loading>
+        ) : (
+          <div className="loading" role="status">
+            <div>{children}</div>
+          </div>
+        )}
       </div>
     </Screen>
   );

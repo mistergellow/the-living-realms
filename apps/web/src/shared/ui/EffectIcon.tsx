@@ -10,7 +10,7 @@ import {
   type AbilityDef,
   damageTypeLabel,
 } from '@realms/game-core';
-import { EFFECT_ICON } from '../../features/items/art';
+import { EFFECT_ICON } from '../art';
 import { Rich } from './Rich';
 import type { StatusId } from '@realms/shared';
 import './effect-icons.css';

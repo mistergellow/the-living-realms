@@ -9,9 +9,9 @@ import {
   wanderingMerchant,
 } from '@realms/game-core';
 import { describe, expect, it } from 'vitest';
-import { npcPortraitOf, npcSlug } from '../src/features/city/npc-art';
+import { npcPortraitOf, npcSlug } from '../src/features/people/npc-art';
 
-const NPC_DIR = join(__dirname, '../src/features/city/npc');
+const NPC_DIR = join(__dirname, '../src/features/people/npc');
 /** The folders inside npc/ (one per person or role). */
 const folders = readdirSync(NPC_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory())

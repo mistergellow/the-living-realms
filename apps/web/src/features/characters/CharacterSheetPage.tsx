@@ -1,3 +1,4 @@
+import { Tabs } from '../../shared/ui/Tabs';
 import { MAX_PREPARED_SKILLS, type CharacterSheetDto } from '@realms/shared';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { FullPageMessage } from '../../shared/ui/FullPageMessage';
@@ -126,30 +127,23 @@ function SheetTabs({
   const prepared = s.loadout.filter(Boolean).length;
   return (
     <div className="contain sheet hero-sheet">
-      <nav className="sheet-tabs" role="tablist" aria-label="Character sheet">
+      <Tabs
+        label="Character sheet"
+        value={tab}
+        onChange={(id) => setParams(id === 'equipment' ? {} : { tab: id }, { replace: true })}
+        items={TABS.map((t) => ({
+          ...t,
+          badge:
+            t.id === 'abilities'
+              ? `${prepared}/${MAX_PREPARED_SKILLS}`
+              : t.id === 'equipment' && s.attributePoints > 0
+                ? `+${s.attributePoints}`
+                : undefined,
+          alert: t.id === 'equipment',
+        }))}
+      >
         {heading && <SheetHeading sheet={s} />}
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            className="sheet-tab"
-            onClick={() => setParams(t.id === 'equipment' ? {} : { tab: t.id }, { replace: true })}
-          >
-            {t.label}
-            {t.id === 'abilities' && (
-              <span className="tab-count">
-                {prepared}/{MAX_PREPARED_SKILLS}
-              </span>
-            )}
-            {t.id === 'equipment' && s.attributePoints > 0 && (
-              <span className="tab-count" data-alert>
-                +{s.attributePoints}
-              </span>
-            )}
-          </button>
-        ))}
-      </nav>
+      </Tabs>
 
       <div role="tabpanel">
         {tab === 'equipment' && <EquipmentTab sheet={s} characterId={id} />}

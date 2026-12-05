@@ -2,7 +2,7 @@ import { getAbility, STATUS_NAMES } from '@realms/game-core';
 import type { CombatLogEntry, CombatView, StatusId } from '@realms/shared';
 import type { ReactNode } from 'react';
 import { StatusIcon } from '../../shared/ui/EffectIcon';
-import { AbilityIcon } from './AbilityIcon';
+import { AbilityIcon } from '../../shared/ui/AbilityIcon';
 import { describeLog } from './combat-text';
 
 /*

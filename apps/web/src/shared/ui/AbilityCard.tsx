@@ -13,7 +13,7 @@ import {
   type AbilityEffect,
 } from '@realms/game-core';
 import type { ReactNode } from 'react';
-import { AbilityIcon, abilitySchool } from '../../features/rifts/AbilityIcon';
+import { AbilityIcon, abilitySchool } from './AbilityIcon';
 import { abilityEffectIcons } from './EffectIcon';
 import { Rich } from './Rich';
 import './ability-card.css';

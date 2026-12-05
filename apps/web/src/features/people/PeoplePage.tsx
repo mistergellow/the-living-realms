@@ -1,18 +1,21 @@
+import { Loading } from '../../shared/ui/Loading';
+import { Page } from '../../shared/ui/Page';
+import { Tabs } from '../../shared/ui/Tabs';
+import { SearchBox, FilterChips } from '../../shared/ui/Filters';
 import { FRIENDSHIP_LEVELS, gradeRarity } from '@realms/game-core';
 import type { FriendshipDto, ItemDto } from '@realms/shared';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
-import { BackButton } from '../../shared/ui/BackButton';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
-import { Tooltip, useHover } from '../characters/sheet/drag';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
 import { ItemIcon } from '../items/ItemIcon';
-import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../characters/sheet/item-filters';
-import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
+import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../items/item-filters';
+import { ItemTooltipBody } from '../items/ItemTooltip';
 import { useWorldStore } from '../world/world-store';
-import { useLocals, useLocalsAction } from './api';
-import './city.css';
+import { useLocals, useLocalsAction } from '../city/api';
+import '../city/city.css';
 import './people.css';
 import { NPC_PLACEHOLDER, npcPortrait } from './npc-art';
 import { useToastMessage } from '../../shared/ui/toast';
@@ -57,19 +60,16 @@ export function PeoplePage() {
   const self = useWorldStore((s) => s.self);
   if (!characterId) return <Navigate to="/home" replace />;
   // The world connection brings your position a moment after the page opens.
-  if (!self) return <p className="muted">…</p>;
+  if (!self) return <Loading />;
   return (
-    <div className="screen-body">
-      <div className="contain stack people-page" data-testid="people-page">
-        <header className="people-top">
-          <BackButton fallback="/home" />
-          <h1 className="page-title" style={{ margin: 0 }}>
-            People here
-          </h1>
-        </header>
-        <LocalsPanel characterId={characterId} at={`${self.position.q},${self.position.r}`} />
-      </div>
-    </div>
+    <Page
+      title="People here"
+      lead="Who lives, works or passes through this hex — and what they sell."
+      className="people-page"
+      testId="people-page"
+    >
+      <LocalsPanel characterId={characterId} at={`${self.position.q},${self.position.r}`} />
+    </Page>
   );
 }
 
@@ -84,7 +84,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const [filter, setFilter] = useState<ItemFilter>('all');
   const d = locals.data;
   useToastMessage(d, d?.message);
-  if (!d) return <p className="muted">…</p>;
+  if (!d) return <Loading />;
   const deal = (path: string, body: Record<string, unknown>) => action.mutate({ path, body });
   const busy = action.isPending;
   const clock = (iso: string) =>
@@ -427,13 +427,11 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
       ) : (
         <div className="people-grid">
           <div className="people-side-list">
-            <input
-              className="people-search"
-              type="search"
-              placeholder="Find an item…"
-              aria-label="Search what they offer"
+            <SearchBox
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={setSearch}
+              label="Search what they offer"
+              placeholder="Find an item…"
             />
             {shown.length === 0 && (
               <p className="people-hint" data-testid="people-no-match">
@@ -509,37 +507,24 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
                 </header>
               </div>
               <div className="people-side">
-                <nav className="people-tabs" role="tablist">
-                  {tabs.map((t) => (
-                    <button
-                      key={t.id}
-                      role="tab"
-                      aria-selected={t === open}
-                      className="people-tab"
-                      onClick={() => setTab(t.id)}
-                    >
-                      {t.label}
-                      {searching && t.items.length > 0 && (
-                        <span className="people-tab-hits">{matches(t).length}</span>
-                      )}
-                    </button>
-                  ))}
-                </nav>
+                <Tabs
+                  label={`Dealings with ${chosen.name}`}
+                  value={open?.id ?? ''}
+                  onChange={setTab}
+                  items={tabs.map((t) => ({
+                    id: t.id,
+                    label: t.label,
+                    badge: searching && t.items.length > 0 ? matches(t).length : undefined,
+                  }))}
+                />
                 {open && open.items.length > 0 && (
                   <div className="people-tools">
-                    <div className="people-filters" role="radiogroup" aria-label="Filter">
-                      {ITEM_FILTERS.map((f) => (
-                        <button
-                          key={f.id}
-                          role="radio"
-                          aria-checked={filter === f.id}
-                          className="people-filter"
-                          onClick={() => setFilter(f.id)}
-                        >
-                          {f.label}
-                        </button>
-                      ))}
-                    </div>
+                    <FilterChips
+                      options={ITEM_FILTERS}
+                      value={filter}
+                      onChange={setFilter}
+                      label="Filter"
+                    />
                   </div>
                 )}
                 <div className="people-body" key={open?.id}>

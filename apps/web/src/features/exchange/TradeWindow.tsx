@@ -5,9 +5,9 @@ import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
-import { Tooltip, useHover } from '../characters/sheet/drag';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
 import { ItemIcon } from '../items/ItemIcon';
-import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
+import { ItemTooltipBody } from '../items/ItemTooltip';
 import { useExchange, useExchangeAction } from './api';
 import './exchange.css';
 

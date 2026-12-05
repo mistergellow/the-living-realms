@@ -9,7 +9,7 @@ import {
 import { ATTRIBUTE_KEYS, type AttributeKey, type Attributes } from '@realms/shared';
 import type { ReactNode } from 'react';
 import { Rich } from '../../shared/ui/Rich';
-import { Tooltip, useHover } from './sheet/drag';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
 import './attributes.css';
 
 /*

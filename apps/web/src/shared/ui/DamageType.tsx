@@ -1,6 +1,6 @@
 import { ELEMENT_NAMES } from '@realms/game-core';
 import type { DamageElement } from '@realms/shared';
-import { DAMAGE_ICON } from '../../features/items/art';
+import { DAMAGE_ICON } from '../art';
 import './damage-type.css';
 
 /*

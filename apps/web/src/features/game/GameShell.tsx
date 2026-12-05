@@ -1,3 +1,4 @@
+import { Loading } from '../../shared/ui/Loading';
 import { useEffect } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -111,10 +112,7 @@ export function GameShell() {
                 </Link>
               </>
             ) : (
-              <div className="loading">
-                <span className="rune-spinner" aria-hidden />
-                Entering the world…
-              </div>
+              <Loading>Entering the world…</Loading>
             )}
           </div>
         </div>

@@ -3,7 +3,7 @@
  * whether it already has a painted icon, and where to drop the PNG that
  * gives it one. `pnpm icons --missing` lists only those still drawn in code.
  * The rules are in docs/ICONS.md; the game itself reads the same file names
- * in apps/web/src/features/items/art.ts.
+ * in apps/web/src/shared/art.ts.
  */
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';

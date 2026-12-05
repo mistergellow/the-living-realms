@@ -2,7 +2,7 @@ import { getAbility } from '@realms/game-core';
 import { AbilityCard } from '../../shared/ui/AbilityCard';
 import { AbilityEffects } from '../../shared/ui/EffectIcon';
 import { useEffect, useId, useRef } from 'react';
-import { AbilityIcon, abilitySchool } from './AbilityIcon';
+import { AbilityIcon, abilitySchool } from '../../shared/ui/AbilityIcon';
 
 interface AbilityBarProps {
   abilityIds: string[];

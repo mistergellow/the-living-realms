@@ -1,6 +1,7 @@
+import { SearchBox } from '../../shared/ui/Filters';
 import type { ItemDto } from '@realms/shared';
 import { useEffect, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { ItemIcon } from '../../items/ItemIcon';
+import { ItemIcon } from './ItemIcon';
 import { isGear } from './item-filters';
 
 /*
@@ -209,14 +210,7 @@ export function GridTools({
 }) {
   return (
     <div className="grid-tools">
-      <input
-        className="bag-search"
-        type="search"
-        placeholder="Search…"
-        aria-label={`Search the ${label}`}
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-      />
+      <SearchBox value={search} onChange={onSearch} label={`Search the ${label}`} />
       {children}
       <button
         className="btn btn-sm"

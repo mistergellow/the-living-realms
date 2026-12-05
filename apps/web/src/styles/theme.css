@@ -445,24 +445,6 @@
   overflow: visible;
 }
 
-/* ---------- tabs / chips ---------- */
-:root .chip-btn {
-  border-color: #2f2720;
-  border-radius: var(--radius-sm);
-  background: #0a0806;
-  font-family: var(--font-display);
-  color: var(--text-muted);
-}
-:root .chip-btn:hover {
-  color: var(--bone);
-}
-:root .chip-btn[aria-selected='true'],
-:root .chip-btn[aria-pressed='true'] {
-  border-color: var(--torch);
-  color: var(--torch-hi);
-  background: rgb(208 145 47 / 0.1);
-}
-
 /*
  * Request #59: no page ever scrolls. A screen fills the window; its panels
  * share the height and scroll inside themselves when their content is long.
@@ -605,7 +587,8 @@
 }
 
 /* Request #64: pages with little on them stay a readable width, centred. */
-:root .screen-body > .contain.narrow {
+:root .screen-body > .contain.narrow,
+:root .screen-body > .contain[data-width='narrow'] {
   max-width: min(100%, 60rem);
 }
 
@@ -660,31 +643,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* Tabs between sibling pages (Allies: Friends / Guild). */
-.page-tabs {
-  display: flex;
-  gap: var(--space-1);
-  border-bottom: 2px solid #2c251e;
-  flex-shrink: 0;
-}
-.page-tab {
-  padding: 0.45rem 1.1rem;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-}
-.page-tab:hover {
-  color: var(--bone);
-}
-.page-tab.active {
-  color: var(--torch-hi);
-  border-bottom-color: var(--blood-hi);
-}
-
 /* Newcomer's next step on the hex screen. */
 .next-step {
   display: flex;
@@ -806,13 +764,13 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 /* The hero sheet inside the game frame: name and tabs on one line. */
-.sheet-tabs .sheet-header {
+.tabs .sheet-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-right: var(--space-4);
 }
-.sheet-tabs .sheet-header h1 {
+.tabs .sheet-header h1 {
   font-family: var(--font-title);
   font-size: 1.6rem;
   line-height: 1;

@@ -3777,3 +3777,43 @@ Ficheiros: `apps/web/src/features/items/{art.ts,ItemIcon.tsx}`,
 `content/damage-types/`, `content/effects/`, `scripts/icons.ts`
 (`pnpm icons`), `docs/ICONS.md`, `docs/CHANGE_MAP.md`,
 `game-core/test/content-folders.test.ts`, `e2e/foundation.spec.ts`.
+
+### #178 — 2026-12-05 — Código separado por contexto, páginas homogéneas, carregamento mais leve
+
+**Pedido:** "Organiza o código. Separa-o por contexto. Mete mais fácil de
+navegar e optimizado. E mais importante, mete-o homogéneo e coerente entre
+páginas."
+
+**Decisões:**
+
+- **Pastas por contexto (web):** `features/combat` (ecrã de combate, antes
+  dentro de `rifts`), `features/people` (People e os retratos dos NPCs:
+  **agora em `apps/web/src/features/people/npc/<nome>/portrait.png`**),
+  `features/market` (mercado, antes dentro de `CityPage.tsx`),
+  `features/items` (ícone, tooltip, grelhas, filtros, arrastar). A cidade
+  tem um ficheiro por serviço (`Storage`, `Blacksmith`, `Artisans`,
+  `Contracts`, `Healer`); o `CityPage.tsx` passou de 1244 para ~110 linhas.
+  CSS também separado: `rifts.css` (fora do `combat.css`), `market.css`.
+- **Peças comuns em `shared/ui`, usadas por todas as páginas:**
+  - `Page`: o mesmo começo em todas as páginas do jogo (Voltar, título, uma
+    frase, ações à direita, mesma largura). Aplicado a People, Cidade,
+    Mercado, Casa, Guilda, Profissões (e perfil de outro jogador), Rifts,
+    World Boss. Removidos botões "Voltar" duplicados.
+  - `Tabs`: um só estilo de separadores (o do People: gravado, sublinhado
+    dourado) em People, ficha do herói, cidade (com segunda linha mais
+    pequena), casa, guilda e admin — antes havia 5 estilos diferentes.
+  - `SearchBox` + `FilterChips`: a mesma pesquisa e filtro em todo o lado.
+  - `Loading`: o mesmo "a carregar".
+  - `Tooltip`/`useHover` saíram do ficheiro de arrastar itens.
+  - `art.ts` (imagens por nome) e `AbilityIcon` passaram para `shared/`.
+- **Optimizado:** cada página é carregada só quando é aberta; o JavaScript
+  inicial passou de ~1066 KB para ~795 KB. ~300 linhas de CSS de estilos
+  antigos de separadores/pesquisa removidas.
+- Ecrãs com layout próprio ficam como estão: o hex (Here), o mapa, a ficha do
+  herói (já usa os `Tabs`), login/personagens, lobby e admin.
+
+Ficheiros: `apps/web/src/shared/ui/{Page,Tabs,Filters,Loading,Tooltip}.tsx`,
+`tabs.css`, `filters.css`, `shared/art.ts`, `app/router.tsx`, pastas
+`features/{combat,people,market,items,city}`, páginas que usam `Page`/`Tabs`,
+`apps/web/test/npc-art.test.ts`, `docs/CHANGE_MAP.md`, `ARCHITECTURE.md`,
+`CLAUDE.md`.

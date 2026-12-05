@@ -1531,7 +1531,6 @@ fieldset.field {
 
 /* Request #131: phones — nothing wider than the screen, nothing scrolling sideways. */
 @media (max-width: 36em) {
-  .sheet-tabs,
   .prof-inspect {
     flex-wrap: wrap;
   }

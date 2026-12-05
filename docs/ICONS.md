@@ -67,7 +67,7 @@ its buff/debuff colour and shape).
 
 ## NPC portraits
 
-Not in `content/`: `apps/web/src/features/city/npc/<name>/portrait.png`
+Not in `content/`: `apps/web/src/features/people/npc/<name>/portrait.png`
 (requests #173–#176). `<name>` is the NPC's name in lower case with `_`
 (`brannoc_the_stout`), or a role for everyone with it (`woodcutter`,
 `shopkeeper`, `blacksmith`…). 512×512 PNG, transparent background, a bust
@@ -75,8 +75,8 @@ with the face in the upper middle.
 
 ## Where the code reads them
 
-`apps/web/src/features/items/art.ts` (all the file-name patterns) →
+`apps/web/src/shared/art.ts` (all the file-name patterns) →
 `features/items/ItemIcon.tsx` (items), `shared/ui/DamageType.tsx` (damage
-types), `shared/ui/EffectIcon.tsx` (effects), `features/rifts/AbilityIcon.tsx`
+types), `shared/ui/EffectIcon.tsx` (effects), `shared/ui/AbilityIcon.tsx`
 (abilities), `features/avatar/CharacterAvatar.tsx` (weapon in hand),
-`features/city/npc-art.ts` (portraits).
+`features/people/npc-art.ts` (portraits).

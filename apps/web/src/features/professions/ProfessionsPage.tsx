@@ -1,3 +1,4 @@
+import { Page } from '../../shared/ui/Page';
 import {
   ATTRIBUTE_NAMES,
   gearGradeMultiplier,
@@ -68,12 +69,13 @@ export function ProfessionsPage() {
   const characterId = useActiveCharacter((s) => s.characterId);
   if (!characterId) return <Navigate to="/" replace />;
   return (
-    <div className="screen-body">
-      <div className="contain stack">
-        <InspectBox />
-        <ProfessionsPanel characterId={characterId} />
-      </div>
-    </div>
+    <Page
+      title="Professions"
+      lead="Gather, craft and mend. Every attempt takes real time and teaches Mastery — pick a craft on the left to see what you can do with it."
+      actions={<InspectBox />}
+    >
+      <ProfessionsPanel characterId={characterId} />
+    </Page>
   );
 }
 
@@ -89,14 +91,6 @@ function InspectBox() {
         if (name.trim()) navigate(`/professions/inspect/${encodeURIComponent(name.trim())}`);
       }}
     >
-      <div className="page-head-text">
-        <h1 className="page-title">Professions</h1>
-        <p className="page-lead">
-          Gather, craft and mend. Every attempt takes real time and teaches Mastery — pick a craft
-          on the left to see what you can do with it.
-        </p>
-      </div>
-      <span className="spacer" />
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}

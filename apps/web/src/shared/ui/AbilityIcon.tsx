@@ -1,5 +1,5 @@
 import { getAbility, skillLevelRarity } from '@realms/game-core';
-import { ABILITY_ICON } from '../items/art';
+import { ABILITY_ICON } from '../art';
 
 /*
  * Ability icons. Request #79: painted icons come from the content folders

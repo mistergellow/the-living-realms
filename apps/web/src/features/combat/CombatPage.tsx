@@ -28,13 +28,13 @@ import { FormError } from '../../shared/ui/FormError';
 import { CharacterToken } from '../characters/CharacterToken';
 import { AbilityBar } from './AbilityBar';
 import { shownStatuses } from './UnitChips';
-import { AbilityIcon, abilitySchool } from './AbilityIcon';
+import { AbilityIcon, abilitySchool } from '../../shared/ui/AbilityIcon';
 import { Rich } from '../../shared/ui/Rich';
 import { CombatStage } from './CombatStage';
 import { CombatLog } from './CombatLog';
 import './combat.css';
-import { EndOverlay } from './EndOverlay';
-import type { useRunAction } from './api';
+import { EndOverlay } from '../rifts/EndOverlay';
+import type { useRunAction } from '../rifts/api';
 import { DamageType, DamageTypes } from '../../shared/ui/DamageType';
 
 /**

@@ -13,15 +13,15 @@ import {
   getSkill,
   RARITY_NAMES,
 } from '@realms/game-core';
-import { Rich } from '../../../shared/ui/Rich';
-import { AbilityCard } from '../../../shared/ui/AbilityCard';
+import { Rich } from '../../shared/ui/Rich';
+import { AbilityCard } from '../../shared/ui/AbilityCard';
 import type { AttributeKey, EquipSlot, ItemDto } from '@realms/shared';
 import { SLOT_LABELS } from './slots';
-import { useActiveCharacter } from '../active-character';
-import { useCharacterSheet } from '../api';
-import { AbilityIcon } from '../../rifts/AbilityIcon';
-import { ItemIcon } from '../../items/ItemIcon';
-import { DamageType } from '../../../shared/ui/DamageType';
+import { useActiveCharacter } from '../characters/active-character';
+import { useCharacterSheet } from '../characters/api';
+import { AbilityIcon } from '../../shared/ui/AbilityIcon';
+import { ItemIcon } from './ItemIcon';
+import { DamageType } from '../../shared/ui/DamageType';
 
 const DAMAGE_TYPE_NAMES: Record<string, string> = {
   physical: 'Physical',

@@ -1,14 +1,11 @@
 /*
- * Request #170: one search + filter look everywhere (People, inventory,
- * storage, market, skills) — the People page's: a pill search with a
- * magnifier and a segmented gold filter.
+ * Requests #170/#178: one search + filter look everywhere (Filters.tsx): a
+ * pill search with a magnifier and a segmented gold filter; `.grid-tools`
+ * lines them up with the buttons of a grid.
  */
-:root
-  :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not(
-    [type='range']
-  ) {
-  flex: none;
-  min-width: 0;
+:root input.search-box:not([type='checkbox']):not([type='radio']):not([type='range']) {
+  flex: 0 1 18rem;
+  min-width: 8rem;
   height: 2rem;
   min-height: 2rem;
   max-height: 2rem;
@@ -25,57 +22,48 @@
     border-color 160ms ease,
     box-shadow 160ms ease;
 }
-:root
-  :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not(
-    [type='range']
-  ):focus {
+:root input.search-box:not([type='checkbox']):not([type='radio']):not([type='range']):focus {
   outline: none;
   border-color: #e8bd5f;
   box-shadow: 0 0 0.6rem rgb(232 189 95 / 0.25);
 }
-:root .bag-filters {
+.filter-chips {
   display: inline-flex;
   align-self: flex-start;
-  width: auto;
   flex-wrap: wrap;
-  gap: 0;
   padding: 2px;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.35);
   box-shadow: inset 0 0 0 1px rgb(201 169 106 / 0.25);
 }
-:root .bag-filters .chip-btn {
+.filter-chip {
   padding: 0.25rem 0.65rem;
   border: 0;
   border-radius: 999px;
   background: none;
-  box-shadow: none;
   color: #9a8a6e;
   font-family: inherit;
   font-size: 0.78rem;
-  font-weight: 400;
   letter-spacing: 0.04em;
-  text-transform: none;
   cursor: pointer;
   transition:
     background 160ms ease,
     color 160ms ease;
 }
-:root .bag-filters .chip-btn:hover {
+.filter-chip:hover {
   color: #e2d6bb;
 }
-:root .bag-filters .chip-btn[aria-selected='true'],
-:root .bag-filters .chip-btn[aria-pressed='true'] {
+.filter-chip[aria-checked='true'] {
   background: linear-gradient(180deg, #c9a45e, #8a6d3e);
   color: #1a1208;
   font-weight: 700;
 }
-:root .grid-tools {
+.grid-tools {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   flex-wrap: wrap;
 }
-:root .grid-tools > .btn {
+.grid-tools > .btn {
   border-radius: 999px;
 }

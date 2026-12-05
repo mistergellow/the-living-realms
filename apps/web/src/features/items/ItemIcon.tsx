@@ -1,7 +1,7 @@
 import { getItemDef } from '@realms/game-core';
 import type { EquipSlot, ItemDto } from '@realms/shared';
 import { FurnitureIcon } from '../housing/IsoRoom';
-import { ITEM_ICON, ITEM_VARIANT, WEAPON_ICON } from './art';
+import { ITEM_ICON, ITEM_VARIANT, WEAPON_ICON } from '../../shared/art';
 
 /*
  * Item icons. Every item sits on the same iron frame over a dark tile tinted

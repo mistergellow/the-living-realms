@@ -14,7 +14,7 @@ Ficheiro para retomar o trabalho numa sessão nova. Ler primeiro `CLAUDE.md`
 
 | O quê                                                                                                      | Onde                                                                               |
 | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Freeze no ataque inimigo** corrigido (faixa destruída + erro que parava o ticker do PixiJS)              | `rifts/combat-scene.ts` (`showBanner`, `safely`)                                   |
+| **Freeze no ataque inimigo** corrigido (faixa destruída + erro que parava o ticker do PixiJS)              | `combat/combat-scene.ts` (`showBanner`, `safely`)                                  |
 | Buffs/debuffs legíveis: moldura ▲ dourada / ▼ vermelha, toque abre o cartão, estados por extenso no cartão | `shared/ui/EffectIcon.tsx`, `effect-icons.css`, `CombatPage.tsx` (`UnitCard`)      |
 | **C2**: posições de uso, −35 % à distância da frente, empurrar/puxar/avançar/recuar (A152, A157)           | `content/abilities.ts` (`positionRule`), `engine.ts` (`positionCheck`, `moveUnit`) |
 | **C4**: estados com regras próprias (A156)                                                                 | `engine.ts`, `COMBAT_RULES`, `STATUS_DESCRIPTIONS`                                 |

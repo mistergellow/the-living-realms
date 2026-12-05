@@ -29,16 +29,17 @@ function byName(files: Record<string, string>, prefix: string): Record<string, s
 }
 
 export const ITEM_ICON = byName(
-  import.meta.glob<string>(
-    '../../../../../packages/game-core/src/content/items/**/_item_icon_*.png',
-    { eager: true, query: '?url', import: 'default' },
-  ),
+  import.meta.glob<string>('../../../../packages/game-core/src/content/items/**/_item_icon_*.png', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
   '_item_icon_',
 );
 
 /** Shared looks for gear without its own icon, `<kind>_<n>` → url. */
 export const ITEM_VARIANT = byName(
-  import.meta.glob<string>('../../../../../packages/game-core/src/content/items/_variants/*.webp', {
+  import.meta.glob<string>('../../../../packages/game-core/src/content/items/_variants/*.webp', {
     eager: true,
     query: '?url',
     import: 'default',
@@ -48,7 +49,7 @@ export const ITEM_VARIANT = byName(
 
 export const WEAPON_ICON = byName(
   import.meta.glob<string>(
-    '../../../../../packages/game-core/src/content/weapons/*/_weapon_icon_*.png',
+    '../../../../packages/game-core/src/content/weapons/*/_weapon_icon_*.png',
     { eager: true, query: '?url', import: 'default' },
   ),
   '_weapon_icon_',
@@ -56,7 +57,7 @@ export const WEAPON_ICON = byName(
 
 export const WEAPON_HAND = byName(
   import.meta.glob<string>(
-    '../../../../../packages/game-core/src/content/weapons/*/_weapon_hand_*.png',
+    '../../../../packages/game-core/src/content/weapons/*/_weapon_hand_*.png',
     { eager: true, query: '?url', import: 'default' },
   ),
   '_weapon_hand_',
@@ -64,15 +65,16 @@ export const WEAPON_HAND = byName(
 
 export const ABILITY_ICON: Record<string, string> = {
   ...byName(
-    import.meta.glob<string>(
-      '../../../../../packages/game-core/src/content/**/_ability_icon_*.png',
-      { eager: true, query: '?url', import: 'default' },
-    ),
+    import.meta.glob<string>('../../../../packages/game-core/src/content/**/_ability_icon_*.png', {
+      eager: true,
+      query: '?url',
+      import: 'default',
+    }),
     '_ability_icon_',
   ),
   ...byName(
     import.meta.glob<string>(
-      '../../../../../packages/game-core/src/content/skills/*/_skill_icon_*.png',
+      '../../../../packages/game-core/src/content/skills/*/_skill_icon_*.png',
       { eager: true, query: '?url', import: 'default' },
     ),
     '_skill_icon_',
@@ -81,7 +83,7 @@ export const ABILITY_ICON: Record<string, string> = {
 
 export const DAMAGE_ICON = byName(
   import.meta.glob<string>(
-    '../../../../../packages/game-core/src/content/damage-types/*/_damage_icon_*.png',
+    '../../../../packages/game-core/src/content/damage-types/*/_damage_icon_*.png',
     { eager: true, query: '?url', import: 'default' },
   ),
   '_damage_icon_',
@@ -89,7 +91,7 @@ export const DAMAGE_ICON = byName(
 
 export const EFFECT_ICON = byName(
   import.meta.glob<string>(
-    '../../../../../packages/game-core/src/content/effects/*/_effect_icon_*.png',
+    '../../../../packages/game-core/src/content/effects/*/_effect_icon_*.png',
     { eager: true, query: '?url', import: 'default' },
   ),
   '_effect_icon_',

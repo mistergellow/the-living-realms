@@ -37,7 +37,7 @@
 }
 
 /* ---- heading + tabs ---- */
-.hero-sheet .sheet-tabs {
+.hero-sheet .tabs {
   align-items: flex-end;
   gap: 0.3rem;
   border-bottom: 1px solid rgb(201 169 106 / 0.25);
@@ -50,43 +50,6 @@
 .hero-sheet .sheet-header h1 {
   font-size: 1.45rem;
   letter-spacing: 0.04em;
-}
-.hero-sheet .sheet-tab {
-  padding: 0.45rem 1.1rem 0.55rem;
-  border: 0;
-  background: none;
-  color: #9a8a6e;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: color 160ms ease;
-}
-.hero-sheet .sheet-tab::after {
-  content: '';
-  position: absolute;
-  top: auto;
-  left: 50%;
-  right: 50%;
-  bottom: -1px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #e8bd5f, transparent);
-  box-shadow: none;
-  transition:
-    left 220ms ease,
-    right 220ms ease;
-}
-.hero-sheet .sheet-tab:hover {
-  color: var(--bone);
-}
-.hero-sheet .sheet-tab[aria-selected='true'] {
-  color: var(--gold-1, #f3dc9a);
-  background: none;
-  text-shadow: 0 0 0.8rem rgb(232 189 95 / 0.35);
-}
-.hero-sheet .sheet-tab[aria-selected='true']::after {
-  left: 0;
-  right: 0;
 }
 
 /* ---- the three columns ---- */
