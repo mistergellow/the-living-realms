@@ -59,9 +59,6 @@
   font-style: italic;
   color: var(--text-muted);
 }
-.people-message {
-  animation: people-rise 220ms ease-out;
-}
 .people-grid {
   display: grid;
   grid-template-columns: minmax(14rem, 17rem) minmax(0, 1fr);
@@ -626,5 +623,49 @@
 .people-filter[aria-checked='true'] {
   background: linear-gradient(180deg, #c9a45e, #8a6d3e);
   color: #1a1208;
+  font-weight: 700;
+}
+
+/* ---- request #177: one search over everyone's wares; what each one sells ---- */
+.people-side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+.people-side-list .people-search {
+  flex: none;
+  max-width: none;
+  width: 100%;
+}
+.people-side-list .people-roster {
+  flex: 1;
+  min-height: 0;
+}
+.people-who-wares {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+}
+.people-who-wares .item-icon {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+.people-who-more {
+  font-size: 0.7rem;
+  color: #9a8a6e;
+}
+.people-tab-hits {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgb(232 189 95 / 0.25);
+  color: #f3dc9a;
+  font-size: 0.7rem;
   font-weight: 700;
 }

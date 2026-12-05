@@ -3,7 +3,10 @@
  * storage, market, skills) — the People page's: a pill search with a
  * magnifier and a segmented gold filter.
  */
-:root :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not([type='range']) {
+:root
+  :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not(
+    [type='range']
+  ) {
   flex: none;
   min-width: 0;
   height: 2rem;
@@ -22,7 +25,10 @@
     border-color 160ms ease,
     box-shadow 160ms ease;
 }
-:root :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not([type='range']):focus {
+:root
+  :is(input.bag-search, input.people-search):not([type='checkbox']):not([type='radio']):not(
+    [type='range']
+  ):focus {
   outline: none;
   border-color: #e8bd5f;
   box-shadow: 0 0 0.6rem rgb(232 189 95 / 0.25);
@@ -72,11 +78,4 @@
 }
 :root .grid-tools > .btn {
   border-radius: 999px;
-}
-
-:root
-  :is(.grid-tools, .city-tools)
-  > input.bag-search:not([type='checkbox']):not([type='radio']):not([type='range']) {
-  flex: 1 1 12rem;
-  max-width: 28rem;
 }

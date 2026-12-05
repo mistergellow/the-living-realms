@@ -6,7 +6,7 @@ import { Modal } from '../../shared/ui/Modal';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
 import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ItemIcon } from '../items/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useExchange, useExchangeAction } from './api';
 import './exchange.css';

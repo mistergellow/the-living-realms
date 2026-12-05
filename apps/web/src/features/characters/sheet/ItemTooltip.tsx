@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
   ARMOR_RESIST_RULES,
-  ELEMENT_NAMES,
   getAbility,
   getWeaponType,
   scalingMultiplier,
@@ -21,7 +20,8 @@ import { SLOT_LABELS } from './slots';
 import { useActiveCharacter } from '../active-character';
 import { useCharacterSheet } from '../api';
 import { AbilityIcon } from '../../rifts/AbilityIcon';
-import { ItemIcon } from './ItemIcon';
+import { ItemIcon } from '../../items/ItemIcon';
+import { DamageType } from '../../../shared/ui/DamageType';
 
 const DAMAGE_TYPE_NAMES: Record<string, string> = {
   physical: 'Physical',
@@ -126,7 +126,12 @@ function ItemCard({ item }: { item: ItemDto }) {
           <div className="tip-chips">
             <span className={`tip-chip kw-${w.attackType === 'magic' ? 'magic' : 'physical'}`}>
               {DAMAGE_TYPE_NAMES[w.attackType]}
-              {w.element ? ` · ${ELEMENT_NAMES[w.element]}` : ''}
+              {w.element && (
+                <>
+                  {' · '}
+                  <DamageType element={w.element} />
+                </>
+              )}
             </span>
             <span className="tip-chip">{w.basicAttackCost} Focus</span>
             <span className="tip-chip" title="Your damage grows with these attributes">
@@ -197,8 +202,8 @@ function ItemCard({ item }: { item: ItemDto }) {
           {item.resists && (
             // Request #100: armor that resists a basic attack type.
             <li className="tip-resists">
-              Resists {ELEMENT_NAMES[item.resists]}: −{ARMOR_RESIST_RULES.resistPct}% damage of that
-              type
+              Resists <DamageType element={item.resists} />: −{ARMOR_RESIST_RULES.resistPct}% damage
+              of that type
             </li>
           )}
           {bonuses.map(([k, v]) => (

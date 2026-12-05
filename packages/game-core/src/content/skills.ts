@@ -41,8 +41,6 @@ export function effectsAtLevel(a: AbilityDef, level: number | undefined): Abilit
 /** Every skill lives in its own folder, `skills/<id>/` (request #79). */
 export const SKILLS = SKILL_DEFS satisfies Record<string, SkillDef>;
 
-export type SkillId = keyof typeof SKILLS;
-
 export function getSkill(id: string): SkillDef | undefined {
   return Object.hasOwn(SKILLS, id) ? (SKILLS as Record<string, SkillDef>)[id] : undefined;
 }

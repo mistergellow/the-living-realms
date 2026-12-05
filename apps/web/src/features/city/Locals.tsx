@@ -7,7 +7,7 @@ import { FormError } from '../../shared/ui/FormError';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
 import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ItemIcon } from '../items/ItemIcon';
 import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../characters/sheet/item-filters';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useWorldStore } from '../world/world-store';
@@ -24,13 +24,16 @@ import { useToastMessage } from '../../shared/ui/toast';
  * other pages: pick someone on the left (their portraits), and their panel
  * opens with their big portrait, what they say, how close you are to them,
  * and one tab for each thing you can do together. New dealings (rumours,
- * quests…) become new tabs.
+ * quests…) become new tabs. Request #177: the roster shows what each person
+ * sells, and one search finds who sells (or buys) an item.
  */
 
 /** One interaction with a person (a tab of their panel). */
 interface PersonTab {
   id: string;
   label: string;
+  /** The items this tab lists (request #177: searched from the roster too). */
+  items: ItemDto[];
   body: ReactNode;
 }
 
@@ -76,7 +79,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
   const [pick, setPick] = useState<string | null>(null);
   const [tab, setTab] = useState<string | null>(null);
   const tip = useHover<ItemDto>();
-  // Request #166: search and filter what people offer.
+  // Requests #166/#177: search (everyone's wares) and filter (the open tab).
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ItemFilter>('all');
   const d = locals.data;
@@ -125,6 +128,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'buy',
           label: 'Buy',
+          items: shop.offers.map((o) => o.item),
           body: (
             <div className="people-offers" data-testid="shop">
               {shop.offers.map((o, i) =>
@@ -152,6 +156,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'sell',
           label: 'Sell',
+          items: shop.buys.map((o) => o.item),
           body: (
             <>
               <p className="people-hint">
@@ -200,6 +205,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'explore',
           label: 'Explore',
+          items: [],
           body: (
             <section className="local local-poi" data-testid="poi" data-kind={poi.kind}>
               <p className="local-text">{poi.text}</p>
@@ -229,6 +235,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'buy',
           label: 'Buy',
+          items: k.sells.map((o) => o.item),
           body: (
             <div className="people-offers" data-testid="caravan">
               {k.sells.map((o, i) =>
@@ -258,6 +265,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'sell',
           label: 'Sell',
+          items: k.buys.map((o) => o.item),
           body: (
             <>
               <p className="people-hint">
@@ -329,6 +337,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'buy',
           label: 'Buy',
+          items: sup.offers.map((o) => o.item),
           body: (
             <div className="people-offers" data-testid="supplier">
               {sup.offers.map((o, i) =>
@@ -370,6 +379,7 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         {
           id: 'buy',
           label: 'Buy',
+          items: d.merchant.offers.map((o) => o.item),
           body: (
             <div className="people-offers" data-testid="merchant">
               {d.merchant.offers.map((o, i) =>
@@ -395,9 +405,19 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         },
       ],
     });
-  const chosen = people.find((x) => x.key === pick) ?? people[0];
+  // Request #177: the search keeps only who sells or buys a matching item.
+  const searching = search.trim() !== '';
+  const matches = (t: PersonTab) => t.items.filter((i) => itemMatches(i, 'all', search));
+  const shown = searching
+    ? people.filter((x) => x.tabs.some((t) => matches(t).length > 0))
+    : people;
+  const chosen = shown.find((x) => x.key === pick) ?? shown[0];
   const tabs = chosen?.tabs ?? [];
-  const open = tabs.find((t) => t.id === tab) ?? tabs[0];
+  const open =
+    tabs.find((t) => t.id === tab) ??
+    (searching ? tabs.find((t) => matches(t).length > 0) : undefined) ??
+    tabs[0];
+  const openHits = open ? open.items.filter((i) => itemMatches(i, filter, search)).length : 0;
 
   return (
     <div className="locals" data-testid="locals">
@@ -406,45 +426,63 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         <p className="people-empty">Nobody lives here. The wind is your only company.</p>
       ) : (
         <div className="people-grid">
-          <ul className="people-roster" aria-label="People here">
-            {people.map((x, i) => (
-              <li key={x.key} style={{ '--i': i } as CSSProperties}>
-                <button
-                  className="people-who"
-                  aria-pressed={x === chosen}
-                  onClick={() => {
-                    setPick(x.key);
-                    setTab(null);
-                  }}
-                >
-                  <span className="people-who-art">
-                    {x.portrait ? (
-                      <img
-                        src={x.portrait}
-                        alt=""
-                        draggable={false}
-                        className={x.portrait === NPC_PLACEHOLDER ? undefined : 'painted'}
-                      />
-                    ) : (
-                      <span className="people-who-emblem">
-                        <Icon name={x.icon} />
-                      </span>
-                    )}
-                  </span>
-                  <span className="people-who-plate">
-                    <strong>{x.name}</strong>
-                    <span className="people-who-role">{x.role}</span>
-                    <span className="people-who-deals">
-                      {x.tabs.map((t) => t.label).join(' · ')}
+          <div className="people-side-list">
+            <input
+              className="people-search"
+              type="search"
+              placeholder="Find an item…"
+              aria-label="Search what they offer"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {shown.length === 0 && (
+              <p className="people-hint" data-testid="people-no-match">
+                Nobody here deals in “{search.trim()}”.
+              </p>
+            )}
+            <ul className="people-roster" aria-label="People here">
+              {shown.map((x, i) => (
+                <li key={x.key} style={{ '--i': i } as CSSProperties}>
+                  <button
+                    className="people-who"
+                    aria-pressed={x === chosen}
+                    onClick={() => {
+                      setPick(x.key);
+                      setTab(null);
+                    }}
+                  >
+                    <span className="people-who-art">
+                      {x.portrait ? (
+                        <img
+                          src={x.portrait}
+                          alt=""
+                          draggable={false}
+                          className={x.portrait === NPC_PLACEHOLDER ? undefined : 'painted'}
+                        />
+                      ) : (
+                        <span className="people-who-emblem">
+                          <Icon name={x.icon} />
+                        </span>
+                      )}
                     </span>
-                  </span>
-                  <span className="people-who-mark" aria-hidden>
-                    ◆
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <span className="people-who-plate">
+                      <strong>{x.name}</strong>
+                      <span className="people-who-role">{x.role}</span>
+                      <span className="people-who-deals">
+                        {x.tabs.map((t) => t.label).join(' · ')}
+                      </span>
+                      <Wares
+                        items={searching ? x.tabs.flatMap(matches) : (x.tabs[0]?.items ?? [])}
+                      />
+                    </span>
+                    <span className="people-who-mark" aria-hidden>
+                      ◆
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
           {chosen && (
             <section className="people-panel" aria-label={chosen.name} key={chosen.key}>
               {/* Request #167: portrait in a square at the top, beside who they are. */}
@@ -481,19 +519,14 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
                       onClick={() => setTab(t.id)}
                     >
                       {t.label}
+                      {searching && t.items.length > 0 && (
+                        <span className="people-tab-hits">{matches(t).length}</span>
+                      )}
                     </button>
                   ))}
                 </nav>
-                {open && open.id !== 'explore' && (
+                {open && open.items.length > 0 && (
                   <div className="people-tools">
-                    <input
-                      className="people-search"
-                      type="search"
-                      placeholder="Search…"
-                      aria-label="Search what they offer"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
                     <div className="people-filters" role="radiogroup" aria-label="Filter">
                       {ITEM_FILTERS.map((f) => (
                         <button
@@ -511,6 +544,9 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
                 )}
                 <div className="people-body" key={open?.id}>
                   {open?.body}
+                  {open && open.items.length > 0 && openHits === 0 && (
+                    <p className="people-hint">Nothing here matches.</p>
+                  )}
                 </div>
               </div>
             </section>
@@ -523,6 +559,20 @@ export function LocalsPanel({ characterId, at }: { characterId: string; at: stri
         </Tooltip>
       )}
     </div>
+  );
+}
+
+/** Request #177: a strip of what someone sells (or what matches the search). */
+function Wares({ items }: { items: ItemDto[] }) {
+  const MAX = 5;
+  if (items.length === 0) return null;
+  return (
+    <span className="people-who-wares" aria-label={items.map((i) => i.name).join(', ')}>
+      {items.slice(0, MAX).map((item, i) => (
+        <ItemIcon key={`${item.defId}:${i}`} item={item} />
+      ))}
+      {items.length > MAX && <b className="people-who-more">+{items.length - MAX}</b>}
+    </span>
   );
 }
 

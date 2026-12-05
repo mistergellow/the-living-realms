@@ -735,7 +735,6 @@ function gearDefenceFactor(
 
 /** Armor / Magic Resist after piercing and penetration (request #67). */
 function effectiveReduction(
-  rng: Rng,
   actor: Combatant,
   target: Combatant,
   damageType: 'physical' | 'ranged' | 'magic',
@@ -840,7 +839,7 @@ function applyEffect(
       dmg = Math.max(
         1,
         Math.round(
-          dmg * (1 - effectiveReduction(rng, actor, target, effect.damageType, pierced)) * defence,
+          dmg * (1 - effectiveReduction(actor, target, effect.damageType, pierced)) * defence,
         ),
       );
       // Request #67: "adds X magic damage" on the basic attack, against Magic Resist.
@@ -850,7 +849,7 @@ function applyEffect(
           magicAdd *
             factor *
             (crit ? actor.stats.critDamage / 100 : 1) *
-            (1 - effectiveReduction(rng, actor, target, 'magic', pierced)) *
+            (1 - effectiveReduction(actor, target, 'magic', pierced)) *
             gearDefenceFactor(state, actor, target, 'magic'),
         );
       // Request #67: Impale — damage stored by an earlier hit comes out now.

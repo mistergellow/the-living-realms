@@ -26,6 +26,12 @@
   width: 20px;
   height: 20px;
 }
+/* Request #177: a painted icon fills the round frame. */
+.fx-icon .fx-art {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+}
 .fx-icon svg {
   width: 64%;
   height: 64%;

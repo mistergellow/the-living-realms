@@ -2,7 +2,7 @@ import { gradeRarity } from '@realms/game-core';
 import type { JobResultDto } from '@realms/shared';
 import { useEffect, useRef } from 'react';
 import { playSfx, prefersReducedMotion } from '../../lib/audio';
-import { DefIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon } from '../items/ItemIcon';
 
 const STAGGER_MS = 140;
 

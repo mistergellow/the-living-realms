@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ItemIcon } from '../items/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useMailQuote, useTrade, useTradeAction } from './api';
 import { useToastMessage } from '../../shared/ui/toast';

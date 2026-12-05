@@ -24,7 +24,6 @@ import { getWeaponType, upgradeMultiplier } from './content/weapons.js';
  * at 0 the item is broken and cannot be used.
  */
 
-export const MAX_QUALITY = 100;
 /** Durability lost by each equipped item when a Rift is lost (request #43): 1–3%. */
 export const DEFEAT_QUALITY_LOSS = { min: 1, max: 3 } as const;
 

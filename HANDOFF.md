@@ -12,14 +12,14 @@ Ficheiro para retomar o trabalho numa sessão nova. Ler primeiro `CLAUDE.md`
 
 ## O que foi feito (pedido #97)
 
-| O quê                                                                                                         | Onde                                                                          |
-| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| **Freeze no ataque inimigo** corrigido (faixa destruída + erro que parava o ticker do PixiJS)                 | `rifts/combat-scene.ts` (`showBanner`, `safely`)                              |
-| Buffs/debuffs legíveis: moldura ▲ dourada / ▼ vermelha, toque abre o cartão, estados por extenso no cartão  | `shared/ui/EffectIcon.tsx`, `effect-icons.css`, `CombatPage.tsx` (`UnitCard`) |
-| **C2**: posições de uso, −35 % à distância da frente, empurrar/puxar/avançar/recuar (A152, A157)              | `content/abilities.ts` (`positionRule`), `engine.ts` (`positionCheck`, `moveUnit`) |
-| **C4**: estados com regras próprias (A156)                                                                     | `engine.ts`, `COMBAT_RULES`, `STATUS_DESCRIPTIONS`                            |
-| **Drops temáticos** (D140, A153–A155): materiais por tema, drop ao morrer, 5 materiais novos, Void Essence    | `themes.ts`, `rifts.ts` (`THEME_DROP_RULES`), `rift/run.ts`, `economy.ts`     |
-| Fuzzer do combate (Rifts ao acaso, procura erros/bloqueios)                                                   | `scripts/balance/fuzz-combat.ts`                                              |
+| O quê                                                                                                      | Onde                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Freeze no ataque inimigo** corrigido (faixa destruída + erro que parava o ticker do PixiJS)              | `rifts/combat-scene.ts` (`showBanner`, `safely`)                                   |
+| Buffs/debuffs legíveis: moldura ▲ dourada / ▼ vermelha, toque abre o cartão, estados por extenso no cartão | `shared/ui/EffectIcon.tsx`, `effect-icons.css`, `CombatPage.tsx` (`UnitCard`)      |
+| **C2**: posições de uso, −35 % à distância da frente, empurrar/puxar/avançar/recuar (A152, A157)           | `content/abilities.ts` (`positionRule`), `engine.ts` (`positionCheck`, `moveUnit`) |
+| **C4**: estados com regras próprias (A156)                                                                 | `engine.ts`, `COMBAT_RULES`, `STATUS_DESCRIPTIONS`                                 |
+| **Drops temáticos** (D140, A153–A155): materiais por tema, drop ao morrer, 5 materiais novos, Void Essence | `themes.ts`, `rifts.ts` (`THEME_DROP_RULES`), `rift/run.ts`, `economy.ts`          |
+| Fuzzer do combate (Rifts ao acaso, procura erros/bloqueios)                                                | `scripts/balance/fuzz-combat.ts`                                                   |
 
 Simulação (solo): tier 1 ≈ 53 % (41–61 % por arma), tier 2 ≈ 13 %, tier 3 ≈ 0–2 %;
 grupo de 3: tier 3 ≈ 100 %.

@@ -16,7 +16,7 @@ import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
 import { CharacterAvatar } from '../avatar/CharacterAvatar';
 import { offhandArtFor, weaponArtFor } from '../avatar/weapon-art';
-import { DefIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon } from '../items/ItemIcon';
 import { useProfessions } from '../professions/api';
 import { GatherPanel } from '../professions/GatherPanel';
 import { JobBanner } from '../professions/ProfessionsPage';

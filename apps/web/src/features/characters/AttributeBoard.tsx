@@ -100,7 +100,9 @@ export function AttributeBoard(props: {
                   <i key={j} data-on={score > base + j || undefined} />
                 ))}
                 {gear > 0 &&
-                  Array.from({ length: Math.min(gear, 6) }, (_, j) => <i key={`g${j}`} data-gear />)}
+                  Array.from({ length: Math.min(gear, 6) }, (_, j) => (
+                    <i key={`g${j}`} data-gear />
+                  ))}
               </div>
               <div className="attr-value">
                 {pick && (

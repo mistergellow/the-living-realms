@@ -8,7 +8,7 @@ import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { RankBadge } from '../../shared/ui/RankBadge';
 import { useActiveCharacter } from '../characters/active-character';
-import { DefIcon, ItemIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon, ItemIcon } from '../items/ItemIcon';
 import { gradeRarity } from '@realms/game-core';
 import { useItemSelection } from '../characters/sheet/selection';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
@@ -151,7 +151,12 @@ function Artisans({ city, busy, run }: Props) {
   /** Selected recipe per craftsman. */
   const [pick, setPick] = useState<Record<string, string>>({});
   const [npcId, setNpcId] = useState('');
-  const chosen = list.find((n) => n.id === npcId) ?? list[0];
+  // Request #177: find who makes an item.
+  const [search, setSearch] = useState('');
+  const makes = (npc: (typeof list)[number]) =>
+    npc.recipes.filter((r) => r.outputs.some((o) => itemMatches(o.item, 'all', search)));
+  const shown = search.trim() ? list.filter((n) => makes(n).length > 0) : list;
+  const chosen = shown.find((n) => n.id === npcId) ?? shown[0];
   return (
     <div className="stack" data-testid="artisans">
       {orders.length > 0 && (
@@ -202,7 +207,18 @@ function Artisans({ city, busy, run }: Props) {
       {/* Request #131: the craftsmen as a list; the chosen one on the right. */}
       <div className="artisans-layout">
         <nav className="artisan-list" aria-label="Craftsmen">
-          {list.map((npc) => (
+          <input
+            className="bag-search"
+            type="search"
+            placeholder="Find an item…"
+            aria-label="Search what they make"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {shown.length === 0 && (
+            <p className="muted small">Nobody here makes “{search.trim()}”.</p>
+          )}
+          {shown.map((npc) => (
             <button
               key={npc.id}
               type="button"
@@ -237,7 +253,7 @@ function Artisans({ city, busy, run }: Props) {
                   </span>
                 </header>
                 <div className="npc-grid" role="listbox" aria-label={`${npc.name} can make`}>
-                  {npc.recipes.map((x) => (
+                  {makes(npc).map((x) => (
                     <button
                       key={x.activityId}
                       type="button"

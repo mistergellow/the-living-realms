@@ -1,67 +1,58 @@
-import { FurnitureIcon } from '../../housing/IsoRoom';
 import { getItemDef } from '@realms/game-core';
-import { ITEM_ICON, WEAPON_ICON } from '../../items/art';
 import type { EquipSlot, ItemDto } from '@realms/shared';
+import { FurnitureIcon } from '../housing/IsoRoom';
+import { ITEM_ICON, ITEM_VARIANT, WEAPON_ICON } from './art';
 
 /*
- * Item icons. Request #73: weapons and shields use the owner's painted icons
- * (`icons/*.webp`, cut from art/source/weapon-icons.png); every item sits on the
- * same iron frame over a dark tile tinted by its rarity (sheet.css). Items
- * without painted art yet keep a stroke glyph (request #39).
+ * Item icons. Every item sits on the same iron frame over a dark tile tinted
+ * by its rarity (theme.css, `.item-icon`). The picture is the first that
+ * exists of (docs/ICONS.md):
+ *
+ *   1. the item's own icon, `_item_icon_<id>.png` (request #78; any item, #177)
+ *   2. its weapon type's icon, `_weapon_icon_<type>.png` (weapons and off-hands, #77)
+ *   3. a shared look from `items/_variants/` (helmets, boots, belts, masks,
+ *      books — request #75), picked by item id so one item always looks the same
+ *   4. furniture: a small drawing of the piece (request #128)
+ *   5. a stroke glyph by kind (request #39)
  */
-
-/**
- * Painted icons by name: weapons from their folders (request #77), the rest
- * from ./icons (file name without extension).
- */
-const PAINTED = Object.fromEntries(
-  Object.entries(
-    import.meta.glob<string>('./icons/*.webp', { eager: true, query: '?url', import: 'default' }),
-  ).map(([path, url]) => [path.slice('./icons/'.length, -'.webp'.length), url]),
-) as Record<string, string>;
-Object.assign(PAINTED, WEAPON_ICON);
 
 /** Stable pick from a list of variants for an item id (same item, same icon). */
-function variant(id: string, pool: number[]): number {
+function variant(id: string, pool: readonly number[]): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
   return pool[Math.abs(h) % pool.length]!;
 }
 
-/**
- * Request #75: gear sheet variants (`<kind>_<n>.webp`, 7 each). Helmets and
- * boots follow the armour weight: leather, chain/mixed, plate.
- */
+/** Helmets and boots follow the armour weight: leather, chain/mixed, plate (request #75). */
 const BY_WEIGHT: Record<'helm' | 'boots', Record<string, number[]>> = {
   helm: { light: [5, 4], medium: [2, 3], heavy: [1, 6, 7] },
   boots: { light: [1, 3], medium: [2, 4, 5], heavy: [6, 7] },
 };
 const ALL = [1, 2, 3, 4, 5, 6, 7];
-const SLOT_ART: Partial<Record<EquipSlot, 'helm' | 'boots' | 'belt' | 'mask'>> = {
+const SLOT_VARIANT: Partial<Record<EquipSlot, 'helm' | 'boots' | 'belt' | 'mask'>> = {
   head: 'helm',
   feet: 'boots',
   belt: 'belt',
   face: 'mask',
 };
 
-/** The painted icon of an item, if there is one. */
-export function paintedIconFor(item: ItemDto): string | null {
-  // Request #78: an item with its own folder and icon wins.
-  if (ITEM_ICON[item.defId]) return ITEM_ICON[item.defId]!;
-  if (item.weapon) return PAINTED[item.weapon.type] ?? null;
+/** The painted picture of an item, if there is one (steps 1–3 above). */
+function paintedIconFor(item: ItemDto): string | null {
+  const own = ITEM_ICON[item.defId];
+  if (own) return own;
+  if (item.weapon) return WEAPON_ICON[item.weapon.type] ?? null;
   if (item.tool) return null;
   const def = getItemDef(item.defId);
   // Off-hands (shields…) have a weapon type but no weapon stats.
-  if (def?.weaponType) return PAINTED[def.weaponType] ?? null;
-  // Skill books.
-  if (def?.teaches) return PAINTED[`book_${variant(item.defId, ALL)}`] ?? null;
-  const kind = item.slots[0] ? SLOT_ART[item.slots[0]] : undefined;
+  if (def?.weaponType) return WEAPON_ICON[def.weaponType] ?? null;
+  if (def?.teaches) return ITEM_VARIANT[`book_${variant(item.defId, ALL)}`] ?? null;
+  const kind = item.slots[0] ? SLOT_VARIANT[item.slots[0]] : undefined;
   if (!kind) return null;
   const pool =
     kind === 'helm' || kind === 'boots'
       ? (BY_WEIGHT[kind][item.armorClass ?? 'medium'] ?? ALL)
       : ALL;
-  return PAINTED[`${kind}_${variant(item.defId, pool)}`] ?? null;
+  return ITEM_VARIANT[`${kind}_${variant(item.defId, pool)}`] ?? null;
 }
 
 const GLYPHS = {
@@ -169,7 +160,7 @@ export const SLOT_GLYPH: Record<EquipSlot, Glyph> = {
   face: 'mask',
 };
 
-export function glyphFor(item: ItemDto): Glyph {
+function glyphFor(item: ItemDto): Glyph {
   if (item.weapon) return BY_WEAPON[item.weapon.type] ?? 'sword';
   if (item.tool) return BY_TOOL[item.tool.type] ?? 'bag';
   if (BY_DEF[item.defId]) return BY_DEF[item.defId]!;
@@ -179,10 +170,8 @@ export function glyphFor(item: ItemDto): Glyph {
 }
 
 /** Tile tint: gear by kind; materials and consumables muted. */
-export function itemTone(item: ItemDto): string {
-  if (item.kind === 'weapon' || item.kind === 'offhand') return 'weapon';
-  return item.kind;
-}
+const itemTone = (item: ItemDto) =>
+  item.kind === 'weapon' || item.kind === 'offhand' ? 'weapon' : item.kind;
 
 export function GlyphSvg({ glyph }: { glyph: Glyph }) {
   return (
@@ -200,8 +189,15 @@ export function GlyphSvg({ glyph }: { glyph: Glyph }) {
   );
 }
 
-export function ItemIcon({ item }: { item: ItemDto }) {
+/** What goes inside the frame (see the lookup order at the top). */
+function ItemPicture({ item }: { item: ItemDto }) {
   const painted = paintedIconFor(item);
+  if (painted) return <img className="item-art" src={painted} alt="" draggable={false} />;
+  if (item.kind === 'furniture') return <FurnitureIcon defId={item.defId} />;
+  return <GlyphSvg glyph={glyphFor(item)} />;
+}
+
+export function ItemIcon({ item }: { item: ItemDto }) {
   return (
     <span
       className="item-icon"
@@ -210,25 +206,17 @@ export function ItemIcon({ item }: { item: ItemDto }) {
       data-broken={item.broken}
       title={item.grade ? `${item.grade.name} quality` : undefined}
     >
-      {painted ? (
-        <img className="item-art" src={painted} alt="" draggable={false} />
-      ) : item.kind === 'furniture' ? (
-        // Request #128: furniture shows a small drawing of itself.
-        <FurnitureIcon defId={item.defId} />
-      ) : (
-        <GlyphSvg glyph={glyphFor(item)} />
-      )}
+      <ItemPicture item={item} />
     </span>
   );
 }
 
 /**
- * Request #81: the icon of an item definition (no item instance), e.g. a line
- * of a gathering drop table. Painted icon when its folder has one.
+ * The icon of an item definition (no item instance), e.g. a line of a drop
+ * table (request #81) or an item named in a message (request #168): the same
+ * picture as the item itself, built from its definition.
  */
 export function DefIcon({ defId, rarity = 'common' }: { defId: string; rarity?: string }) {
-  // Request #168: the same picture as the item itself (weapon, armour, book,
-  // furniture…), built from its definition.
   const def = getItemDef(defId);
   const like = {
     defId,
@@ -238,16 +226,9 @@ export function DefIcon({ defId, rarity = 'common' }: { defId: string; rarity?: 
     tool: def?.tool ?? null,
     armorClass: def?.armorClass ?? null,
   } as unknown as ItemDto;
-  const painted = paintedIconFor(like);
   return (
     <span className="item-icon" data-tone={itemTone(like)} data-rarity={rarity}>
-      {painted ? (
-        <img className="item-art" src={painted} alt="" draggable={false} />
-      ) : like.kind === 'furniture' ? (
-        <FurnitureIcon defId={defId} />
-      ) : (
-        <GlyphSvg glyph={glyphFor(like)} />
-      )}
+      <ItemPicture item={like} />
     </span>
   );
 }

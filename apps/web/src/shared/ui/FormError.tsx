@@ -21,25 +21,3 @@ export function FormError({ error }: { error: unknown }) {
   }, [error]);
   return null;
 }
-
-/**
- * A message as a notice. `value` identifies it: a new object is a new message
- * (shown again even with the same text).
- */
-export function NearMessage({
-  value,
-  message,
-  tone = 'error',
-}: {
-  value: unknown;
-  message: string;
-  tone?: 'error' | 'ok';
-  testId?: string;
-}) {
-  useEffect(() => {
-    if (value && message) toast(message, tone);
-    // A new value is a new message; the text alone does not repeat it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-  return null;
-}

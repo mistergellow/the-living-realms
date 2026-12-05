@@ -3,7 +3,6 @@ import {
   abilityElement,
   CHAMPION_AFFIXES,
   COMBAT_RULES,
-  ELEMENT_NAMES,
   elementTraits,
   STATUS_NAMES,
   describeEffects,
@@ -36,6 +35,7 @@ import { CombatLog } from './CombatLog';
 import './combat.css';
 import { EndOverlay } from './EndOverlay';
 import type { useRunAction } from './api';
+import { DamageType, DamageTypes } from '../../shared/ui/DamageType';
 
 /**
  * Keeps the screen in step with the canvas replay. Computed during render
@@ -496,11 +496,7 @@ function AbilityReadout({ abilityId }: { abilityId: string | null }) {
         {a.focusCost} Focus{a.manaCost ? ` · ${a.manaCost} Mana` : ''}
       </span>
       <span className="readout-target">{describeTargeting(a.targeting)}</span>
-      {abilityElement(a.id) && (
-        <span className="tip-element" data-element={abilityElement(a.id)}>
-          {ELEMENT_NAMES[abilityElement(a.id)!]}
-        </span>
-      )}
+      {abilityElement(a.id) && <DamageType element={abilityElement(a.id)!} chip />}
       <span className="readout-fx">
         <Rich text={describeEffects(a).join(' · ')} />
       </span>
@@ -578,8 +574,12 @@ function ElementLine({ unit }: { unit: CombatantView }) {
       <span className="unit-elements small">
         <span className="el-resist">
           Armor resists:{' '}
-          <strong>
-            {r.map(([k, v]) => `${ELEMENT_NAMES[k as DamageElement]} −${v}%`).join(', ')}
+          <strong className="dmg-list">
+            {r.map(([k, v]) => (
+              <span key={k}>
+                <DamageType element={k as DamageElement} /> −{v}%
+              </span>
+            ))}
           </strong>
         </span>
       </span>
@@ -587,17 +587,22 @@ function ElementLine({ unit }: { unit: CombatantView }) {
   }
   const t = elementTraits(unit.family);
   if (!t || unit.kind !== 'enemy') return null;
-  const names = (xs: readonly DamageElement[]) => xs.map((x) => ELEMENT_NAMES[x]).join(', ');
   return (
     <span className="unit-elements small" data-testid="unit-elements">
       {t.weak.length > 0 && (
         <span className="el-weak">
-          Weak: <strong>{names(t.weak)}</strong>
+          Weak:{' '}
+          <strong>
+            <DamageTypes elements={t.weak} />
+          </strong>
         </span>
       )}
       {t.resist.length > 0 && (
         <span className="el-resist">
-          Resists: <strong>{names(t.resist)}</strong>
+          Resists:{' '}
+          <strong>
+            <DamageTypes elements={t.resist} />
+          </strong>
         </span>
       )}
       {t.immune.length > 0 && (

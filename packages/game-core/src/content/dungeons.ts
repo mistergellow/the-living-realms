@@ -137,6 +137,4 @@ export const DUNGEONS: readonly DungeonDef[] = [
   },
 ];
 
-export const isDungeonId = (id: string) => id.startsWith('dungeon_');
-
 export const getDungeon = (id: string): DungeonDef | undefined => DUNGEONS.find((d) => d.id === id);

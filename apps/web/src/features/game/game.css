@@ -15,99 +15,6 @@
   z-index: 4;
   min-width: 0;
 }
-.profile-plate,
-.res-pill,
-.world-chip,
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 3rem;
-  padding: 0 var(--space-3);
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-  text-decoration: none;
-  min-width: 0;
-}
-.profile-plate {
-  padding-left: 0.2rem;
-}
-.profile-plate:hover {
-  border-color: var(--glass-border-hi);
-}
-.profile-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-  min-width: 0;
-}
-.profile-name {
-  font-weight: 700;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 12rem;
-}
-.profile-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.res-pill .icon {
-  width: 1.3rem;
-  height: 1.3rem;
-  color: var(--accent-strong);
-}
-.res-pill strong {
-  font-size: 1rem;
-  min-width: 2.5rem;
-  text-align: right;
-}
-.world-chip {
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0;
-  font-size: 0.8rem;
-  line-height: 1.2;
-}
-.world-chip > span:first-child {
-  font-family: var(--font-display);
-  font-weight: 700;
-}
-.world-chip .mono {
-  color: var(--text-faint);
-  font-size: 0.7rem;
-}
-.icon-btn {
-  justify-content: center;
-  width: 3rem;
-  padding: 0;
-  cursor: pointer;
-}
-.icon-btn:hover {
-  border-color: var(--glass-border-hi);
-}
-.icon-btn .icon {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-/* secondary corner action (switch character) */
-.icon-btn-quiet {
-  width: 2.4rem;
-  opacity: 0.6;
-}
-.icon-btn-quiet:hover {
-  opacity: 1;
-}
-
 /* ---------- main area ---------- */
 .game-main {
   position: relative;
@@ -566,15 +473,6 @@
 @media (max-width: 40em) {
   .game-top {
     flex-wrap: wrap;
-  }
-  .world-chip {
-    display: none;
-  }
-  .profile-name {
-    max-width: 7rem;
-  }
-  .res-pill strong {
-    min-width: 1.5rem;
   }
   .nav-item {
     font-size: 0.78rem;

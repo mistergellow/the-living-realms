@@ -19,7 +19,7 @@ import { offhandArtFor, weaponArtFor } from '../../avatar/weapon-art';
 import { AttributeBoard, useStatTips } from '../AttributeBoard';
 import { useAllocateAttributes, useEquipment, useResetAttributes } from '../api';
 import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
-import { GlyphSvg, ItemIcon, SLOT_GLYPH } from './ItemIcon';
+import { GlyphSvg, ItemIcon, SLOT_GLYPH } from '../../items/ItemIcon';
 import { ItemTooltipBody } from './ItemTooltip';
 import { ITEM_FILTERS, itemMatches, type ItemFilter } from './item-filters';
 import { DropDialog, GridTools, ItemGrid, ItemMenu, parseCellKey, SplitDialog } from './ItemGrid';
@@ -500,7 +500,12 @@ function Traits({
           <div key={g.title} className="hero-stat-group">
             <span className="hero-stat-title">{g.title}</span>
             {g.stats.map((k) => (
-              <div key={k} className="hero-stat" tabIndex={0} {...statProps(k, statText(s.stats, k))}>
+              <div
+                key={k}
+                className="hero-stat"
+                tabIndex={0}
+                {...statProps(k, statText(s.stats, k))}
+              >
                 <span>{STAT_HELP[k].name}</span>
                 <strong>{statText(s.stats, k)}</strong>
               </div>

@@ -1,0 +1,73 @@
+/* Request #177: damage types with an icon (DamageType.tsx). */
+.dmg-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+.dmg-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  color: var(--dmg);
+}
+.dmg-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dmg-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dmg-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
+}
+
+/* As a chip: dark text on the type's colour. */
+.dmg-chip {
+  padding: 0 0.35rem;
+  border-radius: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #111;
+  background: #cfc6b0;
+}
+.dmg-chip .dmg-icon {
+  color: #111;
+}
+.dmg-chip[data-element='fire'] {
+  background: #ff9b3d;
+}
+.dmg-chip[data-element='ice'] {
+  background: #a6e3ff;
+}
+.dmg-chip[data-element='lightning'] {
+  background: #ffe066;
+}
+.dmg-chip[data-element='holy'] {
+  background: #fff1a8;
+}
+.dmg-chip[data-element='shadow'] {
+  background: #b08cff;
+}
+.dmg-chip[data-element='slash'] {
+  background: #e8e2d0;
+}
+.dmg-chip[data-element='pierce'] {
+  background: #b5e08a;
+}
+.dmg-chip[data-element='impact'] {
+  background: #e0a36b;
+}

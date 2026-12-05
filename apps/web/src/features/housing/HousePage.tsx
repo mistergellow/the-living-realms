@@ -7,7 +7,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { useActiveCharacter } from '../characters/active-character';
 import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ItemIcon } from '../items/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { useHouseVisit, useHousing, useHousingAction } from './api';
 import { IsoRoom, type Ghost } from './IsoRoom';

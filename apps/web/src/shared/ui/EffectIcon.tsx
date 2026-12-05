@@ -10,6 +10,7 @@ import {
   type AbilityDef,
   damageTypeLabel,
 } from '@realms/game-core';
+import { EFFECT_ICON } from '../../features/items/art';
 import { Rich } from './Rich';
 import type { StatusId } from '@realms/shared';
 import './effect-icons.css';
@@ -17,7 +18,10 @@ import './effect-icons.css';
 /*
  * Effect icons (request #44), Slay-the-Spire style: every status, intent and
  * ability effect has a small coloured icon with its number in a corner and a
- * tooltip. PLACEHOLDER art drawn in code (24×24 SVG paths).
+ * tooltip. The painted icon is
+ * packages/game-core/src/content/effects/<id>/_effect_icon_<id>.png (request
+ * #177, docs/ICONS.md); until it exists, PLACEHOLDER art drawn in code (24×24
+ * SVG paths, `ICONS`).
  */
 
 export type EffectKind =
@@ -215,6 +219,7 @@ export function EffectIcon({
   polarity?: 'buff' | 'debuff';
 }) {
   const icon = ICONS[kind];
+  const painted = EFFECT_ICON[kind];
   // Request #116: the card opens in a layer above everything (panels clipped it).
   const [at, setAt] = useState<{ x: number; y: number; below: boolean } | null>(null);
   const show = (el: HTMLElement) => {
@@ -249,9 +254,13 @@ export function EffectIcon({
         role="img"
         data-effect={kind}
       >
-        <svg viewBox="0 0 24 24" aria-hidden>
-          <path d={icon.path} />
-        </svg>
+        {painted ? (
+          <img className="fx-art" src={painted} alt="" draggable={false} />
+        ) : (
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d={icon.path} />
+          </svg>
+        )}
         {value !== undefined && value !== null && value !== 0 && value !== '' && (
           <b className="fx-value">{value}</b>
         )}

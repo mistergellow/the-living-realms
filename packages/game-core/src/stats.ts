@@ -213,7 +213,10 @@ export function attributeGains(k: keyof Attributes): string[] {
 }
 
 /** Request #169: what each derived stat means and where it comes from (tooltips). */
-export const STAT_HELP: Record<keyof DerivedStatsDto, { name: string; what: string; from: string }> = {
+export const STAT_HELP: Record<
+  keyof DerivedStatsDto,
+  { name: string; what: string; from: string }
+> = {
   maxHp: {
     name: 'Health',
     what: 'How much damage you take before falling. Carried between Rifts; heals over time.',

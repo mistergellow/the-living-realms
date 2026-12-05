@@ -3,7 +3,7 @@ import { SLOT_LABELS } from '../characters/sheet/slots';
 import type { ItemDto, ItemRarity } from '@realms/shared';
 import { Icon } from '../../shared/ui/Icon';
 import { Tooltip, useHover } from '../characters/sheet/drag';
-import { DefIcon, ItemIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon, ItemIcon } from '../items/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 
 type Hover = ReturnType<typeof useHover<ItemDto>>;

@@ -1,6 +1,6 @@
 import type { ItemDto } from '@realms/shared';
 import { useEffect, useState, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { ItemIcon } from './ItemIcon';
+import { ItemIcon } from '../../items/ItemIcon';
 import { isGear } from './item-filters';
 
 /*

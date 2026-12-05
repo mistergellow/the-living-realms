@@ -544,25 +544,6 @@
     filter: hue-rotate(25deg);
   }
 }
-.rift-rooms {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.rift-rooms li {
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: rgb(0 0 0 / 0.35);
-}
-.rift-rooms li[data-boss='true'] {
-  border-color: var(--danger);
-}
 @media (max-width: 36em) {
   .rift-card {
     flex-direction: column;
@@ -571,13 +552,6 @@
   .rift-card .row {
     justify-content: center;
   }
-  .rift-rooms {
-    justify-content: center;
-  }
-}
-.rift-rooms li[data-boss='true'] {
-  color: var(--danger);
-  font-weight: 700;
 }
 
 /* Combat 2.0: intents, block, statuses (DOM chips over the canvas, see UnitChips.tsx) */
@@ -663,24 +637,6 @@
   color: #fff;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-}
-.status-block {
-  background: #2e5fb8;
-}
-.status-bleed {
-  background: #9b2335;
-}
-.status-burn {
-  background: #c8601b;
-}
-.status-mark {
-  background: #8a6d1c;
-}
-.status-weaken {
-  background: #5b4b8a;
-}
-.status-stun {
-  background: #6b7280;
 }
 
 /* Narrow screens: intents show icon + value only (details stay in the tooltip). */
@@ -843,36 +799,10 @@
   color: var(--c1);
   filter: brightness(1.35);
 }
-.tip-cost {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin: 0.15rem 0 0.4rem;
-  font-size: 0.78rem;
-}
-.tip-focus {
-  color: var(--accent-strong);
-}
-.tip-mana {
-  color: #8fa9d6;
-}
-.tip-target {
-  color: var(--text-muted);
-}
-.tip-effects {
-  margin: 0;
-  padding-left: 1rem;
-  color: #f6ecd6;
-}
 .tip-desc {
   margin: 0.4rem 0 0;
   color: var(--text-muted);
   font-style: italic;
-}
-.tip-scaling {
-  margin-top: 0.35rem;
-  font-size: 0.78rem;
-  color: #b3c08e;
 }
 .tip-warn {
   margin-top: 0.35rem;
@@ -1209,7 +1139,6 @@
   flex-direction: column;
   align-items: center;
 }
-.hud-skills[data-waiting='true'] .ability-bar,
 .hud-skills[data-waiting='true'] .readout {
   opacity: 0.38;
   filter: grayscale(0.6);
@@ -1319,15 +1248,6 @@
 .ability-slot[data-position='weak'] .slot-position {
   background: #ffd166;
 }
-.tip-position {
-  margin: 0.2rem 0 0;
-  font-size: 0.78rem;
-  color: var(--muted, #9a8f7a);
-}
-.tip-position[data-out='true'] {
-  color: #ffb199;
-  font-weight: 700;
-}
 
 /* Request #99 (C3): damage types and the enemy's weaknesses. */
 .unit-elements {
@@ -1344,40 +1264,6 @@
 .unit-elements .el-immune strong {
   color: #bfe8ff;
 }
-.tip-element {
-  padding: 0 0.35rem;
-  border-radius: 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #111;
-  background: #cfc6b0;
-}
-.tip-element[data-element='fire'] {
-  background: #ff9b3d;
-}
-.tip-element[data-element='ice'] {
-  background: #a6e3ff;
-}
-.tip-element[data-element='lightning'] {
-  background: #ffe066;
-}
-.tip-element[data-element='holy'] {
-  background: #fff1a8;
-}
-.tip-element[data-element='shadow'] {
-  background: #b08cff;
-}
-.tip-element[data-element='slash'] {
-  background: #e8e2d0;
-}
-.tip-element[data-element='pierce'] {
-  background: #b5e08a;
-}
-.tip-element[data-element='impact'] {
-  background: #e0a36b;
-}
 
 /* Request #101: on phones, enemy intents stay over their enemy and wrap,
    instead of running off the right edge of the screen. */
@@ -1393,12 +1279,6 @@
 }
 
 /* Request #104: skill level bonuses (locked ones dimmed). */
-.tip-perks {
-  margin: 0.2rem 0 0;
-  padding-left: 1rem;
-  font-size: 0.78rem;
-}
-.tip-perks li[data-unlocked='false'],
 [data-testid='skill-perks'] li[data-unlocked='false'] {
   opacity: 0.55;
 }
@@ -1640,43 +1520,6 @@
   display: grid;
   gap: 0.25rem;
   text-align: left;
-}
-.approach-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-.approach-chance {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  border: 1px solid currentColor;
-}
-.approach-chance[data-tone='good'],
-.approach-chance[data-tone='safe'] {
-  color: #7fcf79;
-}
-.approach-chance[data-tone='mid'] {
-  color: #e6b84a;
-}
-.approach-chance[data-tone='bad'] {
-  color: #ff8a6b;
-}
-.approach-who {
-  color: var(--text-muted);
-}
-.approach-out {
-  font-size: 0.82rem;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.approach-out[data-kind='win'] {
-  color: #9fdc8f;
-}
-.approach-out[data-kind='lose'] {
-  color: #ff9b85;
 }
 
 /* Request #134: the combat log as pictures. */

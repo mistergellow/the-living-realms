@@ -24,7 +24,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
-import { DefIcon, ItemIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon, ItemIcon } from '../items/ItemIcon';
 import { GatherPanel } from './GatherPanel';
 import { LootReveal } from './LootReveal';
 import {

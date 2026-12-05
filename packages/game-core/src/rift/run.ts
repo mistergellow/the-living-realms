@@ -44,7 +44,6 @@ import {
   CONDITIONS,
   EXPLORATION_RULES,
   getCondition,
-  ROOM_TYPE_INFO,
   THREAT_RULES,
   threatTier,
   type ConditionId,
@@ -676,14 +675,14 @@ function enterRoom(s: RunState, nodeId: string): void {
       // chance), one roll for the party.
       const named = ALL_NAMED_ITEMS();
       const holder = activeMembers(s)[0];
-      if (
-        secret &&
-        holder &&
-        named.length &&
-        rng.chance(namedDropPct('secret', rift.tier ?? 1))
-      ) {
+      if (secret && holder && named.length && rng.chance(namedDropPct('secret', rift.tier ?? 1))) {
         const itemDefId = named[rng.int(named.length)]!;
-        s.grants.push({ characterId: holder.characterId, itemDefId, source: 'secret_room', affixes: [] });
+        s.grants.push({
+          characterId: holder.characterId,
+          itemDefId,
+          source: 'secret_room',
+          affixes: [],
+        });
         items.push({
           characterId: holder.characterId,
           name: getItemDef(itemDefId)?.name ?? itemDefId,
@@ -898,7 +897,12 @@ function rollMonsterDrops(s: RunState): void {
     if (!holder || !books.length || (!u.isBoss && !u.elite)) continue;
     if (!rng.chance(bookDropPct(u.isBoss ? 'boss' : 'elite', tier))) continue;
     const item = books[rng.int(books.length)]!;
-    s.grants.push({ characterId: holder.characterId, itemDefId: item, source: 'monster', affixes: [] });
+    s.grants.push({
+      characterId: holder.characterId,
+      itemDefId: item,
+      source: 'monster',
+      affixes: [],
+    });
     pushLog(c, {
       t: 'loot',
       actorId: u.id,
@@ -915,7 +919,12 @@ function rollMonsterDrops(s: RunState): void {
     if (!holder || !named.length || !u.isBoss || !inBossRoom) continue;
     if (!rng.chance(namedDropPct('boss', tier))) continue;
     const item = named[rng.int(named.length)]!;
-    s.grants.push({ characterId: holder.characterId, itemDefId: item, source: 'monster', affixes: [] });
+    s.grants.push({
+      characterId: holder.characterId,
+      itemDefId: item,
+      source: 'monster',
+      affixes: [],
+    });
     pushLog(c, {
       t: 'loot',
       actorId: u.id,
@@ -1098,5 +1107,3 @@ export const currentRoomType = (s: RunState): RoomType | null =>
 
 /** Rooms on any path to the boss (boss included). */
 export const riftDepth = (r: RiftDef) => r.map.rows + 1;
-
-export const roomTypeName = (t: RoomType) => ROOM_TYPE_INFO[t].name;

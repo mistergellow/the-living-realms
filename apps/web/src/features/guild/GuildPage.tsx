@@ -5,7 +5,7 @@ import { Link, Navigate } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
+import { ItemIcon } from '../items/ItemIcon';
 import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
 import { itemMatches } from '../characters/sheet/item-filters';
 import '../city/city.css';
