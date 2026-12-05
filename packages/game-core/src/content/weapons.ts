@@ -91,7 +91,7 @@ export function normalizeWeaponInstance(data: {
     .filter((s): s is WeaponSpecial => !!s && typeof (s as WeaponSpecial).id === 'string')
     .slice(0, WEAPON_RULES.maxSpecials);
   const stored = Array.isArray(data.runeSlots) ? (data.runeSlots as WeaponRuneSlot[]) : [];
-  const runeSlots = lockedRuneSlots().map((d, i) => ({
+  const runeSlots = lockedRuneSlots().map((_, i) => ({
     unlocked: stored[i]?.unlocked === true,
     runeId: typeof stored[i]?.runeId === 'string' ? stored[i]!.runeId : null,
   }));

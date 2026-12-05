@@ -366,9 +366,18 @@ once hexes need mutable state.
   - _Real-time state:_ a Zustand store fed by the WebSocket through a **pure
     reducer** (`world-state.ts`, unit-tested).
   - _Per-tab UI state:_ active character in `sessionStorage`.
-- **Structure:** feature folders (`features/auth`, `characters`, `world`,
-  `combat`), shared UI primitives in `shared/ui`, infrastructure in `lib`
-  (`api.ts`, `realtime.ts` with automatic reconnection and backoff).
+- **Structure (request #178):** one folder per context in `features/` —
+  `auth`, `characters` (selection, creation, hero sheet), `game` (in-game
+  frame, hex screen, HUD), `world` (map), `people` (NPCs of a hex and their
+  portraits), `city` (one file per city service), `market`, `items` (item
+  icon, tooltip, grids, filters, drag and drop), `combat` (combat screen and
+  canvas), `rifts` (Rift list, run, lobby, loot), `professions`, `housing`,
+  `guild`, `social`, `exchange`, `worldboss`, `avatar`/`render` (drawing),
+  `admin`. Shared building blocks in `shared/ui` — every in-game page uses
+  `Page`, `Tabs`, `SearchBox`/`FilterChips`, `Loading`, `Tooltip` so all pages
+  look and behave alike; content pictures found by file name in `shared/art.ts`.
+  Infrastructure in `lib` (`api.ts`, `realtime.ts` with automatic reconnection
+  and backoff). Every page is loaded on demand (`app/router.tsx`).
 - **Rendering:** menus, panels and forms are React DOM. The world map and the
   combat stage are PixiJS canvases (ADR-029), loaded lazily, with shared
   infrastructure in `features/render` (`usePixiScene`, SVG → texture). Input

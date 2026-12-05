@@ -4,7 +4,7 @@ import type { ActivityDto, JobResultDto, ProfessionDto } from '@realms/shared';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
-import { DefIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon } from '../items/ItemIcon';
 import { useStartJob } from './api';
 import { LootReveal } from './LootReveal';
 

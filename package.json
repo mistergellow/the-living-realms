@@ -21,7 +21,8 @@
     "db:generate": "pnpm --filter @realms/db generate",
     "db:migrate": "pnpm --filter @realms/db migrate",
     "db:seed": "pnpm --filter @realms/db seed",
-    "sim": "tsx scripts/simulate-balance.ts"
+    "sim": "tsx scripts/simulate-balance.ts",
+    "icons": "tsx scripts/icons.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

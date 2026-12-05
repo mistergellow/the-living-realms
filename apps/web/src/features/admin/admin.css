@@ -1,9 +1,4 @@
 /* Admin tools (request #41): functional, compact, consistent with the game theme. */
-.adm-tabs {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
 .adm-split {
   display: grid;
   grid-template-columns: minmax(14rem, 18rem) 1fr;
@@ -213,7 +208,7 @@
   opacity: 0.4;
 }
 
-/* Request #177: NPC editor. */
+/* Request #179: NPC editor. */
 .adm-npc-pick {
   display: flex;
   flex-direction: row;

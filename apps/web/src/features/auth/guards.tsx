@@ -9,7 +9,7 @@ export function RequireAuth() {
   const location = useLocation();
   // Admin-made items/abilities (request #41) must be known before any game screen renders.
   const custom = useCustomContent(!!me.data);
-  // Request #177: and the NPCs (database) — names, places, caravans on the map.
+  // Request #179: and the NPCs (database) — names, places, caravans on the map.
   const npcs = useNpcs(!!me.data);
   if (me.isPending || (me.data && (custom.isPending || npcs.isPending)))
     return <FullPageMessage>Loading…</FullPageMessage>;

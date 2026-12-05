@@ -1,12 +1,14 @@
+import { FilterChips, SearchBox } from '../../../shared/ui/Filters';
 import { skillPerks } from '@realms/game-core';
 import { MAX_PREPARED_SKILLS, type AbilityDto, type CharacterSheetDto } from '@realms/shared';
 import { Rich } from '../../../shared/ui/Rich';
 import { useMemo, useState } from 'react';
 import { FormError } from '../../../shared/ui/FormError';
 import { AbilityCard } from '../../../shared/ui/AbilityCard';
-import { AbilityIcon, abilitySchool, type AbilitySchool } from '../../rifts/AbilityIcon';
+import { AbilityIcon, abilitySchool, type AbilitySchool } from '../../../shared/ui/AbilityIcon';
 import { useLoadout } from '../api';
-import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
+import { DragGhost, useDragAndDrop } from '../../items/drag';
+import { Tooltip, useHover } from '../../../shared/ui/Tooltip';
 import { AbilityEffects, StatusHelp } from '../../../shared/ui/EffectIcon';
 
 /*
@@ -376,35 +378,28 @@ export function AbilitiesTab({
             <span className="field-hint">Learned from books · drag onto a slot</span>
           </div>
           <div className="library-tools">
-            <input
-              className="input bag-search"
-              type="search"
-              placeholder="Search skills…"
-              aria-label="Search skills"
+            <SearchBox
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={setQuery}
+              label="Search skills"
+              placeholder="Search skills…"
             />
-            <div className="bag-filters" role="tablist" aria-label="Skill type">
-              <button
-                role="tab"
-                aria-selected={school === 'all'}
-                className="chip-btn"
-                onClick={() => setSchool('all')}
-              >
-                All
-              </button>
-              {SCHOOLS.filter((f) => counts.has(f.id)).map((f) => (
-                <button
-                  key={f.id}
-                  role="tab"
-                  aria-selected={school === f.id}
-                  className="chip-btn"
-                  onClick={() => setSchool(f.id)}
-                >
-                  {f.label} <span className="chip-count">{counts.get(f.id)}</span>
-                </button>
-              ))}
-            </div>
+            <FilterChips
+              label="Skill type"
+              value={school}
+              onChange={setSchool}
+              options={[
+                { id: 'all', label: 'All' },
+                ...SCHOOLS.filter((f) => counts.has(f.id)).map((f) => ({
+                  id: f.id,
+                  label: (
+                    <>
+                      {f.label} <span className="chip-count">{counts.get(f.id)}</span>
+                    </>
+                  ),
+                })),
+              ]}
+            />
           </div>
           {s.learnedSkills.length === 0 ? (
             <p className="muted library-empty" data-testid="library-empty">

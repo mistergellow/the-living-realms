@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { getAbility, getSkill, SKILLS } from '../src/index.js';
+import { DAMAGE_ELEMENTS, STATUS_IDS } from '@realms/shared';
+import { getAbility, getItemDef, getSkill, getWeaponType, SKILLS } from '../src/index.js';
 
 /* Request #79: icons are found by file name, so the names must be real ids. */
 const content = fileURLToPath(new URL('../src/content', import.meta.url));
@@ -27,6 +28,43 @@ describe('content folders (request #79)', () => {
       const skill = name.match(/^_skill_icon_(.+)\.png$/)?.[1];
       if (ability) expect(getAbility(ability), name).toBeDefined();
       if (skill) expect(getSkill(skill), name).toBeDefined();
+    }
+  });
+
+  // Request #177: every picture is found by its file name (docs/ICONS.md).
+  const folders = (dir: string) =>
+    readdirSync(join(content, dir), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
+  const INTENTS = [
+    'attack',
+    'ranged',
+    'magic',
+    'dodge',
+    'heal',
+    'summon',
+    'swap',
+    'buff',
+    'debuff',
+  ];
+
+  it('every item and weapon icon is named after a real item or weapon type', () => {
+    for (const file of walk(content)) {
+      const name = file.slice(file.lastIndexOf('/') + 1);
+      const item = name.match(/^_item_icon_(.+)\.png$/)?.[1];
+      const weapon = name.match(/^_weapon_(?:icon|hand)_(.+)\.png$/)?.[1];
+      if (item) expect(getItemDef(item), name).toBeDefined();
+      if (weapon && weapon !== 'shield') expect(getWeaponType(weapon), name).toBeDefined();
+    }
+  });
+
+  it('every damage type and effect has its folder, and only those', () => {
+    expect(folders('damage-types').sort()).toEqual([...DAMAGE_ELEMENTS].sort());
+    expect(folders('effects').sort()).toEqual([...STATUS_IDS, ...INTENTS].sort());
+    for (const file of walk(join(content, 'damage-types')).concat(walk(join(content, 'effects')))) {
+      const [dir, name] = file.split('/').slice(-2);
+      if (name!.endsWith('.png'))
+        expect(name, file).toMatch(new RegExp(`^_(damage|effect)_icon_${dir}\\.png$`));
     }
   });
 });

@@ -813,9 +813,7 @@ export class RiftsService {
             itemDefId: g.itemDefId,
             specials: g.affixes ?? rollDropAffixes(rng, g.itemDefId, rift.tier ?? 1),
             choices: {},
-            ...(g.source === 'secret_room'
-              ? { gradeBonus: RIFT_DROP_RULES.secretGradeBonus }
-              : {}),
+            ...(g.source === 'secret_room' ? { gradeBonus: RIFT_DROP_RULES.secretGradeBonus } : {}),
           });
           continue;
         }

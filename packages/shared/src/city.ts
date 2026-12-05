@@ -161,7 +161,7 @@ export interface LocalsDto {
     action: string;
     usedToday: boolean;
   } | null;
-  /** Request #177: null when no wandering merchant is active. */
+  /** Request #179: null when no wandering merchant is active. */
   merchant: {
     id: string;
     name: string;

@@ -1,0 +1,95 @@
+/* Request #178: one look for every set of tabs (Tabs.tsx). */
+.tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgb(201 169 106 / 0.25);
+}
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem 0.55rem;
+  border: 0;
+  background: none;
+  color: #9a8a6e;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #e8bd5f, transparent);
+  transition:
+    left 220ms ease,
+    right 220ms ease;
+}
+.tab:hover {
+  color: var(--bone, #e2d6bb);
+}
+.tab[aria-selected='true'] {
+  color: var(--gold-1, #f3dc9a);
+  text-shadow: 0 0 0.8rem rgb(232 189 95 / 0.35);
+}
+.tab[aria-selected='true']::after {
+  left: 0;
+  right: 0;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgb(232 189 95 / 0.25);
+  color: #f3dc9a;
+  font-family: var(--font-mono, inherit);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+/* The second row of a page: the counters of a place. */
+.tabs[data-size='sm'] {
+  gap: 0.15rem;
+}
+.tabs[data-size='sm'] .tab {
+  padding: 0.3rem 0.8rem 0.4rem;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 40em) {
+  .tab {
+    padding: 0.4rem 0.7rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab::after {
+    transition: none;
+  }
+}
+
+.tab-badge[data-alert] {
+  background: var(--blood-hi, #c0392b);
+  color: #fff;
+}

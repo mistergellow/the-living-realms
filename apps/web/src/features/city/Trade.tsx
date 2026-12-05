@@ -2,9 +2,9 @@ import type { CityDto, ItemDto, TradeDto } from '@realms/shared';
 import { useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
-import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
-import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
+import { ItemIcon } from '../items/ItemIcon';
+import { ItemTooltipBody } from '../items/ItemTooltip';
 import { useMailQuote, useTrade, useTradeAction } from './api';
 import { useToastMessage } from '../../shared/ui/toast';
 

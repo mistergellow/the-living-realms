@@ -16,13 +16,13 @@ import {
 } from '@realms/shared';
 import { useMemo, useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
-import { npcPortrait } from '../city/npc-art';
+import { npcPortrait } from '../people/npc-art';
 import { useNpcPortrait, useNpcs, useSaveNpc } from './api';
 import { itemGroups } from './catalog';
 import { Num, Select, Text } from './fields';
 
 /*
- * Admin → NPCs (request #177): every NPC of the world, stored in the
+ * Admin → NPCs (request #179): every NPC of the world, stored in the
  * database. Change a name, move them, change what they sell, upload a
  * portrait. Changes reach the game at once (no deploy).
  */

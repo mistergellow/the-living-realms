@@ -4,7 +4,7 @@ import { BoneShapes } from './BoneShapes';
 import { useId } from 'react';
 import './avatar.css';
 import { getWeaponType, type WeaponArtDef } from '@realms/game-core';
-import { WEAPON_HAND } from '../items/art';
+import { WEAPON_HAND } from '../../shared/art';
 import capestripSrc from './base/cape_strip.webp?inline';
 import armbackSrc from './base/arm_back.webp?inline';
 import legbackSrc from './base/leg_back.webp?inline';

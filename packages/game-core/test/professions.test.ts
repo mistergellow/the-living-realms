@@ -139,7 +139,9 @@ describe('success chance', () => {
 describe('results', () => {
   it('are deterministic per seed; repairs grow with rank', () => {
     const repair = getProfession('blacksmith')!.activities.find((a) => a.effect === 'repair')!;
-    expect(resolveActivity(repair, { rank: 2 }, 9)).toEqual(resolveActivity(repair, { rank: 2 }, 9));
+    expect(resolveActivity(repair, { rank: 2 }, 9)).toEqual(
+      resolveActivity(repair, { rank: 2 }, 9),
+    );
     let low = 0;
     let high = 0;
     for (let seed = 1; seed < 200; seed++) {

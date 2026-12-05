@@ -38,7 +38,6 @@ export const GUILD_ICONS = [
   'tree',
   'anchor',
 ] as const;
-export type GuildIcon = (typeof GUILD_ICONS)[number];
 
 export const GUILD_COLORS = [
   '#c9a227',

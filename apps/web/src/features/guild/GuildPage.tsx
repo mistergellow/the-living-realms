@@ -1,13 +1,15 @@
+import { Page } from '../../shared/ui/Page';
+import { Tabs } from '../../shared/ui/Tabs';
+import { SearchBox } from '../../shared/ui/Filters';
 import type { GuildViewDto, ItemDto } from '@realms/shared';
-import { PageHeader } from '../../shared/ui/PageHeader';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
 import { useActiveCharacter } from '../characters/active-character';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
-import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
-import { itemMatches } from '../characters/sheet/item-filters';
+import { ItemIcon } from '../items/ItemIcon';
+import { ItemTooltipBody } from '../items/ItemTooltip';
+import { itemMatches } from '../items/item-filters';
 import '../city/city.css';
 import { useGuild, useGuildAction } from './api';
 import { GuildEmblem } from './GuildEmblem';
@@ -26,16 +28,21 @@ export function GuildPage() {
   const v = guild.data;
   const run: Run = (path, body, method) => action.mutate({ path, body, method });
   return (
-    <div className="screen-body">
-      <div
-        className={`contain stack guild${guild.data && !guild.data.guild ? ' narrow' : ''}`}
-        data-testid="guild"
-      >
-        <FormError error={guild.error ?? action.error} />
-        {v && !v.guild && <NoGuild v={v} run={run} busy={action.isPending} />}
-        {v?.guild && <MyGuild v={v} run={run} busy={action.isPending} />}
-      </div>
-    </div>
+    <Page
+      title="Guild"
+      lead={
+        v?.guild
+          ? 'Your banner: members, the common bank, land and its storage.'
+          : 'A guild is a banner you share: a common bank, common reputation, land and, on it, a storage. Join through an invitation, or found your own.'
+      }
+      className="guild"
+      width={v && !v.guild ? 'narrow' : 'normal'}
+      testId="guild"
+    >
+      <FormError error={guild.error ?? action.error} />
+      {v && !v.guild && <NoGuild v={v} run={run} busy={action.isPending} />}
+      {v?.guild && <MyGuild v={v} run={run} busy={action.isPending} />}
+    </Page>
   );
 }
 
@@ -95,10 +102,6 @@ function NoGuild({ v, run, busy }: Props) {
   const [color, setColor] = useState(v.rules.colors[0]!);
   return (
     <>
-      <PageHeader
-        title="Guilds"
-        lead="A guild is a banner you share: a common bank, common reputation, land and, on it, a storage. Join through an invitation, or found your own."
-      />
       {v.invites.length > 0 && (
         <section className="panel" data-testid="guild-invites">
           <div className="panel-title">
@@ -186,9 +189,9 @@ function MyGuild({ v, run, busy }: Props) {
       <header className="panel guild-head" style={{ ['--emblem' as string]: g.color }}>
         <GuildEmblem icon={g.icon} color={g.color} size={64} />
         <div className="guild-title">
-          <h1 className="page-title" style={{ margin: 0 }} data-testid="guild-name">
+          <h2 className="guild-name" data-testid="guild-name">
             {g.name}
-          </h1>
+          </h2>
           <span className="muted small">{leader ? 'You lead this guild' : 'Member'}</span>
         </div>
         <dl className="guild-stats">
@@ -244,20 +247,12 @@ function MyGuild({ v, run, busy }: Props) {
         </section>
       )}
 
-      <nav className="page-tabs" role="tablist" aria-label="Guild">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={`page-tab guild-tab${tab === id ? ' active' : ''}`}
-            data-testid={`guild-tab-${id}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        label="Guild"
+        value={tab}
+        onChange={setTab}
+        items={tabs.map(([id, label]) => ({ id, label, testId: `guild-tab-${id}` }))}
+      />
 
       {tab === 'members' && <Members v={v} run={run} busy={busy} />}
       {tab === 'bank' && <Bank v={v} run={run} busy={busy} />}
@@ -452,14 +447,11 @@ function GuildStorage({ v, run, busy }: Props) {
   const stored = g.storage.filter((i) => itemMatches(i, 'all', search));
   return (
     <div className="stack">
-      <input
-        className="bag-search"
-        type="search"
-        placeholder="Search…"
-        aria-label="Search the bag and guild storage"
+      <SearchBox
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={{ maxWidth: '24rem' }}
+        onChange={setSearch}
+        label="Search the bag and guild storage"
+        placeholder="Search…"
       />
       <div className="city-cols">
         <section className="panel">

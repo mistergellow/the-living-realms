@@ -162,3 +162,9 @@
   max-height: min(20rem, 40dvh);
   overflow-y: auto;
 }
+.guild-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}

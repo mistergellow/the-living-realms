@@ -54,7 +54,7 @@ export interface BuiltApp {
   app: FastifyInstance;
   gateway: RealtimeGateway;
   ctx: AppContext;
-  /** Request #177: the NPC registry (tests reload it after resetting the table). */
+  /** Request #179: the NPC registry (tests reload it after resetting the table). */
   npcs: NpcService;
 }
 
@@ -80,7 +80,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   // Admin-made items/abilities (request #41) must be in the registry before any request.
   const content = new CustomContentService(ctx, app.log);
   await content.reload();
-  // Request #177: the NPCs (database) too — after the custom items they may sell.
+  // Request #179: the NPCs (database) too — after the custom items they may sell.
   const npcs = new NpcService(ctx, app.log);
   await npcs.reload();
   gateway.onContentChanged = async () => {

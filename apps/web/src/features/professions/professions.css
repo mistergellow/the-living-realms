@@ -163,15 +163,6 @@
 .prof-facts [data-ok='false'] strong {
   color: var(--danger);
 }
-.prof-sub {
-  margin: 0;
-  font-size: 0.95rem;
-}
-.prof-locked,
-.prof-history {
-  margin: 0;
-  padding-left: 1.1rem;
-}
 .prof-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -229,10 +220,6 @@
 }
 
 /* Request #81: gathering on a hex — one action with a drop table. */
-.gather-here .gather-list {
-  display: grid;
-  gap: var(--space-3);
-}
 .gather {
   display: flex;
   flex-direction: column;

@@ -1,3 +1,4 @@
+import { Loading } from '../../shared/ui/Loading';
 import { ATTRIBUTE_NAMES } from '@realms/game-core';
 import {
   ATTRIBUTE_KEYS,
@@ -64,7 +65,7 @@ export function CharacterTools({ custom }: { custom: CustomContentDto | undefine
 function CharacterPanel({ id, custom }: { id: string; custom: CustomContentDto | undefined }) {
   const q = useAdminCharacter(id);
   const action = useAdminCharacterAction(id);
-  if (q.isPending) return <p className="muted">Loading…</p>;
+  if (q.isPending) return <Loading />;
   if (!q.data) return <FormError error={q.error} />;
   const dto = q.data;
   const { sheet } = dto;

@@ -1,3 +1,4 @@
+import { Loading } from '../../shared/ui/Loading';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
@@ -64,10 +65,7 @@ export function CharacterSelectPage() {
           <div className="stack" style={{ alignItems: 'center', width: '100%' }}>
             <FormError error={characters.error ?? del.error} />
             {characters.isPending ? (
-              <div className="loading">
-                <span className="rune-spinner" aria-hidden />
-                Loading characters…
-              </div>
+              <Loading>Loading characters…</Loading>
             ) : !focused ? (
               <div className="panel stack" style={{ alignItems: 'center', textAlign: 'center' }}>
                 <h2>No heroes yet</h2>

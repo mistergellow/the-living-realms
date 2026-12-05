@@ -1,7 +1,5 @@
-import type { HexCoord } from '@realms/shared';
 import { FURNITURE } from './content/furniture.js';
 import { getItemDef, type FurnitureDef } from './content/items.js';
-import { mapHexAt } from './content/world-map.js';
 
 /*
  * Request #128 (D155): houses. Every capital has a residential district; a
@@ -188,6 +186,3 @@ export function canPlace(
   }
   return true;
 }
-
-/** The capital a hex belongs to (lots are bought where you stand). */
-export const capitalAt = (h: HexCoord): string | null => mapHexAt(h)?.capital ?? null;

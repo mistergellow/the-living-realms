@@ -286,7 +286,11 @@ export function CharacterCreatePage() {
               : 'All points spent. Choose well: there are no levels, gear adds more later.'}
           </span>
           <span className="spacer" />
-          <button className="btn btn-primary btn-lg" type="submit" disabled={create.isPending || left !== 0}>
+          <button
+            className="btn btn-primary btn-lg"
+            type="submit"
+            disabled={create.isPending || left !== 0}
+          >
             {create.isPending ? 'Creating…' : 'Create and enter the world'}
           </button>
         </footer>

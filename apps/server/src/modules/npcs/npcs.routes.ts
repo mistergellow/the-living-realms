@@ -7,7 +7,7 @@ import type { NpcService } from './npcs.service.js';
 
 const idParams = z.object({ id: z.string().min(1).max(80) });
 
-/** Request #177: GET /api/npcs (every client fills its NPC registry) and portraits. */
+/** Request #179: GET /api/npcs (every client fills its NPC registry) and portraits. */
 export async function npcRoutes(app: FastifyInstance, { npcs }: { npcs: NpcService }) {
   app.get('/', { preHandler: requireAuth }, async (): Promise<NpcListDto> => npcs.list());
 
@@ -23,7 +23,7 @@ export async function npcRoutes(app: FastifyInstance, { npcs }: { npcs: NpcServi
   });
 }
 
-/** Request #177: NPC editing under /api/admin/npcs (ADMIN_EMAILS only). */
+/** Request #179: NPC editing under /api/admin/npcs (ADMIN_EMAILS only). */
 export async function adminNpcRoutes(
   app: FastifyInstance,
   { npcs, adminEmails }: { npcs: NpcService; adminEmails: readonly string[] },

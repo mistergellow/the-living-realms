@@ -37,7 +37,7 @@ export interface CaravanDef {
   name: string;
   from: RegionId;
   to: RegionId;
-  /** Request #177: fixed goods (empty = a random choice each trip). */
+  /** Request #179: fixed goods (empty = a random choice each trip). */
   offers: Array<{ item: string; price: number }>;
 }
 
@@ -50,7 +50,7 @@ const toCaravan = (n: NpcDef): CaravanDef | null =>
     : null;
 
 /**
- * Request #177: the caravans come from the NPC registry (database) — one per
+ * Request #179: the caravans come from the NPC registry (database) — one per
  * road between two capitals by default.
  */
 export const caravans = (): CaravanDef[] =>
@@ -180,7 +180,7 @@ export function caravanTrade(
     ...take(family, 1).map((item) => ({ item, price: S.family })),
     // Request #171: Skill Books are no longer sold (Elites and bosses only).
   ];
-  // Request #177: a caravan with goods of its own always sells those.
+  // Request #179: a caravan with goods of its own always sells those.
   const sellItems = def.offers?.length ? def.offers.map((o) => ({ ...o })) : random;
   const selling = new Set(sellItems.map((o) => o.item));
   const buyItems: Array<{ item: string; price: number }> = [

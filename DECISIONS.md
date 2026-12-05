@@ -1021,7 +1021,7 @@ the next step.
 
 ## ADR-058 — NPCs are data: a database table loaded into a game-core registry
 
-**Status:** accepted (request #177)
+**Status:** accepted (request #179)
 
 **Decision.** Every named NPC (shopkeepers, artisans, the gatherers placed on
 a hex, the wandering merchant, caravans) is a row of `npcs` with a JSON

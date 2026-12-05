@@ -243,7 +243,8 @@ test('character system: attributes, starting weapon, sheet and equipment', async
   await createCharacter(page, name, 'Bow', async (board) => {
     await expect(board).toContainText('12 / 12 points left');
     await expect(page.getByRole('button', { name: 'Create and enter the world' })).toBeDisabled();
-    for (let i = 0; i < 5; i++) await board.getByRole('button', { name: 'Increase Agility' }).click();
+    for (let i = 0; i < 5; i++)
+      await board.getByRole('button', { name: 'Increase Agility' }).click();
     for (let i = 0; i < 4; i++)
       await board.getByRole('button', { name: 'Increase Endurance' }).click();
     await board.getByRole('button', { name: 'Increase Precision' }).click();
@@ -583,8 +584,15 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   // Request #166: the general store is the capital's shopkeeper, in People.
   await page.goto('/people');
   await expect(page.getByTestId('shop')).toBeVisible();
-  await page.getByLabel('Search what they offer').fill('potion');
+  // Request #177: one search over everyone's wares; nobody sells nonsense.
+  await page.getByLabel('Search what they offer').fill('draught');
+  await expect(page.getByTestId('shop')).toContainText('Healing Draught');
+  await expect(page.getByTestId('shop')).not.toContainText('Mana Tonic');
   await page.screenshot({ path: 'test-results/screens/12b-shop.png' });
+  await page.getByLabel('Search what they offer').fill('zzzz');
+  await expect(page.getByTestId('people-no-match')).toBeVisible();
+  await page.getByLabel('Search what they offer').fill('');
+  await expect(page.getByTestId('shop')).toBeVisible();
   // Request #63: the player market — on its own page (request #166).
   await page.goto('/market');
   await page.getByTestId('market-bag').getByTestId('bag-item-fishing_rod').click();

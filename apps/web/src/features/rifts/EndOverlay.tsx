@@ -4,6 +4,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { ItemText } from '../items/ItemText';
 import { LootList } from './LootList';
 import { LootRoll } from './LootRoll';
+import './rifts.css';
 
 /**
  * Result of a run (requests #126/#159): a banner with the outcome, the

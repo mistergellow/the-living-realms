@@ -949,7 +949,7 @@ export class CityService {
     c: Character,
     friend: (npcId: string) => ReturnType<typeof friendshipOf>,
   ): Promise<LocalsDto['shop']> {
-    // Request #177: the shopkeeper of this capital in the NPC registry (database).
+    // Request #179: the shopkeeper of this capital in the NPC registry (database).
     const keeper = shopkeeperIn(this.capitalOf(c));
     if (!keeper) return null;
     const base = baseAttributesOf(c);
@@ -977,7 +977,7 @@ export class CityService {
     };
   }
 
-  /** Request #177: the shopkeeper of the capital you stand in; throws elsewhere. */
+  /** Request #179: the shopkeeper of the capital you stand in; throws elsewhere. */
   private shopkeeperHere(c: Character) {
     const keeper = shopkeeperIn(this.storageCity(c));
     if (!keeper) throw errors.validation('There is no shopkeeper here.');

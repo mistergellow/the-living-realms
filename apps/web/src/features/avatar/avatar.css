@@ -6,9 +6,7 @@
 .avatar .av-root,
 .avatar .av-body,
 .avatar .av-head,
-.avatar .av-eyes,
-.avatar .av-weapon,
-.avatar .av-hand {
+.avatar .av-weapon {
   transform-box: fill-box;
 }
 
@@ -23,10 +21,6 @@
 .avatar.is-animated .av-head {
   animation: av-head 2.6s ease-in-out infinite;
   transform-origin: 50% 90%;
-}
-.avatar.is-animated .av-eyes {
-  animation: av-blink 4.2s infinite;
-  transform-origin: 50% 50%;
 }
 .avatar.is-animated .av-weapon {
   animation: av-sway 2.6s ease-in-out infinite;

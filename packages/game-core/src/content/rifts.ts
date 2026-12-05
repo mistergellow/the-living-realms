@@ -505,8 +505,6 @@ export const RIFTS = {
   }),
 } satisfies Record<string, RiftDef>;
 
-export type RiftId = keyof typeof RIFTS;
-
 /**
  * Difficulty per Rift tier (request #43), PROVISIONAL (A81): tier 1 is the
  * base Rift; each tier above adds enemy HP and damage, starting Threat and

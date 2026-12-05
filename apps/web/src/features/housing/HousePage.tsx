@@ -1,14 +1,15 @@
+import { Page } from '../../shared/ui/Page';
+import { Tabs } from '../../shared/ui/Tabs';
 import { canPlace, furnitureOf, getItemDef } from '@realms/game-core';
 import type { HouseCostDto, ItemDto } from '@realms/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { FormError } from '../../shared/ui/FormError';
 import { Icon } from '../../shared/ui/Icon';
-import { PageHeader } from '../../shared/ui/PageHeader';
 import { useActiveCharacter } from '../characters/active-character';
-import { Tooltip, useHover } from '../characters/sheet/drag';
-import { ItemIcon } from '../characters/sheet/ItemIcon';
-import { ItemTooltipBody } from '../characters/sheet/ItemTooltip';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
+import { ItemIcon } from '../items/ItemIcon';
+import { ItemTooltipBody } from '../items/ItemTooltip';
 import { useHouseVisit, useHousing, useHousingAction } from './api';
 import { IsoRoom, type Ghost } from './IsoRoom';
 import './housing.css';
@@ -70,55 +71,49 @@ function VisitPage({ owner }: { owner: string }) {
   if (!characterId) return <Navigate to="/" replace />;
   const h = visit.data;
   return (
-    <div className="screen-body">
-      <div className="contain stack house" data-testid="house-visit">
-        <PageHeader
-          back="/house"
-          title={h ? `${h.owner}'s house` : 'A house'}
-          lead={h ? `In ${h.capital}.` : ''}
-          actions={
-            <Link className="btn btn-sm" to="/house">
-              Back to the district
-            </Link>
-          }
-        />
-        <FormError error={visit.error ?? buy.error} />
-        {h && h.salePrice !== null && !housing.data?.house && (
-          <section className="panel row house-for-sale">
-            <span>
-              This house is <strong>for sale: {h.salePrice} gold</strong>, with everything inside.
-            </span>
-            <button
-              className="btn btn-primary"
-              disabled={buy.isPending || (housing.data?.gold ?? 0) < h.salePrice}
-              onClick={() =>
-                buy.mutate(
-                  { path: 'buy-house', body: { owner: h.owner } },
-                  { onSuccess: () => navigate('/house') },
-                )
-              }
-            >
-              Buy it
-            </button>
-          </section>
-        )}
-        {h &&
-          (h.stage < h.stages.length ? (
-            <p className="muted">
-              Still being built ({h.stage}/{h.stages.length}).
-            </p>
-          ) : (
-            <div className="panel house-room">
-              <IsoRoom
-                size={h.room.size}
-                floor={h.room.floor}
-                wall={h.room.wall}
-                pieces={h.furniture}
-              />
-            </div>
-          ))}
-      </div>
-    </div>
+    <Page
+      back="/house"
+      title={h ? `${h.owner}'s house` : 'A house'}
+      lead={h ? `In ${h.capital}.` : ''}
+      className="house"
+      testId="house-visit"
+    >
+      <FormError error={visit.error ?? buy.error} />
+      {h && h.salePrice !== null && !housing.data?.house && (
+        <section className="panel row house-for-sale">
+          <span>
+            This house is <strong>for sale: {h.salePrice} gold</strong>, with everything inside.
+          </span>
+          <button
+            className="btn btn-primary"
+            disabled={buy.isPending || (housing.data?.gold ?? 0) < h.salePrice}
+            onClick={() =>
+              buy.mutate(
+                { path: 'buy-house', body: { owner: h.owner } },
+                { onSuccess: () => navigate('/house') },
+              )
+            }
+          >
+            Buy it
+          </button>
+        </section>
+      )}
+      {h &&
+        (h.stage < h.stages.length ? (
+          <p className="muted">
+            Still being built ({h.stage}/{h.stages.length}).
+          </p>
+        ) : (
+          <div className="panel house-room">
+            <IsoRoom
+              size={h.room.size}
+              floor={h.room.floor}
+              wall={h.room.wall}
+              pieces={h.furniture}
+            />
+          </div>
+        ))}
+    </Page>
   );
 }
 
@@ -196,365 +191,354 @@ function MyHouse() {
   const piece = house?.furniture.find((p) => p.id === selected) ?? null;
 
   return (
-    <div className="screen-body">
-      <div className="contain stack house" data-testid="house">
-        <PageHeader
-          back="/home"
-          title={house ? 'Your house' : 'Residential district'}
-          lead={
-            house
-              ? `In ${house.capital}.`
-              : d.capital
-                ? `Buy a lot in ${d.capital} and build your own house.`
-                : 'Houses are in the capitals.'
-          }
-          actions={
-            <span className="city-purse">
-              <Icon name="coin" /> {d.gold} gold
-            </span>
-          }
-        />
-        <FormError error={housing.error ?? action.error} />
+    <Page
+      title={house ? 'Your house' : 'Residential district'}
+      lead={
+        house
+          ? `In ${house.capital}.`
+          : d.capital
+            ? `Buy a lot in ${d.capital} and build your own house.`
+            : 'Houses are in the capitals.'
+      }
+      actions={
+        <span className="city-purse">
+          <Icon name="coin" /> {d.gold} gold
+        </span>
+      }
+      className="house"
+      testId="house"
+    >
+      <FormError error={housing.error ?? action.error} />
 
-        {!house && d.capital && (
-          <section className="panel stack house-lot" data-testid="buy-lot">
-            <strong>A lot in {d.capital}</strong>
-            <span className="muted small">
-              Then build it in stages with materials from the professions: foundations, walls, roof.
-              A finished house has a room to decorate and show your friends.
-            </span>
-            <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+      {!house && d.capital && (
+        <section className="panel stack house-lot" data-testid="buy-lot">
+          <strong>A lot in {d.capital}</strong>
+          <span className="muted small">
+            Then build it in stages with materials from the professions: foundations, walls, roof. A
+            finished house has a room to decorate and show your friends.
+          </span>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <button
+              className="btn btn-primary"
+              disabled={action.isPending || d.gold < d.plotPrice}
+              onClick={() => run('plot')}
+            >
+              Buy a lot and build · {d.plotPrice} gold
+            </button>
+            {/* Request #129: a finished house straight away (dearer). */}
+            <button
+              className="btn"
+              data-testid="buy-ready-house"
+              disabled={action.isPending || d.gold < d.readyHousePrice}
+              onClick={() => run('ready')}
+            >
+              Buy a finished house · {d.readyHousePrice} gold
+            </button>
+          </div>
+          {d.district.some((h) => h.salePrice !== null) && (
+            <>
+              <strong>Houses for sale here</strong>
+              <ul className="house-sales">
+                {d.district
+                  .filter((h) => h.salePrice !== null)
+                  .map((h) => (
+                    <li key={h.owner}>
+                      <span>
+                        <strong>{h.owner}'s house</strong>{' '}
+                        <span className="muted small">
+                          {h.roomSize} × {h.roomSize} room · {h.furniture} pieces of furniture
+                          included
+                        </span>
+                      </span>
+                      <Link className="btn btn-sm" to={`/house/${encodeURIComponent(h.owner)}`}>
+                        Look inside
+                      </Link>
+                      <button
+                        className="btn btn-sm btn-primary"
+                        disabled={action.isPending || d.gold < (h.salePrice ?? 0)}
+                        onClick={() => run('buy-house', { owner: h.owner })}
+                      >
+                        Buy · {h.salePrice} gold
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      {house && !d.atHouse && (
+        <p className="muted">
+          Your house is in <strong>{house.capital}</strong>. Travel there to build or decorate.
+        </p>
+      )}
+
+      {house && !finished && (
+        <section className="panel stack" data-testid="house-build">
+          <ol className="house-stages">
+            {house.stages.map((s, i) => (
+              <li key={s.id} data-done={s.done} data-next={i === house.stage || undefined}>
+                {s.done ? '✓ ' : ''}
+                {s.name}
+              </li>
+            ))}
+          </ol>
+          {house.nextStage && (
+            <>
+              <strong>Next: {house.nextStage.name}</strong>
+              <span className="muted small">{house.nextStage.description}</span>
+              <Cost cost={house.nextStage} gold={d.gold} hover={hover} />
               <button
                 className="btn btn-primary"
-                disabled={action.isPending || d.gold < d.plotPrice}
-                onClick={() => run('plot')}
+                disabled={action.isPending || !d.atHouse || !ready(house.nextStage, d.gold)}
+                onClick={() => run('build')}
               >
-                Buy a lot and build · {d.plotPrice} gold
+                Build {house.nextStage.name.toLowerCase()}
               </button>
-              {/* Request #129: a finished house straight away (dearer). */}
-              <button
-                className="btn"
-                data-testid="buy-ready-house"
-                disabled={action.isPending || d.gold < d.readyHousePrice}
-                onClick={() => run('ready')}
-              >
-                Buy a finished house · {d.readyHousePrice} gold
-              </button>
+            </>
+          )}
+        </section>
+      )}
+
+      {house && finished && (
+        <div className="house-layout">
+          <div className="panel house-room" onPointerLeave={() => setAt(null)}>
+            <IsoRoom
+              size={house.room.size}
+              floor={house.room.floor}
+              wall={house.room.wall}
+              pieces={house.furniture}
+              ghost={ghost}
+              selectedId={selected}
+              hiddenId={placing?.pieceId ?? null}
+              placing={!!placing}
+              onTile={onTile}
+              onHover={(x, y) => setAt({ x, y })}
+              onPiece={(id) => d.atHouse && setSelected(id === selected ? null : id)}
+            />
+            <div className="house-toolbar">
+              {placing ? (
+                <>
+                  <span className="small">
+                    Placing <strong>{furnitureName(placing.defId)}</strong> — click the floor.
+                  </span>
+                  <button className="btn btn-sm" onClick={turn}>
+                    Turn (R)
+                  </button>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setPlacing(null)}>
+                    Cancel
+                  </button>
+                </>
+              ) : piece ? (
+                <>
+                  <span className="small">
+                    <strong>{piece.name}</strong>
+                    {piece.craftedBy ? ` · made by ${piece.craftedBy}` : ''}
+                  </span>
+                  <button
+                    className="btn btn-sm"
+                    disabled={action.isPending}
+                    onClick={() => {
+                      const def = furnitureOf(piece.defId);
+                      const next = (piece.rot + 1) % 4;
+                      if (
+                        def &&
+                        canPlace(house.room.size, house.furniture, {
+                          defId: piece.defId,
+                          x: piece.x,
+                          y: piece.y,
+                          rot: next,
+                          ignoreId: piece.id,
+                        })
+                      )
+                        run('move', { pieceId: piece.id, x: piece.x, y: piece.y, rot: next });
+                    }}
+                  >
+                    Turn
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setRot(piece.rot);
+                      setPlacing({ pieceId: piece.id, defId: piece.defId });
+                      setSelected(null);
+                    }}
+                  >
+                    Move
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    disabled={action.isPending}
+                    onClick={() => run('pickup', { pieceId: piece.id }, () => setSelected(null))}
+                  >
+                    Pick up
+                  </button>
+                </>
+              ) : (
+                <span className="muted small">
+                  {house.furniture.length}/{house.maxFurniture} pieces · click a piece to move it
+                </span>
+              )}
             </div>
-            {d.district.some((h) => h.salePrice !== null) && (
+          </div>
+
+          <aside className="panel stack house-side">
+            <Tabs
+              label="House"
+              value={tab}
+              onChange={setTab}
+              items={[
+                { id: 'furniture', label: `Your furniture (${d.bag.length})` },
+                { id: 'shop', label: 'Buy' },
+                { id: 'style', label: 'Style' },
+                { id: 'room', label: 'Room' },
+              ]}
+            />
+            {tab === 'furniture' && (
               <>
-                <strong>Houses for sale here</strong>
-                <ul className="house-sales">
-                  {d.district
-                    .filter((h) => h.salePrice !== null)
-                    .map((h) => (
-                      <li key={h.owner}>
-                        <span>
-                          <strong>{h.owner}'s house</strong>{' '}
-                          <span className="muted small">
-                            {h.roomSize} × {h.roomSize} room · {h.furniture} pieces of furniture
-                            included
-                          </span>
-                        </span>
-                        <Link className="btn btn-sm" to={`/house/${encodeURIComponent(h.owner)}`}>
-                          Look inside
-                        </Link>
-                        <button
-                          className="btn btn-sm btn-primary"
-                          disabled={action.isPending || d.gold < (h.salePrice ?? 0)}
-                          onClick={() => run('buy-house', { owner: h.owner })}
-                        >
-                          Buy · {h.salePrice} gold
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              </>
-            )}
-          </section>
-        )}
-
-        {house && !d.atHouse && (
-          <p className="muted">
-            Your house is in <strong>{house.capital}</strong>. Travel there to build or decorate.
-          </p>
-        )}
-
-        {house && !finished && (
-          <section className="panel stack" data-testid="house-build">
-            <ol className="house-stages">
-              {house.stages.map((s, i) => (
-                <li key={s.id} data-done={s.done} data-next={i === house.stage || undefined}>
-                  {s.done ? '✓ ' : ''}
-                  {s.name}
-                </li>
-              ))}
-            </ol>
-            {house.nextStage && (
-              <>
-                <strong>Next: {house.nextStage.name}</strong>
-                <span className="muted small">{house.nextStage.description}</span>
-                <Cost cost={house.nextStage} gold={d.gold} hover={hover} />
-                <button
-                  className="btn btn-primary"
-                  disabled={action.isPending || !d.atHouse || !ready(house.nextStage, d.gold)}
-                  onClick={() => run('build')}
-                >
-                  Build {house.nextStage.name.toLowerCase()}
-                </button>
-              </>
-            )}
-          </section>
-        )}
-
-        {house && finished && (
-          <div className="house-layout">
-            <div className="panel house-room" onPointerLeave={() => setAt(null)}>
-              <IsoRoom
-                size={house.room.size}
-                floor={house.room.floor}
-                wall={house.room.wall}
-                pieces={house.furniture}
-                ghost={ghost}
-                selectedId={selected}
-                hiddenId={placing?.pieceId ?? null}
-                placing={!!placing}
-                onTile={onTile}
-                onHover={(x, y) => setAt({ x, y })}
-                onPiece={(id) => d.atHouse && setSelected(id === selected ? null : id)}
-              />
-              <div className="house-toolbar">
-                {placing ? (
-                  <>
-                    <span className="small">
-                      Placing <strong>{furnitureName(placing.defId)}</strong> — click the floor.
-                    </span>
-                    <button className="btn btn-sm" onClick={turn}>
-                      Turn (R)
-                    </button>
-                    <button className="btn btn-sm btn-ghost" onClick={() => setPlacing(null)}>
-                      Cancel
-                    </button>
-                  </>
-                ) : piece ? (
-                  <>
-                    <span className="small">
-                      <strong>{piece.name}</strong>
-                      {piece.craftedBy ? ` · made by ${piece.craftedBy}` : ''}
-                    </span>
+                {d.bag.length === 0 && (
+                  <p className="muted small">
+                    No furniture in your bag. Buy some, craft it (Carpentry, Tailoring,
+                    Blacksmithing…) or win trophies from Rift bosses.
+                  </p>
+                )}
+                <div className="house-grid">
+                  {d.bag.map((i) => (
                     <button
-                      className="btn btn-sm"
-                      disabled={action.isPending}
+                      key={i.id}
+                      type="button"
+                      className="house-item"
+                      aria-label={`Place ${i.name}`}
+                      aria-pressed={placing?.itemId === i.id}
+                      disabled={!d.atHouse}
+                      {...hover.props(i)}
                       onClick={() => {
-                        const def = furnitureOf(piece.defId);
-                        const next = (piece.rot + 1) % 4;
-                        if (
-                          def &&
-                          canPlace(house.room.size, house.furniture, {
-                            defId: piece.defId,
-                            x: piece.x,
-                            y: piece.y,
-                            rot: next,
-                            ignoreId: piece.id,
-                          })
-                        )
-                          run('move', { pieceId: piece.id, x: piece.x, y: piece.y, rot: next });
-                      }}
-                    >
-                      Turn
-                    </button>
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => {
-                        setRot(piece.rot);
-                        setPlacing({ pieceId: piece.id, defId: piece.defId });
+                        setRot(0);
                         setSelected(null);
+                        setPlacing({ itemId: i.id, defId: i.defId });
                       }}
                     >
-                      Move
+                      <ItemIcon item={i} />
                     </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {tab === 'shop' && (
+              <div className="house-shop">
+                {d.shop.map((s) => (
+                  <div key={s.item.defId} className="house-offer" {...hover.props(s.item)}>
+                    <span className="house-item">
+                      <ItemIcon item={s.item} />
+                    </span>
+                    <span className="small">{s.item.name}</span>
                     <button
                       className="btn btn-sm"
-                      disabled={action.isPending}
-                      onClick={() => run('pickup', { pieceId: piece.id }, () => setSelected(null))}
+                      disabled={action.isPending || d.gold < s.price}
+                      onClick={() => run('buy', { defId: s.item.defId })}
                     >
-                      Pick up
+                      <Icon name="coin" /> {s.price}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {tab === 'style' && (
+              <div className="stack">
+                <span className="small">Floor</span>
+                <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
+                  {d.floors.map((f) => (
+                    <button
+                      key={f.id}
+                      className={`btn btn-sm${house.room.floor === f.id ? ' btn-primary' : ''}`}
+                      disabled={action.isPending || !d.atHouse}
+                      onClick={() => run('style', { floor: f.id, wall: house.room.wall })}
+                    >
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+                <span className="small">Walls</span>
+                <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
+                  {d.walls.map((w) => (
+                    <button
+                      key={w.id}
+                      className={`btn btn-sm${house.room.wall === w.id ? ' btn-primary' : ''}`}
+                      disabled={action.isPending || !d.atHouse}
+                      onClick={() => run('style', { floor: house.room.floor, wall: w.id })}
+                    >
+                      {w.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {tab === 'room' && (
+              <div className="stack">
+                <span className="small">
+                  Room: {house.room.size} × {house.room.size} tiles
+                </span>
+                {house.nextRoom ? (
+                  <>
+                    <strong>
+                      {house.nextRoom.name} ({house.nextRoom.size} × {house.nextRoom.size})
+                    </strong>
+                    <Cost cost={house.nextRoom} gold={d.gold} hover={hover} />
+                    <button
+                      className="btn btn-primary"
+                      disabled={action.isPending || !d.atHouse || !ready(house.nextRoom, d.gold)}
+                      onClick={() => run('expand')}
+                    >
+                      Build it
                     </button>
                   </>
                 ) : (
-                  <span className="muted small">
-                    {house.furniture.length}/{house.maxFurniture} pieces · click a piece to move it
-                  </span>
+                  <span className="muted small">Your room is as big as it gets.</span>
                 )}
-              </div>
-            </div>
-
-            <aside className="panel stack house-side">
-              <nav className="adm-tabs" role="tablist">
-                {(
-                  [
-                    ['furniture', `Your furniture (${d.bag.length})`],
-                    ['shop', 'Buy'],
-                    ['style', 'Style'],
-                    ['room', 'Room'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    role="tab"
-                    aria-selected={tab === id}
-                    className={`btn btn-sm${tab === id ? ' btn-primary' : ' btn-ghost'}`}
-                    onClick={() => setTab(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
-              {tab === 'furniture' && (
-                <>
-                  {d.bag.length === 0 && (
-                    <p className="muted small">
-                      No furniture in your bag. Buy some, craft it (Carpentry, Tailoring,
-                      Blacksmithing…) or win trophies from Rift bosses.
-                    </p>
-                  )}
-                  <div className="house-grid">
-                    {d.bag.map((i) => (
-                      <button
-                        key={i.id}
-                        type="button"
-                        className="house-item"
-                        aria-label={`Place ${i.name}`}
-                        aria-pressed={placing?.itemId === i.id}
-                        disabled={!d.atHouse}
-                        {...hover.props(i)}
-                        onClick={() => {
-                          setRot(0);
-                          setSelected(null);
-                          setPlacing({ itemId: i.id, defId: i.defId });
-                        }}
-                      >
-                        <ItemIcon item={i} />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              {tab === 'shop' && (
-                <div className="house-shop">
-                  {d.shop.map((s) => (
-                    <div key={s.item.defId} className="house-offer" {...hover.props(s.item)}>
-                      <span className="house-item">
-                        <ItemIcon item={s.item} />
-                      </span>
-                      <span className="small">{s.item.name}</span>
-                      <button
-                        className="btn btn-sm"
-                        disabled={action.isPending || d.gold < s.price}
-                        onClick={() => run('buy', { defId: s.item.defId })}
-                      >
-                        <Icon name="coin" /> {s.price}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {tab === 'style' && (
-                <div className="stack">
-                  <span className="small">Floor</span>
-                  <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
-                    {d.floors.map((f) => (
-                      <button
-                        key={f.id}
-                        className={`btn btn-sm${house.room.floor === f.id ? ' btn-primary' : ''}`}
-                        disabled={action.isPending || !d.atHouse}
-                        onClick={() => run('style', { floor: f.id, wall: house.room.wall })}
-                      >
-                        {f.name}
-                      </button>
-                    ))}
-                  </div>
-                  <span className="small">Walls</span>
-                  <div className="row" style={{ flexWrap: 'wrap', gap: 4 }}>
-                    {d.walls.map((w) => (
-                      <button
-                        key={w.id}
-                        className={`btn btn-sm${house.room.wall === w.id ? ' btn-primary' : ''}`}
-                        disabled={action.isPending || !d.atHouse}
-                        onClick={() => run('style', { floor: house.room.floor, wall: w.id })}
-                      >
-                        {w.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {tab === 'room' && (
-                <div className="stack">
-                  <span className="small">
-                    Room: {house.room.size} × {house.room.size} tiles
-                  </span>
-                  {house.nextRoom ? (
-                    <>
-                      <strong>
-                        {house.nextRoom.name} ({house.nextRoom.size} × {house.nextRoom.size})
-                      </strong>
-                      <Cost cost={house.nextRoom} gold={d.gold} hover={hover} />
-                      <button
-                        className="btn btn-primary"
-                        disabled={action.isPending || !d.atHouse || !ready(house.nextRoom, d.gold)}
-                        onClick={() => run('expand')}
-                      >
-                        Build it
-                      </button>
-                    </>
-                  ) : (
-                    <span className="muted small">Your room is as big as it gets.</span>
-                  )}
-                  <SellHouse
-                    price={house.salePrice}
-                    busy={action.isPending || !d.atHouse}
-                    onSell={(price) => run('sell', { price })}
-                  />
-                </div>
-              )}
-            </aside>
-          </div>
-        )}
-
-        {d.capital && (
-          <section className="panel stack" data-testid="district">
-            <div className="panel-title">
-              <span>Houses in {d.capital}</span>
-            </div>
-            {d.district.length === 0 ? (
-              <p className="muted small">No other houses here yet.</p>
-            ) : (
-              <div className="house-district">
-                {d.district.map((h) => (
-                  <button
-                    key={h.owner}
-                    className="btn btn-sm"
-                    data-friend={h.friend || undefined}
-                    onClick={() => navigate(`/house/${encodeURIComponent(h.owner)}`)}
-                  >
-                    {h.friend ? '★ ' : ''}
-                    {h.owner}
-                    {h.finished ? '' : ' (building)'}
-                    {h.salePrice !== null ? ` · for sale ${h.salePrice}g` : ''}
-                  </button>
-                ))}
+                <SellHouse
+                  price={house.salePrice}
+                  busy={action.isPending || !d.atHouse}
+                  onSell={(price) => run('sell', { price })}
+                />
               </div>
             )}
-          </section>
-        )}
-      </div>
+          </aside>
+        </div>
+      )}
+
+      {d.capital && (
+        <section className="panel stack" data-testid="district">
+          <div className="panel-title">
+            <span>Houses in {d.capital}</span>
+          </div>
+          {d.district.length === 0 ? (
+            <p className="muted small">No other houses here yet.</p>
+          ) : (
+            <div className="house-district">
+              {d.district.map((h) => (
+                <button
+                  key={h.owner}
+                  className="btn btn-sm"
+                  data-friend={h.friend || undefined}
+                  onClick={() => navigate(`/house/${encodeURIComponent(h.owner)}`)}
+                >
+                  {h.friend ? '★ ' : ''}
+                  {h.owner}
+                  {h.finished ? '' : ' (building)'}
+                  {h.salePrice !== null ? ` · for sale ${h.salePrice}g` : ''}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       {hover.hover && (
         <Tooltip anchor={hover.hover.rect}>
           <ItemTooltipBody item={hover.hover.value} />
         </Tooltip>
       )}
-    </div>
+    </Page>
   );
 }
 

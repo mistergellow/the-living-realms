@@ -25,7 +25,6 @@
 }
 :root .page-title,
 :root .logo,
-:root .place-caption h1,
 :root .sheet-name,
 :root .form-title {
   font-family: var(--font-title);
@@ -151,10 +150,8 @@
 
 /* ---------- labels: true small caps instead of tracked capitals ---------- */
 :root .field label,
-:root .field-label,
 :root .legend,
-:root .place-kind,
-:root .hero-stats span {
+:root .place-kind {
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 500;
@@ -275,58 +272,7 @@
 }
 
 /* ---------- HUD placeholder: top plates, hub actions, bottom navigation ---------- */
-:root .profile-plate,
-:root .res-pill,
-:root .world-chip,
-:root .icon-btn,
-:root .place-action {
-  background: var(--grain), linear-gradient(180deg, rgb(26 21 16 / 0.96), rgb(10 8 6 / 0.97));
-  border: 1px solid #3a3128;
-  border-radius: var(--radius-sm);
-  backdrop-filter: none;
-  box-shadow:
-    0 0 0 1px var(--ink),
-    inset 0 1px 0 rgb(226 214 187 / 0.06),
-    0 3px 10px rgb(0 0 0 / 0.6);
-}
-:root .res-pill .icon,
-:root .place-action .icon {
-  color: var(--torch);
-}
-:root .res-pill strong {
-  font-family: var(--font-display);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-:root .world-chip > span:first-child {
-  font-family: var(--font-title);
-  font-weight: 600;
-  font-size: 1rem;
-  font-variant: normal;
-}
-:root a.place-action:hover,
-:root .profile-plate:hover,
-:root .icon-btn:hover {
-  border-color: var(--gold-3);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    0 0 0.9rem rgb(208 145 47 / 0.3);
-}
-:root .place-action strong {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  color: var(--bone);
-}
 /* Hub actions: the icon sits in a square iron socket. */
-:root .place-action .icon {
-  box-sizing: content-box;
-  padding: 0.5rem;
-  border-radius: 0;
-  background: radial-gradient(circle at 50% 40%, #2c2219, #0a0806 80%);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    0 0 0 2px #4b3f31,
-    inset 0 0 0.6rem rgb(0 0 0 / 0.9);
-}
 :root .game-nav {
   background: var(--grain), linear-gradient(180deg, rgb(16 12 9 / 0.95), rgb(5 4 3 / 0.99));
   border-top: 2px solid #2c251e;
@@ -499,24 +445,6 @@
   overflow: visible;
 }
 
-/* ---------- tabs / chips ---------- */
-:root .chip-btn {
-  border-color: #2f2720;
-  border-radius: var(--radius-sm);
-  background: #0a0806;
-  font-family: var(--font-display);
-  color: var(--text-muted);
-}
-:root .chip-btn:hover {
-  color: var(--bone);
-}
-:root .chip-btn[aria-selected='true'],
-:root .chip-btn[aria-pressed='true'] {
-  border-color: var(--torch);
-  color: var(--torch-hi);
-  background: rgb(208 145 47 / 0.1);
-}
-
 /*
  * Request #59: no page ever scrolls. A screen fills the window; its panels
  * share the height and scroll inside themselves when their content is long.
@@ -537,13 +465,9 @@
 :root .screen-body > .contain > * > * {
   min-height: 0;
 }
-:root .screen-body > .contain > :is(h1, h2, header, nav, p, .row, form, .grid-tools, .form-error) {
-  flex-shrink: 0;
-}
 :root .screen-body .panel {
   overflow: auto;
 }
-:root .screen-body .panel:has(> .pane-scroll),
 :root .screen-body .panel:has(> .bag-scroll) {
   overflow: hidden;
 }
@@ -663,7 +587,8 @@
 }
 
 /* Request #64: pages with little on them stay a readable width, centred. */
-:root .screen-body > .contain.narrow {
+:root .screen-body > .contain.narrow,
+:root .screen-body > .contain[data-width='narrow'] {
   max-width: min(100%, 60rem);
 }
 
@@ -688,12 +613,6 @@
 .tip-yours {
   font-size: 1.05rem;
 }
-/* Request #66: a failed attempt reads as a failure. */
-:root .city-message[data-ok='false'] {
-  border-left-color: var(--danger);
-  color: #ffb3a7;
-}
-
 /* ======================================================================
  * Request #69 — layout and usability pass
  * ==================================================================== */
@@ -724,50 +643,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* Tabs between sibling pages (Allies: Friends / Guild). */
-.page-tabs {
-  display: flex;
-  gap: var(--space-1);
-  border-bottom: 2px solid #2c251e;
-  flex-shrink: 0;
-}
-.page-tab {
-  padding: 0.45rem 1.1rem;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-}
-.page-tab:hover {
-  color: var(--bone);
-}
-.page-tab.active {
-  color: var(--torch-hi);
-  border-bottom-color: var(--blood-hi);
-}
-
-/* Labelled resources in the top bar. */
-:root .res-pill {
-  gap: 0.55rem;
-}
-.res-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.05;
-}
-.res-text small {
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  color: var(--text-faint);
-}
-:root .res-pill .res-text strong {
-  min-width: 0;
-  text-align: left;
-}
-
 /* Newcomer's next step on the hex screen. */
 .next-step {
   display: flex;
@@ -826,31 +701,16 @@
   grid-template-columns: minmax(0, 1.5fr) minmax(18rem, 1fr);
   gap: var(--hud-gap);
 }
-.rifts-main,
-.rifts-side {
+.rifts-main {
   min-height: 0;
 }
-.rifts-main > *,
-.rifts-side > * {
+.rifts-main > * {
   flex-shrink: 0;
-}
-.rifts-side {
-  display: flex;
-  flex-direction: column;
-}
-:root .rifts-side .rift-sites-panel {
-  flex: 1 1 auto;
-  flex-shrink: 1;
-  min-height: 10rem;
-  overflow-y: auto;
 }
 @media (max-width: 56.25em) {
   .rifts-layout {
     flex: none;
     grid-template-columns: minmax(0, 1fr);
-  }
-  :root .rifts-side .rift-sites-panel {
-    max-height: 22rem;
   }
 }
 :root .rift-portal {
@@ -868,45 +728,12 @@
   );
 }
 
-/* The hero sheet: the figure fills its stage. */
-:root .doll-center {
-  height: 100%;
-}
-:root .hero-stage {
-  flex: 1;
-  min-height: 9rem;
-  overflow: hidden;
-}
-:root .hero-stage > .avatar {
-  height: 100% !important;
-  width: auto !important;
-  max-height: min(18rem, 32vh);
-}
-
 /* Phones: the top bar stays one row; resources keep their numbers only. */
 @media (max-width: 40em) {
   :root .game-top {
     flex-wrap: nowrap;
     gap: 0.3rem;
     padding: 0.4rem 0.4rem 0;
-  }
-  :root .game-top .profile-text,
-  :root .res-pill-quiet,
-  .res-text small {
-    display: none;
-  }
-  :root .profile-plate,
-  :root .res-pill,
-  :root .icon-btn {
-    height: 2.6rem;
-    padding: 0 0.4rem;
-  }
-  :root .icon-btn {
-    width: 2.6rem;
-  }
-  :root .res-pill .icon {
-    width: 1.05rem;
-    height: 1.05rem;
   }
   .next-step .muted {
     display: none;
@@ -932,19 +759,18 @@
   scrollbar-gutter: stable;
 }
 /* Numbers that change (AP, gold, timers) keep their width. */
-:root .res-pill strong,
 :root .timer,
 :root .bar > em {
   font-variant-numeric: lining-nums tabular-nums;
 }
 /* The hero sheet inside the game frame: name and tabs on one line. */
-.sheet-tabs .sheet-header {
+.tabs .sheet-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-right: var(--space-4);
 }
-.sheet-tabs .sheet-header h1 {
+.tabs .sheet-header h1 {
   font-family: var(--font-title);
   font-size: 1.6rem;
   line-height: 1;
@@ -965,12 +791,10 @@
     min-height: auto;
     flex-shrink: 0;
   }
-  :root .screen-body .panel,
-  :root .rifts-side .rift-sites-panel {
+  :root .screen-body .panel {
     overflow: visible;
     max-height: none;
   }
-  :root .equip-grid,
   :root .sk-main {
     flex: none;
     grid-template-rows: none;
@@ -1009,9 +833,6 @@
     grid-template-rows: auto auto;
     overflow-y: auto;
     scrollbar-gutter: stable;
-  }
-  :root .place-main {
-    overflow: visible;
   }
   :root .hex-chat {
     height: 20rem;

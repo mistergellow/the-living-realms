@@ -2,10 +2,11 @@ import { RARITY_NAMES } from '@realms/game-core';
 import type { ItemDto, LootChoiceDto, LootRollDto, RunDto } from '@realms/shared';
 import { useEffect, useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
-import { useHover } from '../characters/sheet/drag';
+import { useHover } from '../../shared/ui/Tooltip';
 import { itemKindText, LootIcon, LootTooltip } from './LootList';
 import { useActiveCharacter } from '../characters/active-character';
 import { useLootChoice } from './api';
+import './rifts.css';
 
 /*
  * Request #95: the group's loot roll, WoW style. Each boss drop is shown with

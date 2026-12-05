@@ -23,12 +23,6 @@ export function customItemDef(id: string): ItemDef | undefined {
 export function customAbilityDef(id: string): AbilityDef | undefined {
   return abilities.get(id);
 }
-export function listCustomItemDefs(): ItemDef[] {
-  return [...items.values()];
-}
-export function listCustomAbilityDefs(): AbilityDef[] {
-  return [...abilities.values()];
-}
 
 export function toCustomItemDef(d: CustomItemDto): ItemDef {
   return {

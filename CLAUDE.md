@@ -47,7 +47,8 @@ eventos virão em fases futuras (ver ROADMAP.md).
 ## Mapa rápido do código
 
 ```
-apps/web          React + Vite (features/auth, characters, world; combat reservado)
+apps/web          React + Vite: features/<contexto> (people, city, market, items, combat, rifts…);
+                  shared/ui = peças comuns (Page, Tabs, SearchBox/FilterChips, Loading, Tooltip)
 apps/server       Fastify: API HTTP + gateway WebSocket (modules/*, realtime/*)
 apps/worker       Simulação do mundo (tick, eleição de líder, manutenção)
 packages/shared   Contratos: schemas zod, DTOs, protocolo WS, códigos de erro

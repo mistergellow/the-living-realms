@@ -9,7 +9,7 @@ import {
 import { ATTRIBUTE_KEYS, type AttributeKey, type Attributes } from '@realms/shared';
 import type { ReactNode } from 'react';
 import { Rich } from '../../shared/ui/Rich';
-import { Tooltip, useHover } from './sheet/drag';
+import { Tooltip, useHover } from '../../shared/ui/Tooltip';
 import './attributes.css';
 
 /*
@@ -100,7 +100,9 @@ export function AttributeBoard(props: {
                   <i key={j} data-on={score > base + j || undefined} />
                 ))}
                 {gear > 0 &&
-                  Array.from({ length: Math.min(gear, 6) }, (_, j) => <i key={`g${j}`} data-gear />)}
+                  Array.from({ length: Math.min(gear, 6) }, (_, j) => (
+                    <i key={`g${j}`} data-gear />
+                  ))}
               </div>
               <div className="attr-value">
                 {pick && (

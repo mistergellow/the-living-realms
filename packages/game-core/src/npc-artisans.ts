@@ -39,7 +39,7 @@ export interface NpcArtisanDef {
   maxRank: number;
 }
 
-/** Request #177: the artisans come from the NPC registry (database). */
+/** Request #179: the artisans come from the NPC registry (database). */
 const toArtisan = (n: NpcDef): NpcArtisanDef => ({
   id: n.id,
   name: n.name,

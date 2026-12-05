@@ -1,27 +1,20 @@
 import { createBrowserRouter, Link, Navigate } from 'react-router';
-import { MarketPage } from '../features/city/CityPage';
-import { PeoplePage } from '../features/city/Locals';
 import { GuestOnly, RequireAuth } from '../features/auth/guards';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
-import { CharacterCreatePage } from '../features/characters/CharacterCreatePage';
-import { CharacterSelectPage } from '../features/characters/CharacterSelectPage';
-import { CharacterSheetPage, HeroPage } from '../features/characters/CharacterSheetPage';
 import { PlayEntry } from '../features/characters/PlayEntry';
-import { WorldPage } from '../features/world/WorldPage';
-import { RiftsPage } from '../features/rifts/RiftsPage';
-import { RunPage } from '../features/rifts/RunPage';
-import { ProfessionsPage } from '../features/professions/ProfessionsPage';
-import { InspectPage } from '../features/professions/InspectPage';
-import { WorldBossPage } from '../features/worldboss/WorldBossPage';
-import { HousePage } from '../features/housing/HousePage';
-import { CityPage } from '../features/city/CityPage';
-import { LobbyPage } from '../features/rifts/LobbyPage';
-import { GuildPage } from '../features/guild/GuildPage';
 import { Screen } from '../shared/ui/Screen';
 import { GameShell } from '../features/game/GameShell';
-import { HomePage } from '../features/game/HomePage';
-import { AdminPage } from '../features/admin/AdminPage';
+import { FullPageMessage } from '../shared/ui/FullPageMessage';
+import type { ComponentType } from 'react';
+
+/**
+ * Request #178: every page but the front door is its own chunk, loaded when
+ * it is first opened (the first screen no longer downloads the whole game).
+ */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return async () => ({ Component: (await load())[name] });
+}
 
 /*
  * Route map
@@ -41,66 +34,135 @@ import { AdminPage } from '../features/admin/AdminPage';
  */
 export const router = createBrowserRouter([
   {
-    element: <GuestOnly />,
+    // Shown while the first page's chunk loads.
+    hydrateFallbackElement: <FullPageMessage>Loading…</FullPageMessage>,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-    ],
-  },
-  {
-    element: <RequireAuth />,
-    children: [
-      { path: '/', element: <PlayEntry /> },
-      { path: '/characters', element: <CharacterSelectPage /> },
-      { path: '/characters/new', element: <CharacterCreatePage /> },
-      { path: '/characters/:id', element: <CharacterSheetPage /> },
-      { path: '/admin', element: <AdminPage /> },
       {
-        // In-game frame: world connection, top bar, bottom navigation.
-        element: <GameShell />,
+        element: <GuestOnly />,
         children: [
-          { path: '/home', element: <HomePage /> },
-          { path: '/hero', element: <HeroPage /> },
-          { path: '/world', element: <WorldPage /> },
-          { path: '/rifts', element: <RiftsPage /> },
-          // Request #145: friends are in the top-right Allies menu.
-          { path: '/friends', element: <Navigate to="/home" replace /> },
-          { path: '/guild', element: <GuildPage /> },
-          // Request #162: the people of your hex, on their own screen.
-          { path: '/people', element: <PeoplePage /> },
-          // Request #166: the market on its own page.
-          { path: '/market', element: <MarketPage /> },
-          { path: '/professions', element: <ProfessionsPage /> },
-          { path: '/professions/inspect/:name', element: <InspectPage /> },
-          { path: '/world-boss', element: <WorldBossPage /> },
-          { path: '/city/:tab', element: <CityPage /> },
-          // Request #128: houses (yours, and visits).
-          { path: '/house', element: <HousePage /> },
-          { path: '/house/:owner', element: <HousePage /> },
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <RegisterPage /> },
         ],
       },
-      { path: '/rifts/runs/:runId', element: <RunPage /> },
-      { path: '/rifts/lobbies/:lobbyId', element: <LobbyPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/', element: <PlayEntry /> },
+          {
+            path: '/characters',
+            lazy: page(
+              () => import('../features/characters/CharacterSelectPage'),
+              'CharacterSelectPage',
+            ),
+          },
+          {
+            path: '/characters/new',
+            lazy: page(
+              () => import('../features/characters/CharacterCreatePage'),
+              'CharacterCreatePage',
+            ),
+          },
+          {
+            path: '/characters/:id',
+            lazy: page(
+              () => import('../features/characters/CharacterSheetPage'),
+              'CharacterSheetPage',
+            ),
+          },
+          { path: '/admin', lazy: page(() => import('../features/admin/AdminPage'), 'AdminPage') },
+          {
+            // In-game frame: world connection, top bar, bottom navigation.
+            element: <GameShell />,
+            children: [
+              { path: '/home', lazy: page(() => import('../features/game/HomePage'), 'HomePage') },
+              {
+                path: '/hero',
+                lazy: page(() => import('../features/characters/CharacterSheetPage'), 'HeroPage'),
+              },
+              {
+                path: '/world',
+                lazy: page(() => import('../features/world/WorldPage'), 'WorldPage'),
+              },
+              {
+                path: '/rifts',
+                lazy: page(() => import('../features/rifts/RiftsPage'), 'RiftsPage'),
+              },
+              // Request #145: friends are in the top-right Allies menu.
+              { path: '/friends', element: <Navigate to="/home" replace /> },
+              {
+                path: '/guild',
+                lazy: page(() => import('../features/guild/GuildPage'), 'GuildPage'),
+              },
+              // Request #162: the people of your hex, on their own screen.
+              {
+                path: '/people',
+                lazy: page(() => import('../features/people/PeoplePage'), 'PeoplePage'),
+              },
+              // Request #166: the market on its own page.
+              {
+                path: '/market',
+                lazy: page(() => import('../features/market/MarketPage'), 'MarketPage'),
+              },
+              {
+                path: '/professions',
+                lazy: page(
+                  () => import('../features/professions/ProfessionsPage'),
+                  'ProfessionsPage',
+                ),
+              },
+              {
+                path: '/professions/inspect/:name',
+                lazy: page(() => import('../features/professions/InspectPage'), 'InspectPage'),
+              },
+              {
+                path: '/world-boss',
+                lazy: page(() => import('../features/worldboss/WorldBossPage'), 'WorldBossPage'),
+              },
+              {
+                path: '/city/:tab',
+                lazy: page(() => import('../features/city/CityPage'), 'CityPage'),
+              },
+              // Request #128: houses (yours, and visits).
+              {
+                path: '/house',
+                lazy: page(() => import('../features/housing/HousePage'), 'HousePage'),
+              },
+              {
+                path: '/house/:owner',
+                lazy: page(() => import('../features/housing/HousePage'), 'HousePage'),
+              },
+            ],
+          },
+          {
+            path: '/rifts/runs/:runId',
+            lazy: page(() => import('../features/rifts/RunPage'), 'RunPage'),
+          },
+          {
+            path: '/rifts/lobbies/:lobbyId',
+            lazy: page(() => import('../features/rifts/LobbyPage'), 'LobbyPage'),
+          },
+        ],
+      },
+      {
+        path: '*',
+        element: (
+          <Screen>
+            <main className="centered">
+              <div className="panel stack" style={{ textAlign: 'center', alignItems: 'center' }}>
+                <h1 className="logo" style={{ fontSize: '2rem' }}>
+                  Lost in the mists
+                </h1>
+                <p className="muted" style={{ margin: 0 }}>
+                  This place does not exist.
+                </p>
+                <Link className="btn btn-primary" to="/">
+                  Return
+                </Link>
+              </div>
+            </main>
+          </Screen>
+        ),
+      },
     ],
-  },
-  {
-    path: '*',
-    element: (
-      <Screen>
-        <main className="centered">
-          <div className="panel stack" style={{ textAlign: 'center', alignItems: 'center' }}>
-            <h1 className="logo" style={{ fontSize: '2rem' }}>
-              Lost in the mists
-            </h1>
-            <p className="muted" style={{ margin: 0 }}>
-              This place does not exist.
-            </p>
-            <Link className="btn btn-primary" to="/">
-              Return
-            </Link>
-          </div>
-        </main>
-      </Screen>
-    ),
   },
 ]);

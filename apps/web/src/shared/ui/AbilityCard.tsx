@@ -3,7 +3,6 @@ import {
   describeEffects,
   describeScaling,
   describeTargeting,
-  ELEMENT_NAMES,
   getAbility,
   getSkill,
   POSITION_RULES,
@@ -14,10 +13,11 @@ import {
   type AbilityEffect,
 } from '@realms/game-core';
 import type { ReactNode } from 'react';
-import { AbilityIcon, abilitySchool } from '../../features/rifts/AbilityIcon';
+import { AbilityIcon, abilitySchool } from './AbilityIcon';
 import { abilityEffectIcons } from './EffectIcon';
 import { Rich } from './Rich';
 import './ability-card.css';
+import { DamageType } from './DamageType';
 
 /*
  * Request #121: ONE card for every ability tooltip (combat bar, skills page,
@@ -110,8 +110,8 @@ export function AbilityCard({
         {a.manaCost > 0 && <span className="ac-chip ac-mana">{a.manaCost} Mana</span>}
         <span className="ac-chip">{describeTargeting(a.targeting)}</span>
         {element && (
-          <span className="ac-chip tip-element" data-element={element}>
-            {ELEMENT_NAMES[element]}
+          <span className="ac-chip">
+            <DamageType element={element} chip />
           </span>
         )}
       </div>

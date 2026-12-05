@@ -28,7 +28,7 @@ export const portraitUrl = (id: string, updatedAt: Date) =>
   `/api/npcs/${encodeURIComponent(id)}/portrait?v=${updatedAt.getTime()}`;
 
 /**
- * Request #177: the world's NPCs. The database is the source of truth; this
+ * Request #179: the world's NPCs. The database is the source of truth; this
  * service keeps the game-core NPC registry of this process in sync, seeds an
  * empty table with the default NPCs and tells the other instances to reload.
  */

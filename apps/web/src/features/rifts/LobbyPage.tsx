@@ -9,9 +9,10 @@ import { useActiveCharacter } from '../characters/active-character';
 import { CharacterToken } from '../characters/CharacterToken';
 import { useFriends } from '../social/api';
 import { useLobby, useLobbyActions } from './lobby-api';
-import './combat.css';
+import '../combat/combat.css';
 import { NationFlag } from '../../shared/ui/NationFlag';
 import { RankBadge } from '../../shared/ui/RankBadge';
+import './rifts.css';
 
 /** Party formation as in combat (request #35): one line of 4, back → front. */
 const COLUMNS = [

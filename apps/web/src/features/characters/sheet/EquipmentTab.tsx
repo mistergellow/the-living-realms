@@ -1,3 +1,4 @@
+import { FilterChips } from '../../../shared/ui/Filters';
 import {
   BASE_ATTRIBUTES,
   getItemDef,
@@ -18,14 +19,22 @@ import { CharacterAvatar } from '../../avatar/CharacterAvatar';
 import { offhandArtFor, weaponArtFor } from '../../avatar/weapon-art';
 import { AttributeBoard, useStatTips } from '../AttributeBoard';
 import { useAllocateAttributes, useEquipment, useResetAttributes } from '../api';
-import { DragGhost, Tooltip, useDragAndDrop, useHover } from './drag';
-import { GlyphSvg, ItemIcon, SLOT_GLYPH } from './ItemIcon';
-import { ItemTooltipBody } from './ItemTooltip';
-import { ITEM_FILTERS, itemMatches, type ItemFilter } from './item-filters';
-import { DropDialog, GridTools, ItemGrid, ItemMenu, parseCellKey, SplitDialog } from './ItemGrid';
+import { DragGhost, useDragAndDrop } from '../../items/drag';
+import { Tooltip, useHover } from '../../../shared/ui/Tooltip';
+import { GlyphSvg, ItemIcon, SLOT_GLYPH } from '../../items/ItemIcon';
+import { ItemTooltipBody } from '../../items/ItemTooltip';
+import { ITEM_FILTERS, itemMatches, type ItemFilter } from '../../items/item-filters';
+import {
+  DropDialog,
+  GridTools,
+  ItemGrid,
+  ItemMenu,
+  parseCellKey,
+  SplitDialog,
+} from '../../items/ItemGrid';
 import { useInventoryActions } from '../../city/api';
-import { LEFT_SLOTS, RIGHT_SLOTS, SLOT_LABELS } from './slots';
-import { useItemSelection } from './selection';
+import { LEFT_SLOTS, RIGHT_SLOTS, SLOT_LABELS } from '../../items/slots';
+import { useItemSelection } from '../../items/selection';
 import { useWorldStore } from '../../world/world-store';
 import { useToastMessage } from '../../../shared/ui/toast';
 
@@ -237,19 +246,12 @@ export function EquipmentTab({
             onSort={() => inv.sort.mutate('bag')}
             sortDisabled={busy}
           >
-            <div className="bag-filters" role="tablist" aria-label="Inventory filter">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  role="tab"
-                  aria-selected={filter === f.id}
-                  className="chip-btn"
-                  onClick={() => setFilter(f.id)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <FilterChips
+              options={FILTERS}
+              value={filter}
+              onChange={setFilter}
+              label="Inventory filter"
+            />
           </GridTools>
           <div className="bag-scroll">
             <ItemGrid
@@ -500,7 +502,12 @@ function Traits({
           <div key={g.title} className="hero-stat-group">
             <span className="hero-stat-title">{g.title}</span>
             {g.stats.map((k) => (
-              <div key={k} className="hero-stat" tabIndex={0} {...statProps(k, statText(s.stats, k))}>
+              <div
+                key={k}
+                className="hero-stat"
+                tabIndex={0}
+                {...statProps(k, statText(s.stats, k))}
+              >
                 <span>{STAT_HELP[k].name}</span>
                 <strong>{statText(s.stats, k)}</strong>
               </div>

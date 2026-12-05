@@ -1,6 +1,6 @@
 import { getItemDef, ITEMS } from '@realms/game-core';
 import { Fragment, type ReactNode } from 'react';
-import { DefIcon } from '../characters/sheet/ItemIcon';
+import { DefIcon } from './ItemIcon';
 import './item-text.css';
 
 /*
