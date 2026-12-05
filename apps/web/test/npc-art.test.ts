@@ -11,8 +11,8 @@ import {
 import { describe, expect, it } from 'vitest';
 import { npcPortraitOf, npcSlug } from '../src/features/people/npc-art';
 
-const NPC_DIR = join(__dirname, '../src/features/people/npc');
-/** The folders inside npc/ (one per person or role). */
+const NPC_DIR = join(__dirname, '../../../packages/game-core/src/content/npcs');
+/** The folders inside content/npcs/ (one per person or role). */
 const folders = readdirSync(NPC_DIR, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name);

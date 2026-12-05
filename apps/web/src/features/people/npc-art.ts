@@ -1,18 +1,19 @@
-import placeholderPortrait from './npc/placeholder.png';
+import placeholderPortrait from '../../../../../packages/game-core/src/content/npcs/placeholder.png';
 
 /*
- * Requests #173–#175: one portrait per NPC, found by NAME. All NPCs share one
- * folder, with a folder per person (or role) inside it:
+ * Requests #173–#175: one portrait per NPC, found by NAME. They live with the
+ * game's other pictures (request #178), in packages/game-core/src/content/npcs/,
+ * with a folder per person (or role):
  *
- *   npc/brannoc_the_stout/portrait.png
- *   npc/the_salt_road_caravan/portrait.png
- *   npc/aldo_the_crafter/portrait.png
- *   npc/woodcutter/portrait.png      (a role: everyone with it)
+ *   npcs/brannoc_the_stout/portrait.png
+ *   npcs/the_salt_road_caravan/portrait.png
+ *   npcs/aldo_the_crafter/portrait.png
+ *   npcs/woodcutter/portrait.png      (a role: everyone with it)
  *
  * The folder name is the NPC's name (or role) in lower case, with every
  * character other than a letter, a digit or "-" turned into "_" (`npcSlug`).
  * Lookup order: the person's name → their
- * role → npc/placeholder.png. Dropping `portrait.png` into the folder is
+ * role → npcs/placeholder.png. Dropping `portrait.png` into the folder is
  * enough for it to show. apps/web/test/npc-art.test.ts checks that every NPC
  * has its folder.
  */
@@ -26,7 +27,7 @@ const byFolder = (files: Record<string, string>) =>
   ) as Record<string, string>;
 
 export const NPC_PORTRAIT = byFolder(
-  import.meta.glob<string>('./npc/**/portrait.png', {
+  import.meta.glob<string>('../../../../../packages/game-core/src/content/npcs/**/portrait.png', {
     eager: true,
     query: '?url',
     import: 'default',

@@ -67,8 +67,7 @@ its buff/debuff colour and shape).
 
 ## NPC portraits
 
-Not in `content/`: `apps/web/src/features/people/npc/<name>/portrait.png`
-(requests #173–#176). `<name>` is the NPC's name in lower case with `_`
+`npcs/<name>/portrait.png` (requests #173–#176, #178). `<name>` is the NPC's name in lower case with `_`
 (`brannoc_the_stout`), or a role for everyone with it (`woodcutter`,
 `shopkeeper`, `blacksmith`…). 512×512 PNG, transparent background, a bust
 with the face in the upper middle.
