@@ -51,6 +51,7 @@ export function toCustomAbilityDef(d: CustomAbilityDto): AbilityDef {
     targeting: d.targeting,
     effects: d.effects,
     scaling: d.scaling,
+    ...(d.cooldown ? { cooldown: d.cooldown } : {}),
   };
 }
 

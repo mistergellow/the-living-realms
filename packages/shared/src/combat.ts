@@ -171,6 +171,12 @@ export interface CombatantView {
   abilityExtraTurns?: Record<string, number>;
   /** Request #80: skill level (1 … 21) per ability id, for the icon colour. */
   abilityLevels?: Record<string, number>;
+  /** Request #184: rounds left before each ability can be used again (absent = ready). */
+  cooldowns?: Record<string, number>;
+  /** Request #184: once-per-fight abilities already used. */
+  usedOnce?: string[];
+  /** Request #184: actions this unit took this round. */
+  actionsThisRound?: number;
   /** Enemies only: planned actions for this round (D36). */
   intents: IntentView[];
   /**

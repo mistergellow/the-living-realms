@@ -100,6 +100,13 @@ export interface AbilityDef {
    * party, front first). Absent = the default rule of `positionRule`.
    */
   from?: Column[];
+  /**
+   * Request #184: rounds before it can be used again (1 = once per round).
+   * Absent = 0 (can repeat). Enemies ignore it.
+   */
+  cooldown?: number;
+  /** Request #184: usable once per fight (Last Stand, Rebirth, Battle Cry). */
+  oncePerFight?: boolean;
 }
 
 // Weapon scaling comes from the weapon catalogue (primary + secondary attribute).
@@ -812,6 +819,18 @@ export function getAbility(id: string): AbilityDef | undefined {
 
 export const UNIVERSAL_ABILITIES: AbilityId[] = ['block', 'swap_position'];
 export const UNARMED_ABILITIES: AbilityId[] = ['unarmed_strike'];
+
+/** Request #184: a weapon's second power ("the play") waits this many rounds. */
+export const WEAPON_POWER_COOLDOWN = 2;
+{
+  const basics = new Set<string>([
+    ...Object.values(WEAPON_TYPES).map((w) => w.basicAttack),
+    ...UNARMED_ABILITIES,
+  ]);
+  for (const a of Object.values(ABILITIES) as AbilityDef[])
+    if (a.source === 'weapon' && !basics.has(a.id) && a.cooldown === undefined)
+      a.cooldown = WEAPON_POWER_COOLDOWN;
+}
 
 export const STATUS_NAMES: Record<StatusId, string> = {
   bleed: 'Bleed',

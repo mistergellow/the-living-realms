@@ -1,4 +1,3 @@
-import type { DerivedStatsDto, PlanActionInput } from '@realms/shared';
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
@@ -11,72 +10,26 @@ import {
   effectsAtLevel,
   COMBAT_RULES,
   computeStats,
-  createEncounter,
   getAbility,
   planAction,
   positionCheck,
   rankOf,
   setReady,
   type CombatState,
-  type EngineResult,
-  type PartyMemberInput,
-  type RiftRoomDef,
 } from '../src/index.js';
 
 /* Request #97: C2 (positions and movement) and C4 (statuses with their own rules). */
 
-const appearance = { version: 1, color: '#c0392b', emblem: 'circle' } as const;
-const attributes = { might: 9, agility: 6, precision: 5, endurance: 9, intellect: 5, will: 5 };
-const baseStats = computeStats(attributes).stats;
-const member = (
-  id: string,
-  slot: number,
-  abilityIds: string[],
-  over: Partial<DerivedStatsDto> = {},
-): PartyMemberInput => {
-  const stats = { ...baseStats, critChance: 0, ...over };
-  return {
-    characterId: id,
-    name: id,
-    appearance,
-    attributes,
-    stats,
-    abilityIds,
-    hp: stats.maxHp,
-    mana: stats.maxMana,
-    slot,
-  };
-};
-const room = (enemies: RiftRoomDef['enemies']): RiftRoomDef => ({ name: 'Test', enemies });
-const fight = (party: PartyMemberInput[], enemies: RiftRoomDef['enemies']) => {
-  const s = createEncounter({
-    party,
-    room: room(enemies),
-    roomIndex: 0,
-    isLastRoom: false,
-    seed: 7,
-  });
-  for (const c of s.combatants) {
-    c.stats = { ...c.stats, critChance: 0 };
-    c.focus = 8;
-    if (c.side === 'enemies') {
-      c.intents = [];
-      c.hp = c.maxHp = 500;
-    }
-  }
-  return s;
-};
-const ok = (r: EngineResult) => {
-  if (!r.ok) throw new Error(r.reason);
-  return r.state;
-};
-const plan = (s: CombatState, id: string, a: Omit<PlanActionInput, 'type'>) =>
-  ok(planAction(s, id, { type: 'plan', ...a }));
-const unit = (s: CombatState, id: string) => s.combatants.find((c) => c.id === id)!;
-const foes = (s: CombatState) => s.combatants.filter((c) => c.side === 'enemies');
-const lastDamageTo = (s: CombatState, id: string) =>
-  [...s.log].reverse().find((l) => l.t === 'damage' && l.targetId === id) as
-    { amount: number; crit: boolean } | undefined;
+import {
+  attributes,
+  fight,
+  foes,
+  lastDamageTo,
+  member,
+  ok,
+  plan,
+  unit,
+} from './helpers/combat-fixture.js';
 
 describe('C2 — positions', () => {
   it('rank counts only the heroes standing: alone you are always in front', () => {
@@ -116,6 +69,7 @@ describe('C2 — positions', () => {
     s = plan(s, 'p:a', { abilityId: 'stagger', targetColumn: 'front' });
     expect(unit(s, archer!).slot).toBe(1);
     unit(s, archer!).isBoss = true;
+    unit(s, 'p:a').cooldowns = {}; // request #184: test the boss rule, not the cooldown
     s = plan(s, 'p:a', { abilityId: 'skewer', targetColumn: 'second' });
     expect(unit(s, archer!).slot).toBe(1);
   });

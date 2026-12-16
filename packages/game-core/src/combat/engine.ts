@@ -298,6 +298,15 @@ function startRound(state: CombatState): void {
   for (const u of state.combatants) if (isPvp(state) || u.side === 'party') u.block = 0;
   // Request #183: the realm's rule (Decay, Tide, Instability) moves on.
   themeRuleTick(state);
+  // Request #184: cooldowns tick down and the action count starts again.
+  for (const u of state.combatants) {
+    if (u.cooldowns) {
+      const next: Record<string, number> = {};
+      for (const [id, n] of Object.entries(u.cooldowns)) if (n > 1) next[id] = n - 1;
+      u.cooldowns = next;
+    }
+    if (u.actionsThisRound) u.actionsThisRound = 0;
+  }
   const units = state.combatants.filter((c) => alive(c) && !c.left);
   for (const u of units) {
     // Ritual (request #44): permanent Strength that grows every round.
@@ -1310,6 +1319,13 @@ function applyAbility(
   let targets = initialTargets;
   actor.focus -= ability.focusCost;
   actor.mana -= ability.manaCost;
+  // Request #184: cooldowns, once-per-fight and actions this round (players only).
+  if (actor.kind === 'player') {
+    if ((ability.cooldown ?? 0) > 0)
+      actor.cooldowns = { ...actor.cooldowns, [ability.id]: ability.cooldown! };
+    if (ability.oncePerFight) actor.usedOnce = [...(actor.usedOnce ?? []), ability.id];
+    actor.actionsThisRound = (actor.actionsThisRound ?? 0) + 1;
+  }
   // Request #67: "casting speed" — a skill may give 1 Focus back.
   const refund = actor.gear?.focusRefundChance ?? 0;
   if (
@@ -1544,10 +1560,30 @@ export function reservedBy(
   return { focus, mana };
 }
 
+/** Request #184: rounds left before `abilityId` can be used again (0 = ready). */
+export function cooldownLeft(u: Combatant, abilityId: string): number {
+  return u.cooldowns?.[abilityId] ?? 0;
+}
+
+/** Request #184: cooldown and once-per-fight check (enemies are never limited). */
+export function canUseNow(
+  u: Combatant,
+  ability: AbilityDef,
+): { ok: true } | { ok: false; reason: string } {
+  if (u.kind !== 'player') return { ok: true };
+  if (ability.oncePerFight && u.usedOnce?.includes(ability.id))
+    return { ok: false, reason: 'Once per fight.' };
+  const left = cooldownLeft(u, ability.id);
+  if (left > 0) return { ok: false, reason: `Ready in ${left} round${left === 1 ? '' : 's'}.` };
+  return { ok: true };
+}
+
 function validatePlan(state: CombatState, actor: Combatant, input: PlanActionInput): string | null {
   if (!actor.abilityIds.includes(input.abilityId)) return 'You do not have that ability.';
   const ability = getAbility(input.abilityId);
   if (!ability) return 'Unknown ability.';
+  const usable = canUseNow(actor, ability);
+  if (!usable.ok) return usable.reason;
   const reserved = reservedBy(state, actor.id);
   if (ability.focusCost > actor.focus - reserved.focus) return 'Not enough Focus.';
   if (ability.manaCost > actor.mana - reserved.mana) return 'Not enough Mana.';
@@ -1731,6 +1767,8 @@ function resolvePlanned(state: CombatState, rng: Rng, p: PlannedActionView): voi
   // Defeated characters never act (combat spec §5.1).
   if (actor.downed || actor.left) return skip(state, actor.id, ability.id, 'down');
   if (actor.stunned) return skip(state, actor.id, ability.id, 'stunned');
+  const usable = canUseNow(actor, ability);
+  if (!usable.ok) return skip(state, actor.id, ability.id, usable.reason);
   if (ability.focusCost > actor.focus) return skip(state, actor.id, ability.id, 'no Focus');
   if (ability.manaCost > actor.mana) return skip(state, actor.id, ability.id, 'no Mana');
   if (!positionCheck(state, actor, ability).ok)

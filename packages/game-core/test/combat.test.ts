@@ -133,6 +133,7 @@ describe('PvE turn (Slay the Spire, request #34)', () => {
       room([{ enemy: 'rift_warden', slot: 0 }]),
     );
     s = plan(s, 'p:a', { abilityId: 'cleave' }); // 2
+    unit(s, 'p:a').cooldowns = {}; // request #184: test the Focus limit, not the cooldown
     expect(planAction(s, 'p:a', { type: 'plan', abilityId: 'cleave' })).toMatchObject({
       ok: false,
       reason: 'Not enough Focus.',

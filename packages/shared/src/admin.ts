@@ -71,6 +71,8 @@ export const customAbilityInputSchema = z.object({
   source: z.enum(['weapon', 'skill']).default('skill'),
   focusCost: z.number().int().min(0).max(10),
   manaCost: z.number().int().min(0).max(100),
+  /** Request #184: rounds before it can be used again (0 = can repeat). */
+  cooldown: z.number().int().min(0).max(5).optional(),
   targeting: z.object({
     side: z.enum(['enemy', 'ally', 'self']),
     reach: z.union([
