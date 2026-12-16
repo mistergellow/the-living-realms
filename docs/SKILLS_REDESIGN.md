@@ -35,8 +35,11 @@ Queixas do dono (2026-12-16):
 
 - Cada skill tem **uma ocasião** em que é a melhor escolha, e é fraca ou
   inútil fora dela. Nenhuma skill ganha sempre.
-- **Builds**: o que preparas nos 8 lugares define o teu **papel** (tanque,
-  cura, dano, controlo, apoio), sem classes fixas. Misturar é permitido.
+- **Sem builds diretas** (dono, 2026-12-16): não há papéis, classes nem
+  bónus por especialização. Há skills "meio específicas" (umas defendem,
+  outras curam, outras controlam), e cada um prepara as 8 que quiser.
+- **Equilibradas**: todas as skills afinadas pela simulação, para nenhuma
+  ser a escolha óbvia nem inútil.
 - **Equipa**: um herói **prepara**, outro **aproveita**; um grupo combinado é
   mais forte do que a soma.
 - **Aprender é evidente**: o jogador vê todas as skills e o caminho para cada
@@ -55,11 +58,15 @@ PvP.
 
 ## 2. Caminhos considerados
 
-| Caminho                                     | Troca                                                  | Escolha  |
-| ------------------------------------------- | ------------------------------------------------------ | -------- |
-| A — Papéis fixos (classes tanque/cura/dano) | Equipa muito clara; solo difícil; prende o jogador     | —        |
-| B — Sem papéis, só combinações              | Livre, mas os grupos não têm identidade                | —        |
-| **C — Papéis que nascem da build**          | Builds à WoW sem classes; solo jogável com build mista | **Dono** |
+| Caminho                                     | Troca                                                  | Escolha                              |
+| ------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| A — Papéis fixos (classes tanque/cura/dano) | Equipa muito clara; solo difícil; prende o jogador     | —                                    |
+| B — Sem papéis, só combinações              | Livre, mas os grupos não têm identidade                | —                                    |
+| C — Papéis que nascem da build              | Builds à WoW sem classes; solo jogável com build mista | 1.ª escolha do dono, depois retirada |
+
+**Revisto pelo dono:** "não quero builds diretamente, apesar de haver skills
+meio específicas" → **sem papéis nem bónus de papel**; os grupos do §4 servem
+só para ler o catálogo e filtrar no Codex.
 
 Para tirar o spam, o dono escolheu juntar **recarga + condições + preparar e
 aproveitar**; **talentos** ficam para a fase 2.
@@ -71,11 +78,14 @@ reino, à vista no Codex; treinadores nas capitais para um conjunto inicial).
 
 ### 3.1 Recarga (cooldown)
 
-- Cada skill tem **Recarga 1–5 rondas**: depois de usada só volta N rondas
+- Cada skill tem **Recarga 0–5 rondas**: depois de usada só volta N rondas
   depois. **Recarga 1 = uma vez por ronda.**
-- **Sem recarga (0)** só o ataque básico da arma ("pão") e as ações básicas
-  (Dodge, mudar de posição). Assim há sempre algo para fazer com o Focus que
-  sobra, mas não é a melhor jogada.
+- **Sem recarga (0)** (dono: "algumas skills podem não precisar de recarga"):
+  o ataque básico da arma, as ações básicas (Dodge, mudar de posição) e as
+  skills que **já se limitam sozinhas** — as que gastam uma marca (Rupture,
+  Shatter, Combust, Shield Slam), as baratas e fracas (Quick Jab, Brace,
+  Evasive Roll) e as que gastam mana (Mend, Glacial Spike, Radiant Strike).
+  O equilíbrio delas vem do custo e da condição, não da recarga.
 - O 2.º poder da arma ("jogada") passa a ter recarga 2.
 - Algumas skills são **1× por combate** (reviver, Last Stand, Battle Cry).
 - No ecrã: o ícone escurece com o número de rondas a faltar, centrado.
@@ -113,50 +123,43 @@ reino, à vista no Codex; treinadores nas capitais para um conjunto inicial).
 - Há skills feitas para responder: Stagger, Taunt, Guardian, Riposte, Stun,
   Silence. Isto dá a "ocasião" a meio combate.
 
-### 3.5 Papéis
+### 3.5 Sem papéis (revisto)
 
-- Cada skill pertence a **um** papel: **Guardian** (tanque), **Healer**
-  (cura), **Striker** (dano), **Controller** (controlo), **Support** (apoio).
-- O papel do herói = o que tem mais skills preparadas (pode ser misto).
-- **Bónus de papel** (proposta, para o dono decidir — §7): com **4+** skills
-  de um papel ganha o bónus desse papel:
-  - Guardian: começa cada ronda com Dodge 3;
-  - Healer: curas +15 %;
-  - Striker: +10 % crítico;
-  - Controller: os estados que põe duram +1 ronda;
-  - Support: os buffs que dá duram +1 ronda e dão +1 Focus ao aliado 1× por ronda.
-- Os 8 lugares mantêm-se (dá para 4+4 = dois bónus, ou um build puro).
+- Não há papel do herói nem bónus por ter várias skills do mesmo tipo.
+- As skills arrumam-se em 5 **grupos só para ler e filtrar**: Defesa, Cura,
+  Dano, Controlo, Apoio.
+- Os 8 lugares mantêm-se.
 
-## 4. O catálogo — 60 skills (12 por papel)
+## 4. O catálogo — 60 skills (12 por grupo)
 
 Colunas: **F** = Focus, **M** = mana, **R** = recarga (rondas; "1×" = uma vez
 por combate), **Prepara/Aproveita**, **Origem** (Trainer = treinador nas
 capitais; nome do reino = livros desse reino). Valores de dano/cura de
 partida; a simulação afina. **(era X)** = substitui uma skill atual.
 
-### 4.1 Guardian (tanque)
+### 4.1 Defesa
 
 | Skill                               | F/M | R   | O que faz                                                          | Brilha quando…                                   | Origem  |
 | ----------------------------------- | --- | --- | ------------------------------------------------------------------ | ------------------------------------------------ | ------- |
 | Provoke                             | 1   | 2   | Os ataques de alvo único desta ronda vêm para ti                   | Um golpe pesado vai a um aliado → também Dodge 6 | Trainer |
-| Brace (era Brace, Iron Skin)        | 1   | 1   | Dodge 6; se não levares dano, guardas metade para a ronda seguinte | Estás na linha da frente → Dodge 9               | Trainer |
+| Brace (era Brace, Iron Skin)        | 1   | 0   | Dodge 6; se não levares dano, guardas metade para a ronda seguinte | Estás na linha da frente → Dodge 9               | Trainer |
 | Guardian (era Guardian, Oathkeeper) | 2   | 2   | Levas tu os golpes dirigidos a um aliado nesta ronda               | Aliado < 35 % → também o curas 6                 | Hollow  |
 | Shield Wall                         | 2   | 3   | A tua coluna (tu e quem está atrás) ganha Dodge 5                  | Golpe pesado na tua coluna → Dodge 8             | Drowned |
 | Riposte Stance                      | 2   | 2   | O próximo golpe que levas volta ×2 ao atacante                     | Esse golpe é pesado → volta ×3                   | Crystal |
 | Thornhide (era Iron Skin)           | 2   | 3   | 2 rondas: cada golpe que levas faz 3 a quem bate                   | 3+ inimigos vivos → 5 por golpe                  | Hollow  |
 | Last Stand                          | 2   | 1×  | Nesta ronda não desces de 1 de vida                                | Estás < 25 % → também Dodge 10                   | Cult    |
-| Shield Slam                         | 2   | 1   | **Aproveita Dodge**: dano = o teu Dodge, que se gasta              | Dodge ≥ 10 → atordoa                             | Crystal |
+| Shield Slam                         | 2   | 0   | **Aproveita Dodge**: dano = o teu Dodge, que se gasta              | Dodge ≥ 10 → atordoa                             | Crystal |
 | Intercept                           | 1   | 2   | Trocas de lugar com um aliado e ganhas Dodge 4                     | Esse aliado é alvo de um golpe pesado → Dodge 8  | Drowned |
 | Challenge                           | 1   | 3   | Um inimigo faz −30 % a todos menos a ti (2 rondas)                 | É um Elite/boss → −50 %                          | Cult    |
 | Warding Stance                      | 2   | 3   | A tua linha leva −50 % de dano mágico nesta ronda                  | Intenção mágica pesada → −75 %                   | Heart   |
 | Second Wind                         | 1   | 4   | Curas 20 % da tua vida máxima                                      | Estás < 35 % → 40 %                              | Trainer |
 
-### 4.2 Healer (cura)
+### 4.2 Cura
 
 | Skill                                      | F/M | R   | O que faz                                                       | Brilha quando…                                  | Origem  |
 | ------------------------------------------ | --- | --- | --------------------------------------------------------------- | ----------------------------------------------- | ------- |
-| Mend (era Heal, First Aid)                 | 2/3 | 1   | Cura 8 a um aliado                                              | Aliado < 35 % → +50 %                           | Trainer |
-| Radiant Strike (era Holy Light, Judgement) | 2/2 | 1   | Dano sagrado num inimigo; o aliado mais ferido cura metade      | O alvo tem Mark → cura o dano todo              | Trainer |
+| Mend (era Heal, First Aid)                 | 2/3 | 0   | Cura 8 a um aliado                                              | Aliado < 35 % → +50 %                           | Trainer |
+| Radiant Strike (era Holy Light, Judgement) | 2/2 | 0   | Dano sagrado num inimigo; o aliado mais ferido cura metade      | O alvo tem Mark → cura o dano todo              | Trainer |
 | Purify                                     | 1/2 | 2   | Tira todos os estados maus a um aliado; cura 3 por cada         | Tira 3+ estados → também Steadfast 1 ronda      | Cult    |
 | Regeneration                               | 1/3 | 2   | Cura 3 por ronda durante 3 rondas                               | O alvo tem Dodge → +1 ronda                     | Drowned |
 | Triage                                     | 2/3 | 2   | Cura 30 % da vida que falta ao aliado mais ferido               | 2+ aliados < 50 % → cura os dois                | Hollow  |
@@ -168,30 +171,30 @@ partida; a simulação afina. **(era X)** = substitui uma skill atual.
 | Prism Shield                               | 1/3 | 2   | O próximo estado mau que o aliado receberia volta a quem o pôs  | Intenção com estado (Stun, Poison…) → protege 2 | Crystal |
 | Rebirth                                    | 3/8 | 1×  | Revive um aliado caído com 30 % da vida                         | Foi a 1.ª queda do grupo → 50 %                 | Heart   |
 
-### 4.3 Striker (dano)
+### 4.3 Dano
 
 | Skill                      | F/M | R   | O que faz                                                            | Brilha quando…                                    | Origem  |
 | -------------------------- | --- | --- | -------------------------------------------------------------------- | ------------------------------------------------- | ------- |
-| Quick Jab                  | 1   | 1   | Dano leve + **prepara Bleed 1**                                      | É a tua 1.ª ação da ronda → Bleed 2               | Trainer |
+| Quick Jab                  | 1   | 0   | Dano leve + **prepara Bleed 1**                                      | É a tua 1.ª ação da ronda → Bleed 2               | Trainer |
 | Headshot                   | 3   | 2   | Dano grande à distância, qualquer posição                            | O alvo ainda não agiu nesta ronda → +50 %         | Trainer |
 | Execute                    | 2   | 2   | Dano médio                                                           | Alvo < 25 % → ×3                                  | Hollow  |
-| Rupture (era Hemorrhage)   | 2   | 2   | **Aproveita Bleed**: dano = Bleed × rondas que faltavam              | COMBO                                             | Hollow  |
+| Rupture (era Hemorrhage)   | 2   | 0   | **Aproveita Bleed**: dano = Bleed × rondas que faltavam              | COMBO                                             | Hollow  |
 | Flurry                     | 3   | 2   | 3 golpes leves                                                       | Alvo com Bleed → cada golpe soma +1 Bleed         | Hollow  |
-| Shatter (era Shatterpoint) | 2   | 2   | **Aproveita Frozen**: dano físico ×3 e parte o gelo                  | COMBO                                             | Crystal |
+| Shatter (era Shatterpoint) | 2   | 0   | **Aproveita Frozen**: dano físico ×3 e parte o gelo                  | COMBO                                             | Crystal |
 | Shadow Strike              | 2   | 2   | Dano a partir da linha de trás                                       | 1.ª ação da ronda → ×2                            | Crystal |
-| Combust                    | 2/3 | 2   | **Aproveita Burn**: explode o Burn restante; metade passa ao vizinho | COMBO                                             | Cult    |
+| Combust                    | 2/3 | 0   | **Aproveita Burn**: explode o Burn restante; metade passa ao vizinho | COMBO                                             | Cult    |
 | Blood Price                | 1   | 2   | Dano grande; perdes 10 % da tua vida                                 | Estás < 50 % → ×1,5                               | Cult    |
 | Whirlwind                  | 3   | 3   | Dano a todos os inimigos                                             | 3+ inimigos vivos → +50 %                         | Drowned |
 | Undertow                   | 2   | 2   | Dano + puxa o alvo 1 posição para a frente                           | Alvo com Chill → +1 Chill                         | Drowned |
 | Chain Lightning            | 3/6 | 3   | Salta por todos os inimigos, menos dano a cada salto                 | Cada alvo com Shock → salto extra sem perder dano | Heart   |
 
-### 4.4 Controller (controlo)
+### 4.4 Controlo
 
 | Skill           | F/M | R   | O que faz                                              | Brilha quando…                                | Origem  |
 | --------------- | --- | --- | ------------------------------------------------------ | --------------------------------------------- | ------- |
 | Stagger Blow    | 2   | 3   | **Staggered**: o alvo perde a próxima intenção de dano | A intenção é pesada → também Weaken 2         | Trainer |
 | Expose Weakness | 1   | 2   | **Prepara Mark + Vulnerable** (1 ronda)                | Alvo Staggered/Stunned → 2 rondas             | Trainer |
-| Glacial Spike   | 2/4 | 1   | Dano + **prepara Chill 2**                             | Alvo já com Chill → congela logo              | Crystal |
+| Glacial Spike   | 2/4 | 0   | Dano + **prepara Chill 2**                             | Alvo já com Chill → congela logo              | Crystal |
 | Frost Nova      | 3/5 | 3   | Chill 1 a todos os inimigos                            | 3+ inimigos → Chill 2                         | Crystal |
 | Blinding Dust   | 1   | 3   | Blind: o próximo ataque do alvo tem 50 % de falhar     | Intenção pesada → falha de certeza            | Hollow  |
 | Plague Cloud    | 3/5 | 4   | Poison em todos (cura deles para metade)               | Inimigo que cura/se cura → Poison ×2 nele     | Hollow  |
@@ -202,7 +205,7 @@ partida; a simulação afina. **(era X)** = substitui uma skill atual.
 | Thunder Strike  | 3/3 | 3   | Dano + Stun                                            | Alvo com Shock → Stun também no vizinho       | Heart   |
 | Unravel         | 2/4 | 4   | O alvo age em último na próxima ronda                  | É um boss → também perde a escalada acumulada | Heart   |
 
-### 4.5 Support (apoio)
+### 4.5 Apoio
 
 | Skill             | F/M | R   | O que faz                                                                           | Brilha quando…                                                               | Origem  |
 | ----------------- | --- | --- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------- |
@@ -216,12 +219,12 @@ partida; a simulação afina. **(era X)** = substitui uma skill atual.
 | Haste             | 2/3 | 3   | Um aliado age primeiro na próxima ronda e ganha 1 Focus                             | O aliado tem recargas a acabar → reduz 1 ronda                               | Heart   |
 | Mana Shield       | 1/3 | 2   | Dodge = mana que gastares a seguir nesta ronda                                      | Mana > 50 % → Dodge ×1,5                                                     | Heart   |
 | Tide Turn         | 1   | 2   | Troca 2 aliados de lugar sem lhes custar Focus                                      | Um deles é alvo de golpe pesado → também Dodge 4                             | Drowned |
-| Evasive Roll      | 1   | 1   | Recuas 1 posição e ganhas Dodge 5                                                   | Estás na frente com golpe pesado → Dodge 10                                  | Drowned |
+| Evasive Roll      | 1   | 0   | Recuas 1 posição e ganhas Dodge 5                                                   | Estás na frente com golpe pesado → Dodge 10                                  | Drowned |
 | Inspire           | 2   | 3   | Tira Weaken/Chill/Blind a todos os aliados; Steadfast 1 ronda                       | 2+ aliados com estados maus → também +1 Focus a todos                        | Cult    |
 
 ### 4.6 Combinações de equipa (exemplos)
 
-- **Gelo:** Glacial Spike (Controller) → Frozen → **Shatter** (Striker) — COMBO.
+- **Gelo:** Glacial Spike → Frozen → **Shatter** — COMBO.
 - **Sangue:** Quick Jab/Flurry → Bleed → **Rupture**.
 - **Fogo:** Burn (arma/skill) → **Combust** salta ao vizinho.
 - **Tempestade:** Shock → **Chain Lightning** / **Thunder Strike**.
@@ -243,12 +246,12 @@ a substitui, **no mesmo nível** (migração).
 
 - **Codex** (separador novo do menu de skills): as **60 skills sempre
   visíveis**, mesmo as que não tens (em silhueta). Para cada uma: ícone,
-  papel, o que faz, "brilha quando", combina com, atributos que pede, e
+  grupo, o que faz, "brilha quando", combina com, atributos que pede, e
   **de onde vem** ("Trainer — qualquer capital" ou "Livro — reino Crystal,
-  Elites e boss"). Filtros por papel e por origem.
+  Elites e boss"). Filtros por grupo e por origem.
 - **Treinadores** (uma pessoa no People de cada capital): ensinam as **12
-  skills "Trainer"** (2–3 por papel) por ouro + reputação mínima. Chegam para
-  uma build simples de qualquer papel.
+  skills "Trainer"** (2–3 por grupo) por ouro. Chegam para começar com um
+  pouco de tudo.
 - **Livros dos reinos:** as outras 48 só caem como livro, **cada uma no seu
   reino** (tabelas acima), com as raridades do pedido #171 (Elite 2–10 %,
   boss 1–5 % por tier). O cartão do Rift (pedido #183) passa a mostrar os
@@ -259,10 +262,14 @@ a substitui, **no mesmo nível** (migração).
 ## 6. Fases (depois de aprovado)
 
 1. **Motor** (`game-core`): recarga, condições ("brilha"), Staggered,
-   golpes pesados com dano real nas intenções, COMBO, papéis e bónus de
-   papel. Testes + simulação.
-2. **Catálogo**: as 60 skills, origem por reino, migração das antigas.
-   Reequilibrar com `pnpm sim` (metas D139/D164; e grupos com COMBO).
+   golpes pesados com dano real nas intenções, COMBO. Testes + simulação.
+2. **Catálogo e equilíbrio** (o dono: "só quero que dês balance às
+   skills"): as 60 skills, origem por reino, migração das antigas. Cada
+   skill afinada pela simulação: o orçamento de poder (`ability-power.ts`)
+   passa a contar a recarga (valor por uso × usos por combate) e a condição
+   (quantas vezes se cumpre na simulação); nenhuma skill pode ser escolhida
+   em mais de ~25 % das jogadas da IA da simulação nem em menos de ~2 %
+   quando está preparada. Metas a solo D139/D164; grupos com COMBO.
 3. **Aprender**: treinadores no People, livros por reino, Codex (servidor).
 4. **Menu de skills** (separador Abilities): maquetas primeiro para o dono
    escolher; depois construir.
@@ -274,13 +281,12 @@ a substitui, **no mesmo nível** (migração).
 evidentes e centrados; números grandes onde importam; menos caixas e texto;
 "como um jogo, não como um browser game".
 
-## 7. Decisões para o dono
+## 7. Decisões do dono (2026-12-16, D172)
 
-1. **Bónus de papel** (4+ skills do mesmo papel — §3.5): sim / não / outros
-   valores?
-2. **COMBO** +50 % e +1 Focus a ambos — parece bem?
-3. **Golpe pesado** = ≥ 25 % da vida do alvo — parece bem?
-4. **As 60 skills** (§4): alguma que não gostes, queiras trocar ou ideia tua
-   para juntar?
-5. **Treinadores**: preço (proposta: 200 ouro × nº de skills que já tens de
-   treinador) e reputação mínima (proposta: nenhuma para a 1.ª de cada papel).
+1. **Sem builds diretas:** sem papéis nem bónus de papel (§3.5).
+2. **Algumas skills sem recarga** (§3.1).
+3. **Equilibrar todas as skills** pela simulação (§6.2).
+4. COMBO +50 % e +1 Focus, golpe pesado ≥ 25 % da vida e o catálogo do §4
+   seguem como proposto (provisórios, A197) — afinam-se a testar.
+5. Treinadores: preço provisório 200 ouro × nº de skills de treinador que já
+   tens, sem reputação mínima (A197).

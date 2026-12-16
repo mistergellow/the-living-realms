@@ -65,7 +65,7 @@ Rifts are portals that lead to raids. A player enters **solo or with a lobby**;
 - [x] **Requests #98/#99:** Precision weapons deal less damage per attack (−10 % / −5 %, D142/D146); C3 damage types (slash, pierce, impact, fire, ice, lightning, holy, shadow) and family weaknesses ×1.5 / resistances ×0.5 / status immunities, shown on the unit card and on every hit (A159); in a group every drop is shared out with Need / Greed / Pass and a claim timer, gold is the same for all (D144)
 - [x] **Request #183:** every Rift opens a realm (own folder, monsters, rule, escalation flavour, drops; any realm at any tier); monster identities; sword Riposte and crossbow Reload & Pin
 - 🔜 Distinct pairs for the other weapons (`docs/MONSTERS_AND_WEAPONS.md` §1); C7 combat screen — the owner dislikes the enemy intents display and the combat UI (D145)
-- 🔜 **Request #184 — Combat 2 (`docs/SKILLS_REDESIGN.md`, to approve):** cooldowns, "shines when" conditions, setup/payoff marks with team COMBO, roles from the build, 60 skills (12 per role), Codex + trainers, then the skills menu and the C7 combat screen (mockups first)
+- 🔜 **Request #184 — Combat 2 (`docs/SKILLS_REDESIGN.md`, approved with changes):** cooldowns, "shines when" conditions, setup/payoff marks with team COMBO, no roles (D172), 60 balanced skills, Codex + trainers, then the skills menu and the C7 combat screen (mockups first)
 - Enemy AI; combat log and replay from `game-core`
 - First playable test Rift to tune numbers
 
