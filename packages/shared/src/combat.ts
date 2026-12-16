@@ -80,6 +80,8 @@ export interface StatusView {
    * explosion damage when it runs out.
    */
   value: number;
+  /** Request #184: the unit that put it (for the team COMBO). */
+  sourceId?: string;
 }
 
 /** What an enemy plans to do this round (shown to players, Slay-the-Spire style). */
@@ -226,6 +228,8 @@ export type CombatLogEntry =
   /** A planned action did not happen (actor down/stunned, not enough Focus, no target). */
   | { t: 'skipped'; actorId: string; abilityId: string; reason: string }
   | { t: 'ability'; actorId: string; abilityId: string; targetIds: string[] }
+  /** Request #184: a payoff on a mark another player put — more damage, Focus for both. */
+  | { t: 'combo'; actorId: string; sourceId: string; status: StatusId }
   /** Request #184: the ability shone (its moment: stronger or more effects). */
   | { t: 'shine'; actorId: string; abilityId: string }
   | {

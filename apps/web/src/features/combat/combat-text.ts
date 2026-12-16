@@ -1,4 +1,4 @@
-import { getAbility, STATUS_NAMES } from '@realms/game-core';
+import { COMBAT_RULES, getAbility, STATUS_NAMES } from '@realms/game-core';
 import type { CombatLogEntry, CombatView } from '@realms/shared';
 
 /** Human-readable combat log line (English, player-facing). */
@@ -22,6 +22,8 @@ export function describeLog(e: CombatLogEntry, combat: CombatView): string | nul
         ? `${name(e.actorId)} uses ${a} on ${targets.join(', ')}.`
         : `${name(e.actorId)} uses ${a}.`;
     }
+    case 'combo':
+      return `COMBO! ${name(e.actorId)} uses up the ${STATUS_NAMES[e.status]} ${name(e.sourceId)} put: +${COMBAT_RULES.combo.damagePct}% damage, +${COMBAT_RULES.combo.focus} Focus each.`;
     case 'shine':
       return `${name(e.actorId)}'s ${getAbility(e.abilityId)?.name ?? e.abilityId} shines!`;
     case 'damage':

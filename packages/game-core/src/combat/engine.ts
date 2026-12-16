@@ -10,6 +10,7 @@ import {
   type GearStatus,
   type PlannedActionView,
   type StatusId,
+  type StatusView,
 } from '@realms/shared';
 import { AFFIX_RULES } from '../content/affixes.js';
 import { CHAMPION_AFFIX_IDS, makeChampion, type ChampionAffixId } from '../content/champions.js';
@@ -679,8 +680,9 @@ function addStatus(
   status: StatusId,
   turns: number,
   value: number,
-  guardian?: Combatant,
+  source?: Combatant,
 ): void {
+  const guardian = source;
   // Request #99 (C3): some families shrug a status off (golems do not bleed).
   if (elementTraits(target.family)?.immune.includes(status)) {
     note(state, target.id, `${target.name} is immune to ${STATUS_NAMES[status]}.`);
@@ -706,13 +708,21 @@ function addStatus(
   if (existing) {
     existing.turns = Math.max(existing.turns, turns);
     existing.value = stacks ? existing.value + value : Math.max(existing.value, value);
-  } else target.statuses.push({ id: status, turns, value });
+    // Request #184: the last one to add to it owns it (COMBO).
+    if (source) existing.sourceId = source.id;
+  } else
+    target.statuses.push({ id: status, turns, value, ...(source ? { sourceId: source.id } : {}) });
   pushLog(state, { t: 'status', targetId: target.id, status, turns });
   // Request #97 (C4): 3 Chill freezes the unit solid.
   const chill = statusOf(target, 'chill');
   if (status === 'chill' && chill && chill.value >= COMBAT_RULES.freezeAtChill) {
     removeStatus(target, 'chill');
-    target.statuses.push({ id: 'frozen', turns: 2, value: 0 });
+    target.statuses.push({
+      id: 'frozen',
+      turns: 2,
+      value: 0,
+      ...(chill.sourceId ? { sourceId: chill.sourceId } : {}),
+    });
     pushLog(state, { t: 'status', targetId: target.id, status: 'frozen', turns: 2 });
     note(state, target.id, `${target.name} freezes solid!`);
   }
@@ -767,7 +777,27 @@ function inflict(
       if ((g.stunDurationChance ?? 0) > 0 && rng.chance(g.stunDurationChance!)) turns += 1;
     } else if ((g.statusDurationChance ?? 0) > 0 && rng.chance(g.statusDurationChance!)) turns += 1;
   }
-  addStatus(state, target, status, turns, value);
+  addStatus(state, target, status, turns, value, source);
+}
+
+/**
+ * Request #184: a payoff on a mark another player of the actor's side put —
+ * a team COMBO (never solo, never on an enemy's own mark).
+ */
+export function isCombo(state: CombatState, actor: Combatant, status: StatusView): boolean {
+  if (!status.sourceId || status.sourceId === actor.id || actor.kind !== 'player') return false;
+  const src = get(state, status.sourceId);
+  return !!src && src.kind === 'player' && src.side === actor.side;
+}
+
+/** Request #184: pay a COMBO — Focus to the payer and to the mark's source (if still in the fight). */
+function payCombo(state: CombatState, actor: Combatant, status: StatusView): void {
+  const { focus } = COMBAT_RULES.combo;
+  actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + focus);
+  const src = get(state, status.sourceId!);
+  if (src && alive(src) && !src.left)
+    src.focus = Math.min(COMBAT_RULES.focusMax, src.focus + focus);
+  pushLog(state, { t: 'combo', actorId: actor.id, sourceId: status.sourceId!, status: status.id });
 }
 
 /** Request #97 (C4): Poison halves the healing a unit receives. */
@@ -939,10 +969,16 @@ function applyEffect(
         ? ((roll(rng, wb.min, wb.max) * wb.mult * effect.weaponPct!) / 100) *
           (actor.abilityMultipliers?.[ability.id] ?? 1)
         : roll(rng, effect.min, effect.max) * mult;
+      let combo = 1;
       // Request #139: a payoff uses up a status for more damage (and Focus back).
       if (foe && effect.consume && hasStatus(target, effect.consume.status)) {
         const st = statusOf(target, effect.consume.status)!;
         const c = effect.consume;
+        // Request #184: a team COMBO hits harder and gives Focus to both.
+        if (isCombo(state, actor, st)) {
+          combo = 1 + COMBAT_RULES.combo.damagePct / 100;
+          payCombo(state, actor, st);
+        }
         if (c.perPoint)
           dmg += c.perPoint * Math.max(1, st.value) * Math.max(1, Math.min(st.turns, 5));
         if (c.multiplier) dmg *= c.multiplier;
@@ -973,12 +1009,18 @@ function applyEffect(
         dmg *= effect.bonusVs.multiplier;
       // Request #97 (C4): a physical hit shatters a Frozen unit for double damage.
       if (effect.damageType === 'physical' && hasStatus(target, 'frozen')) {
+        const ice = statusOf(target, 'frozen')!;
+        if (combo === 1 && isCombo(state, actor, ice)) {
+          combo = 1 + COMBAT_RULES.combo.damagePct / 100;
+          payCombo(state, actor, ice);
+        }
         dmg *= COMBAT_RULES.shatterMultiplier;
         removeStatus(target, 'frozen');
         if (target.stunned) target.stunned = false;
         note(state, target.id, `The ice around ${target.name} shatters!`);
       }
       if (effect.bonusVsBlock && target.block > 0) dmg *= effect.bonusVsBlock;
+      dmg *= combo;
       // Request #99 (C3): weaknesses ×1.5, resistances ×0.5.
       const el = abilityElement(ability.id);
       let element = foe ? elementFactor(target.family, el) : null;

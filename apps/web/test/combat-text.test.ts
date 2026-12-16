@@ -4,7 +4,10 @@ import { describeLog } from '../src/features/combat/combat-text';
 
 /* Request #184: the log says when a skill shines. */
 const combat = {
-  combatants: [{ id: 'p:a', name: 'Aria' }],
+  combatants: [
+    { id: 'p:a', name: 'Aria' },
+    { id: 'p:b', name: 'Bram' },
+  ],
 } as unknown as CombatView;
 
 describe('combat log text', () => {
@@ -12,5 +15,11 @@ describe('combat log text', () => {
     expect(describeLog({ t: 'shine', actorId: 'p:a', abilityId: 'slash' }, combat)).toBe(
       "Aria's Slash shines!",
     );
+  });
+
+  it('a COMBO names both heroes', () => {
+    expect(
+      describeLog({ t: 'combo', actorId: 'p:b', sourceId: 'p:a', status: 'bleed' }, combat),
+    ).toBe('COMBO! Bram uses up the Bleed Aria put: +50% damage, +1 Focus each.');
   });
 });

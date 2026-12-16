@@ -292,3 +292,95 @@ describe('Task 2 — shines', () => {
     );
   });
 });
+
+describe('Task 4 — marks with a source and the team COMBO', () => {
+  const payoff = {
+    effects: [
+      {
+        kind: 'damage' as const,
+        damageType: 'magic' as const,
+        min: 20,
+        max: 20,
+        consume: { status: 'bleed' as const, multiplier: 1 },
+      },
+    ],
+  };
+  const dealt = (s: CombatState, id: string) =>
+    (s.log.filter((l) => l.t === 'damage' && l.targetId === id).at(-1) as { amount: number })
+      .amount;
+  const bleedFrom = (s: CombatState, id: string, sourceId: string) =>
+    unit(s, id).statuses.push({ id: 'bleed', turns: 3, value: 1, sourceId });
+
+  const duo = () => {
+    const s = fight(
+      [member('a', 0, ['slash']), member('b', 1, ['slash'])],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    for (const id of ['p:a', 'p:b']) unit(s, id).focus = 4;
+    return s;
+  };
+
+  it('a status remembers who put it', () => {
+    withAbility(
+      'slash',
+      { effects: [{ kind: 'status', status: 'bleed', turns: 3, value: 2 }] },
+      () => {
+        let s = duo();
+        const husk = foes(s)[0]!.id;
+        s = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        expect(unit(s, husk).statuses.find((x) => x.id === 'bleed')?.sourceId).toBe('p:a');
+      },
+    );
+  });
+
+  it('solo payoff on your own mark: no combo', () => {
+    withAbility('slash', payoff, () => {
+      let s = duo();
+      const husk = foes(s)[0]!.id;
+      bleedFrom(s, husk, 'p:b');
+      s = plan(s, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+      expect(s.log.some((l) => l.t === 'combo')).toBe(false);
+    });
+  });
+
+  it("another player's mark: +50% damage and +1 Focus to both", () => {
+    withAbility('slash', payoff, () => {
+      let own = duo();
+      const husk = foes(own)[0]!.id;
+      bleedFrom(own, husk, 'p:b');
+      own = plan(own, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+      let team = duo();
+      bleedFrom(team, husk, 'p:a');
+      const focusA = unit(team, 'p:a').focus;
+      team = plan(team, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+      // +50 % before the final rounding: within 1 point.
+      expect(Math.abs(dealt(team, husk) - dealt(own, husk) * 1.5)).toBeLessThanOrEqual(1);
+      expect(unit(team, 'p:a').focus).toBe(focusA + 1);
+      expect(unit(team, 'p:b').focus).toBe(4 - getAbility('slash')!.focusCost + 1);
+      expect(team.log.some((l) => l.t === 'combo' && l.sourceId === 'p:a')).toBe(true);
+    });
+  });
+
+  it('the source left the run: the payer still combos, the source gets nothing', () => {
+    withAbility('slash', payoff, () => {
+      let s = duo();
+      const husk = foes(s)[0]!.id;
+      bleedFrom(s, husk, 'p:a');
+      unit(s, 'p:a').left = true;
+      const focusA = unit(s, 'p:a').focus;
+      s = plan(s, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+      expect(s.log.some((l) => l.t === 'combo')).toBe(true);
+      expect(unit(s, 'p:a').focus).toBe(focusA);
+    });
+  });
+
+  it('a mark put by an enemy never combos', () => {
+    withAbility('slash', payoff, () => {
+      let s = duo();
+      const husk = foes(s)[0]!.id;
+      bleedFrom(s, husk, husk);
+      s = plan(s, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+      expect(s.log.some((l) => l.t === 'combo')).toBe(false);
+    });
+  });
+});
