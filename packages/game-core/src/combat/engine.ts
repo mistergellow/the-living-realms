@@ -32,6 +32,7 @@ import { effectsAtLevel } from '../content/skills.js';
 import { WEAPON_TYPES } from '../content/weapons.js';
 import { reductionFromRating, scalingMultiplier } from '../stats.js';
 import { Rng } from './rng.js';
+import { scaleEffects, shineActive, shineIsPerTarget } from './shine.js';
 import {
   COMBAT_RULES,
   enemyCombatant,
@@ -1317,6 +1318,10 @@ function applyAbility(
   initialTargets: Combatant[],
 ): void {
   let targets = initialTargets;
+  // Request #184: a shine that is not about the target is checked once, before the action counts.
+  const shine = ability.shines;
+  const perTarget = !!shine && shineIsPerTarget(shine.when);
+  const shinesOnce = !!shine && !perTarget && shineActive(state, actor, ability);
   actor.focus -= ability.focusCost;
   actor.mana -= ability.manaCost;
   // Request #184: cooldowns, once-per-fight and actions this round (players only).
@@ -1358,9 +1363,20 @@ function applyAbility(
     }
     targets = redirected;
   }
+  let shone = false;
   for (const target of targets) {
     if (actor.downed) break; // e.g. killed by thorns
-    for (const effect of effects) {
+    // Request #184: in its moment the skill's numbers grow and/or it does more.
+    const lit = shinesOnce || (perTarget && shineActive(state, actor, ability, target));
+    const forTarget =
+      lit && shine
+        ? [...scaleEffects(effects, shine.multiplier ?? 1), ...(shine.effects ?? [])]
+        : effects;
+    if (lit && !shone) {
+      shone = true;
+      pushLog(state, { t: 'shine', actorId: actor.id, abilityId: ability.id });
+    }
+    for (const effect of forTarget) {
       if (target.downed || actor.downed) break;
       if (!applyEffect(state, rng, actor, ability, effect, target)) break;
     }

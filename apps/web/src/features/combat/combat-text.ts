@@ -22,6 +22,8 @@ export function describeLog(e: CombatLogEntry, combat: CombatView): string | nul
         ? `${name(e.actorId)} uses ${a} on ${targets.join(', ')}.`
         : `${name(e.actorId)} uses ${a}.`;
     }
+    case 'shine':
+      return `${name(e.actorId)}'s ${getAbility(e.abilityId)?.name ?? e.abilityId} shines!`;
     case 'damage':
       if (e.source)
         return `${name(e.targetId)} takes ${e.amount} damage from ${e.source === 'thorns' ? 'Thorns' : 'Riposte'}.`;

@@ -5,6 +5,7 @@ import {
   isBasicAttack,
   planAction,
   refreshIntentPreviews,
+  shineActive,
   type AbilityDef,
   type CombatState,
 } from '../src/index.js';
@@ -159,5 +160,135 @@ describe('Task 3 — heavy intents with real damage', () => {
       refreshIntentPreviews(s);
       expect(previewOf(s)!).toBeLessThan(before);
     });
+  });
+});
+
+describe('Task 2 — shines', () => {
+  const dmg = (min: number) => [
+    { kind: 'damage' as const, damageType: 'physical' as const, min, max: min },
+  ];
+  const hitOn = (s: CombatState, id: string) =>
+    s.log
+      .filter((l) => l.t === 'damage' && l.targetId === id)
+      .map((l) => (l as { amount: number }).amount);
+
+  it('targetHas: ×2 against a Bleeding target, normal otherwise', () => {
+    withAbility(
+      'slash',
+      {
+        effects: dmg(20),
+        shines: { when: { kind: 'targetHas', status: 'bleed' }, multiplier: 2, text: 'x' },
+      },
+      () => {
+        let s = fight([member('a', 0, ['slash'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const husk = foes(s)[0]!;
+        s = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        const plain = hitOn(s, husk.id)[0]!;
+        unit(s, husk.id).statuses.push({ id: 'bleed', turns: 3, value: 1 });
+        unit(s, 'p:a').cooldowns = {};
+        s = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        expect(hitOn(s, husk.id)[1]).toBeGreaterThan(plain * 1.7);
+        expect(s.log.some((l) => l.t === 'shine' && l.abilityId === 'slash')).toBe(true);
+      },
+    );
+  });
+
+  it('selfHpBelow: shines only when the hero is hurt', () => {
+    withAbility(
+      'slash',
+      { shines: { when: { kind: 'selfHpBelow', pct: 35 }, multiplier: 2, text: 'x' } },
+      () => {
+        const s = fight([member('a', 0, ['slash'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const hero = unit(s, 'p:a');
+        const a = getAbility('slash')!;
+        expect(shineActive(s, hero, a)).toBe(false);
+        hero.hp = Math.floor(hero.maxHp * 0.3);
+        expect(shineActive(s, hero, a)).toBe(true);
+      },
+    );
+  });
+
+  it('enemiesAtLeast: counts the standing foes', () => {
+    withAbility(
+      'slash',
+      { shines: { when: { kind: 'enemiesAtLeast', count: 3 }, multiplier: 2, text: 'x' } },
+      () => {
+        const two = fight(
+          [member('a', 0, ['slash'])],
+          [
+            { enemy: 'rift_husk', slot: 0 },
+            { enemy: 'rift_husk', slot: 1 },
+          ],
+        );
+        expect(shineActive(two, unit(two, 'p:a'), getAbility('slash')!)).toBe(false);
+        const three = fight(
+          [member('a', 0, ['slash'])],
+          [
+            { enemy: 'rift_husk', slot: 0 },
+            { enemy: 'rift_husk', slot: 1 },
+            { enemy: 'rift_husk', slot: 2 },
+          ],
+        );
+        expect(shineActive(three, unit(three, 'p:a'), getAbility('slash')!)).toBe(true);
+      },
+    );
+  });
+
+  it('firstAction: the first action of the round shines, the second does not', () => {
+    withAbility(
+      'stab',
+      { effects: dmg(10), shines: { when: { kind: 'firstAction' }, multiplier: 3, text: 'x' } },
+      () => {
+        let s = fight([member('a', 0, ['stab'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const husk = foes(s)[0]!.id;
+        s = plan(s, 'p:a', { abilityId: 'stab', targetColumn: 'front' });
+        s = plan(s, 'p:a', { abilityId: 'stab', targetColumn: 'front' });
+        const [first, second] = hitOn(s, husk);
+        expect(first!).toBeGreaterThan(second! * 2);
+      },
+    );
+  });
+
+  it('per-target on a skill that hits everyone: only the Frozen one gets the bonus', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'enemy', reach: 'any', area: 'all' },
+        effects: [{ kind: 'damage', damageType: 'magic', min: 10, max: 10 }],
+        shines: { when: { kind: 'targetHas', status: 'frozen' }, multiplier: 3, text: 'x' },
+      },
+      () => {
+        let s = fight(
+          [member('a', 0, ['slash'])],
+          [
+            { enemy: 'rift_husk', slot: 0 },
+            { enemy: 'rift_husk', slot: 1 },
+          ],
+        );
+        const [a, b] = foes(s);
+        unit(s, b!.id).statuses.push({ id: 'frozen', turns: 2, value: 0 });
+        s = plan(s, 'p:a', { abilityId: 'slash' });
+        expect(hitOn(s, b!.id)[0]!).toBeGreaterThan(hitOn(s, a!.id)[0]! * 2);
+      },
+    );
+  });
+
+  it('extra effects: shining adds its effects (Bleed 2 on the first action)', () => {
+    withAbility(
+      'stab',
+      {
+        shines: {
+          when: { kind: 'firstAction' },
+          effects: [{ kind: 'status', status: 'bleed', turns: 3, value: 2 }],
+          text: 'x',
+        },
+      },
+      () => {
+        let s = fight([member('a', 0, ['stab'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const husk = foes(s)[0]!.id;
+        s = plan(s, 'p:a', { abilityId: 'stab', targetColumn: 'front' });
+        expect(unit(s, husk).statuses.find((x) => x.id === 'bleed')?.value).toBeGreaterThan(0);
+      },
+    );
   });
 });

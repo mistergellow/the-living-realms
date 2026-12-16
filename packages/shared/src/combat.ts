@@ -226,6 +226,8 @@ export type CombatLogEntry =
   /** A planned action did not happen (actor down/stunned, not enough Focus, no target). */
   | { t: 'skipped'; actorId: string; abilityId: string; reason: string }
   | { t: 'ability'; actorId: string; abilityId: string; targetIds: string[] }
+  /** Request #184: the ability shone (its moment: stronger or more effects). */
+  | { t: 'shine'; actorId: string; abilityId: string }
   | {
       t: 'damage';
       targetId: string;

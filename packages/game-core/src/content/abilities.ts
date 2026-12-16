@@ -85,6 +85,42 @@ export type AbilityEffect =
    */
   | { kind: 'move'; who: 'target' | 'self'; by: number };
 
+/**
+ * Request #184: when a skill shines (is much stronger). Kinds about the
+ * target are checked per target; the rest once per use.
+ */
+export type ShineWhen =
+  | { kind: 'targetHas'; status: StatusId }
+  | { kind: 'heavyIntent'; on: 'target' | 'ally' | 'self' | 'adjacent' | 'anyAlly' }
+  | { kind: 'selfHpBelow'; pct: number }
+  | { kind: 'targetHpBelow'; pct: number }
+  | { kind: 'alliesBelow'; count: number; pct: number }
+  | { kind: 'enemiesAtLeast'; count: number }
+  | { kind: 'firstAction' }
+  | { kind: 'targetPending' }
+  | { kind: 'inFront' }
+  | { kind: 'targetEliteOrBoss' }
+  | { kind: 'blockAtLeast'; amount: number }
+  | { kind: 'manaAbove'; pct: number }
+  | { kind: 'targetIsCaster' }
+  | { kind: 'targetCanHeal' }
+  | { kind: 'targetIntendsMove' }
+  | { kind: 'firstRound' }
+  | { kind: 'harmfulAtLeast'; count: number }
+  | { kind: 'alliesHarmedAtLeast'; count: number }
+  | { kind: 'tideAtLeast'; pct: number }
+  | { kind: 'firstFallThisFight' }
+  | { kind: 'targetNotActed' };
+
+/** Request #184: "Shines when…" — a multiplier on its numbers and/or extra effects. */
+export interface Shine {
+  when: ShineWhen;
+  /** What the player reads ("Target below 25% → ×3"). */
+  text: string;
+  multiplier?: number;
+  effects?: AbilityEffect[];
+}
+
 export interface AbilityDef {
   id: string;
   name: string;
@@ -107,6 +143,8 @@ export interface AbilityDef {
   cooldown?: number;
   /** Request #184: usable once per fight (Last Stand, Rebirth, Battle Cry). */
   oncePerFight?: boolean;
+  /** Request #184: the moment it is made for. */
+  shines?: Shine;
 }
 
 // Weapon scaling comes from the weapon catalogue (primary + secondary attribute).
