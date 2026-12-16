@@ -3,7 +3,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DAMAGE_ELEMENTS, STATUS_IDS } from '@realms/shared';
-import { getAbility, getItemDef, getSkill, getWeaponType, SKILLS } from '../src/index.js';
+import {
+  getAbility,
+  getItemDef,
+  getSkill,
+  getWeaponType,
+  RETIRED_SKILLS,
+  SKILLS,
+} from '../src/index.js';
 
 /* Request #79: icons are found by file name, so the names must be real ids. */
 const content = fileURLToPath(new URL('../src/content', import.meta.url));
@@ -16,9 +23,16 @@ function walk(dir: string): string[] {
 
 describe('content folders (request #79)', () => {
   it('every skill has a folder named after it', () => {
-    const folders = readdirSync(join(content, 'skills')).filter((f) => !f.endsWith('.ts'));
+    const folders = readdirSync(join(content, 'skills')).filter(
+      (f) => !f.endsWith('.ts') && f !== 'retired',
+    );
     expect(folders.sort()).toEqual(Object.keys(SKILLS).sort());
     for (const id of folders) expect(getSkill(id)?.id).toBe(id);
+    // Request #184: retired skills keep their folders under skills/retired/.
+    const retired = readdirSync(join(content, 'skills', 'retired')).filter(
+      (f) => !f.endsWith('.ts'),
+    );
+    expect(retired.sort()).toEqual(Object.keys(RETIRED_SKILLS).sort());
   });
 
   it('every ability and skill icon is named after a real ability', () => {

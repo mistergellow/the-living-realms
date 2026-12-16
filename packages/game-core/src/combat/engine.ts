@@ -1523,6 +1523,11 @@ function applyAbility(
     for (const effect of forTarget) {
       if ((target.downed && effect.kind !== 'revive') || actor.downed) break;
       if (!applyEffect(state, rng, actor, ability, effect, target)) break;
+      // Request #184: healing and Dodge that also reach the ally next to the target.
+      if ((effect.kind === 'heal' || effect.kind === 'block') && effect.neighbour) {
+        const n = neighbourOf(state, target);
+        if (n) applyEffect(state, rng, actor, ability, { ...effect, neighbour: false }, n);
+      }
     }
   }
 }

@@ -24,6 +24,7 @@ const TARGET_KINDS = new Set<ShineWhen['kind']>([
   'targetIntendsMove',
   'harmfulAtLeast',
   'targetNotActed',
+  'targetDodging',
 ]);
 
 /** Whether the condition depends on the target (checked per target). */
@@ -132,6 +133,10 @@ export function shineActive(
       );
     case 'targetNotActed':
       return (t.actionsThisRound ?? 0) === 0;
+    case 'selfHas':
+      return has(actor, w.status);
+    case 'targetDodging':
+      return t.block > 0;
   }
 }
 
@@ -149,6 +154,8 @@ export function scaleEffects(effects: AbilityEffect[], m: number): AbilityEffect
         return { ...e, min: Math.round(e.min * m), max: Math.round(e.max * m) };
       case 'status':
         return e.value ? { ...e, value: Math.round(e.value * m) } : e;
+      case 'revive':
+        return { ...e, pct: Math.min(100, Math.round(e.pct * m)) };
       default:
         return e;
     }

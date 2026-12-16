@@ -1,22 +1,28 @@
 import { defineSkill, ANY_ENEMY } from '../define.js';
 
 /*
- * Hookshot (Agility) — request #104: a unique power built on the C2/C4/C3
- * mechanics, with its own level bonuses at M1 and P (`perks`).
+ * Hookshot — control, from the drowned realm (request #184).
  * Icon: drop `_skill_icon_hookshot.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'hookshot',
   name: 'Hookshot',
-  description:
-    'Throw a hooked chain at any enemy and drag it 2 positions forward. Moving makes Bleed double.',
+  description: 'Hook an enemy and pull it two places forward.',
+  group: 'control',
+  origin: 'drowned',
   focusCost: 2,
   manaCost: 0,
+  cooldown: 2,
   targeting: ANY_ENEMY,
   effects: [
     { kind: 'damage', damageType: 'ranged', min: 11, max: 12 },
     { kind: 'move', who: 'target', by: -2 },
   ],
+  shines: {
+    when: { kind: 'targetIsCaster' },
+    text: 'A caster → it also loses its next attack.',
+    effects: [{ kind: 'status', status: 'staggered', turns: 2 }],
+  },
   scaling: { agility: 1 },
   requirements: { agility: 7 },
   perks: [

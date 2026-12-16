@@ -67,6 +67,15 @@ export const ABILITY_ELEMENTS: Readonly<Record<string, DamageElement>> = {
   glacial_spike: 'ice',
   shadow_bolt: 'shadow',
   shield_rush: 'impact',
+  // request #184: the new catalogue
+  shield_slam: 'impact',
+  radiant_strike: 'holy',
+  execute: 'slash',
+  rupture: 'slash',
+  shatter: 'impact',
+  blood_price: 'slash',
+  undertow: 'impact',
+  stagger_blow: 'impact',
   // no weapon carries these
   unarmed_strike: 'impact',
   arcane_bolt: 'ice',

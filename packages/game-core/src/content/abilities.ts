@@ -73,9 +73,13 @@ export type AbilityEffect =
       /** Request #184 (Radiant Strike): the most hurt ally heals this % of the damage dealt. */
       healLowestAllyPct?: number;
     }
-  /** Request #184: `missingPct` adds that % of the target's missing HP (Triage). */
-  | { kind: 'heal'; min: number; max: number; missingPct?: number }
-  | { kind: 'block'; min: number; max: number }
+  /**
+   * Request #184: `missingPct` adds that % of the target's missing HP (Triage);
+   * `neighbour` = the ally next to the target is healed too.
+   */
+  | { kind: 'heal'; min: number; max: number; missingPct?: number; neighbour?: boolean }
+  /** Request #184: `neighbour` = the ally next to the target gains it too (Shield Wall). */
+  | { kind: 'block'; min: number; max: number; neighbour?: boolean }
   /** value = damage per turn for bleed/burn (scaled), unused for others. */
   /** Request #184: `neighbour` = it also lands on the target's adjacent unit. */
   | { kind: 'status'; status: StatusId; turns: number; value?: number; neighbour?: boolean }
@@ -122,7 +126,9 @@ export type ShineWhen =
   | { kind: 'alliesHarmedAtLeast'; count: number }
   | { kind: 'tideAtLeast'; pct: number }
   | { kind: 'firstFallThisFight' }
-  | { kind: 'targetNotActed' };
+  | { kind: 'targetNotActed' }
+  | { kind: 'selfHas'; status: StatusId }
+  | { kind: 'targetDodging' };
 
 /** Request #184: "Shines when…" — a multiplier on its numbers and/or extra effects. */
 export interface Shine {

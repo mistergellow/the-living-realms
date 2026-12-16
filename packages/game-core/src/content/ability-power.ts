@@ -55,6 +55,8 @@ export const ABILITY_POWER: Readonly<Record<string, number>> = {
   throw_axe: 1.142,
   thrust: 1.072,
   volley: 1,
+  // Request #184: a cooldown of 2 now; set below budget until the sim re-tunes it (Task 8).
+  ward: 0.8,
   wand_bolt: 1.16,
 };
 

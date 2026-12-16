@@ -1,18 +1,20 @@
 import { defineSkill, SELF } from '../define.js';
 
 /*
- * Second Wind (free) — everything about this skill in one place (request #79).
+ * Second Wind — defense, from trainers (request #184).
  * Icon: drop `_skill_icon_second_wind.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'second_wind',
   name: 'Second Wind',
-  description: 'Catch your breath and recover some health.',
+  description: 'Catch your breath and heal yourself.',
+  group: 'defense',
+  origin: 'trainer',
   focusCost: 1,
   manaCost: 0,
+  cooldown: 4,
   targeting: SELF,
-  effects: [{ kind: 'heal', min: 5, max: 7 }],
-  scaling: {
-    endurance: 1,
-  },
+  effects: [{ kind: 'heal', min: 6, max: 8 }],
+  shines: { when: { kind: 'selfHpBelow', pct: 35 }, text: 'Below 35% health → ×2.', multiplier: 2 },
+  scaling: { endurance: 1 },
 });

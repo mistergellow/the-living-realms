@@ -1,22 +1,29 @@
 import { defineSkill, SELF } from '../define.js';
 
 /*
- * Riposte Stance (Agility) — request #104: a unique power built on the C2/C4/C3
- * mechanics, with its own level bonuses at M1 and P (`perks`).
+ * Riposte Stance — defense, from the crystal realm (request #184).
  * Icon: drop `_skill_icon_riposte_stance.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'riposte_stance',
   name: 'Riposte Stance',
   description:
-    'A duelling stance until the fight ends: Riposte 3 (strike back at every melee attacker); Dodge now.',
+    'Wait for the blow: for 2 rounds every melee attacker takes damage back. A little Dodge.',
+  group: 'defense',
+  origin: 'crystal',
   focusCost: 2,
   manaCost: 0,
+  cooldown: 2,
   targeting: SELF,
   effects: [
     { kind: 'block', min: 4, max: 5 },
-    { kind: 'status', status: 'counter', turns: 99, value: 3 },
+    { kind: 'status', status: 'counter', turns: 2, value: 8 },
   ],
+  shines: {
+    when: { kind: 'heavyIntent', on: 'self' },
+    text: 'A heavy hit is coming at you → the riposte is ×1.5.',
+    multiplier: 1.5,
+  },
   scaling: { agility: 1 },
   requirements: { agility: 8 },
   perks: [

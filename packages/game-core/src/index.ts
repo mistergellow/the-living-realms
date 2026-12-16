@@ -42,6 +42,7 @@ export * from './content/locations.js';
 export * from './ap.js';
 export * from './content/world-boss.js';
 export * from './content/skills.js';
+export * from './content/skill-catalogue.js';
 export * from './reputation.js';
 export * from './content/economy.js';
 export * from './content/npcs.js';

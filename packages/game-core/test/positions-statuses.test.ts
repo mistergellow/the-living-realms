@@ -118,6 +118,7 @@ describe('C4 — statuses with their own rules', () => {
     unit(s, 'p:a').mana = 99;
     for (let i = 0; i < COMBAT_RULES.freezeAtChill; i++) {
       unit(s, 'p:a').focus = 8;
+      unit(s, 'p:a').cooldowns = {};
       s = plan(s, 'p:a', { abilityId: 'frost_nova' });
     }
     const husk = foes(s)[0]!;
@@ -354,6 +355,7 @@ describe('request #139 — skills that build and pay off', () => {
     s = plan(s, 'p:a', { abilityId: 'last_stand' });
     const a = unit(s, 'p:a');
     expect(a.statuses.find((x) => x.id === 'rage')?.turns).toBeGreaterThanOrEqual(99);
-    expect(a.statuses.some((x) => x.id === 'last_stand')).toBe(true);
+    // Request #184: Last Stand now holds you up at 1 health for the round (a Lifeline on yourself).
+    expect(a.statuses.some((x) => x.id === 'lifeline')).toBe(true);
   });
 });

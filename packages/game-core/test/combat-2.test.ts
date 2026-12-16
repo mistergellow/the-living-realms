@@ -696,3 +696,73 @@ describe('Task 5 — statuses and effects for the new skills', () => {
     );
   });
 });
+
+describe('Task 6 prerequisites — more shine kinds and neighbour heals', () => {
+  it('selfHas and targetDodging conditions', () => {
+    withAbility(
+      'slash',
+      { shines: { when: { kind: 'selfHas', status: 'regen' }, multiplier: 2, text: 'x' } },
+      () => {
+        const s = fight([member('a', 0, ['slash'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const a = getAbility('slash')!;
+        expect(shineActive(s, unit(s, 'p:a'), a)).toBe(false);
+        unit(s, 'p:a').statuses.push({ id: 'regen', turns: 2, value: 3 });
+        expect(shineActive(s, unit(s, 'p:a'), a)).toBe(true);
+      },
+    );
+    withAbility(
+      'slash',
+      { shines: { when: { kind: 'targetDodging' }, multiplier: 2, text: 'x' } },
+      () => {
+        const s = fight([member('a', 0, ['slash'])], [{ enemy: 'rift_husk', slot: 0 }]);
+        const husk = foes(s)[0]!;
+        const a = getAbility('slash')!;
+        expect(shineActive(s, unit(s, 'p:a'), a, husk)).toBe(false);
+        husk.block = 4;
+        expect(shineActive(s, unit(s, 'p:a'), a, husk)).toBe(true);
+      },
+    );
+  });
+
+  it('a shining revive brings the ally back with more health', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'ally', reach: 'any', area: 'single' },
+        effects: [{ kind: 'revive', pct: 30 }],
+        shines: { when: { kind: 'firstFallThisFight' }, multiplier: 5 / 3, text: 'x' },
+      },
+      () => {
+        const s = fight(
+          [member('a', 0, ['slash']), member('b', 1, [])],
+          [{ enemy: 'rift_husk', slot: 0 }],
+        );
+        const b = unit(s, 'p:b');
+        b.hp = 0;
+        b.downed = true;
+        s.log.push({ t: 'downed', targetId: 'p:b', seq: 999 });
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetId: 'p:b' });
+        expect(unit(t, 'p:b').hp).toBe(Math.round(b.maxHp * 0.5));
+      },
+    );
+  });
+
+  it('heal and Dodge with neighbour also reach the ally next to the target', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'self', reach: 'any', area: 'single' },
+        effects: [{ kind: 'block', min: 6, max: 6, neighbour: true }],
+      },
+      () => {
+        const s = fight(
+          [member('a', 0, ['slash']), member('b', 1, [])],
+          [{ enemy: 'rift_husk', slot: 0 }],
+        );
+        const t = plan(s, 'p:a', { abilityId: 'slash' });
+        expect(unit(t, 'p:a').block).toBeGreaterThan(0);
+        expect(unit(t, 'p:b').block).toBe(unit(t, 'p:a').block);
+      },
+    );
+  });
+});

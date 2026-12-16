@@ -1,6 +1,7 @@
 import type { Attributes, ItemRarity } from '@realms/shared';
 import type { AbilityDef, AbilityEffect } from './abilities.js';
 import SKILL_DEFS from './skills/index.js';
+import RETIRED_DEFS from './skills/retired/index.js';
 
 /*
  * Skills (request #47): powers learned from Skill Books, prepared in the 8
@@ -20,7 +21,14 @@ export type SkillDef = AbilityDef & {
    * the skill also does `effects` (on the same targets). Shown on the skill.
    */
   perks?: SkillPerk[];
+  /** Request #184: what it is for (for reading and filtering only; no roles). */
+  group?: SkillGroup;
+  /** Request #184: where it is learned — a trainer, or books from a realm's Rifts. */
+  origin?: SkillOrigin;
 };
+
+export type SkillGroup = 'defense' | 'healing' | 'damage' | 'control' | 'support';
+export type SkillOrigin = 'trainer' | 'hollow' | 'crystal' | 'cult' | 'drowned' | 'heart';
 
 export interface SkillPerk {
   at: number;
@@ -41,8 +49,17 @@ export function effectsAtLevel(a: AbilityDef, level: number | undefined): Abilit
 /** Every skill lives in its own folder, `skills/<id>/` (request #79). */
 export const SKILLS = SKILL_DEFS satisfies Record<string, SkillDef>;
 
+/**
+ * Request #184: skills retired by the redesign. Not taught or dropped any more,
+ * but they still resolve so old saves and loadouts keep working.
+ */
+export const RETIRED_SKILLS = RETIRED_DEFS satisfies Record<string, SkillDef>;
+
 export function getSkill(id: string): SkillDef | undefined {
-  return Object.hasOwn(SKILLS, id) ? (SKILLS as Record<string, SkillDef>)[id] : undefined;
+  if (Object.hasOwn(SKILLS, id)) return (SKILLS as Record<string, SkillDef>)[id];
+  return Object.hasOwn(RETIRED_SKILLS, id)
+    ? (RETIRED_SKILLS as Record<string, SkillDef>)[id]
+    : undefined;
 }
 
 /**

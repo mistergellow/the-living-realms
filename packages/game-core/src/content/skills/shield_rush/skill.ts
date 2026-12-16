@@ -1,24 +1,30 @@
 import { defineSkill, NEAREST } from '../define.js';
 
 /*
- * Shield Rush (Endurance) — request #104: a unique power built on the C2/C4/C3
- * mechanics, with its own level bonuses at M1 and P (`perks`).
+ * Shield Rush — control, from trainers (request #184).
  * Icon: drop `_skill_icon_shield_rush.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'shield_rush',
   name: 'Shield Rush',
-  description: 'Advance 1 position and slam the nearest enemy 2 positions back.',
+  description: 'Charge behind your shield: push the nearest enemy two places back.',
+  group: 'control',
+  origin: 'trainer',
   focusCost: 2,
   manaCost: 0,
+  cooldown: 2,
   targeting: NEAREST,
   effects: [
     { kind: 'damage', damageType: 'physical', min: 10, max: 14 },
     { kind: 'move', who: 'self', by: -1 },
     { kind: 'move', who: 'target', by: 2 },
   ],
+  shines: {
+    when: { kind: 'heavyIntent', on: 'target' },
+    text: 'It was about to hit hard → it loses that attack.',
+    effects: [{ kind: 'status', status: 'staggered', turns: 2 }],
+  },
   scaling: { endurance: 1 },
-  requirements: { endurance: 7 },
   perks: [
     {
       at: 11,
