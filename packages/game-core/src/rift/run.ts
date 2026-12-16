@@ -30,7 +30,7 @@ import {
   getRift,
   goldTierMultiplier,
   monsterDropTable,
-  ALL_SKILL_BOOKS,
+  skillBooksFor,
   ALL_NAMED_ITEMS,
   bookDropPct,
   namedDropPct,
@@ -896,7 +896,8 @@ function rollMonsterDrops(s: RunState): void {
   // Request #171: Skill Books — rare, only from Elites and bosses, one roll
   // for the whole party (a group shares it out with Need/Greed).
   const tier = getRift(s.riftId)?.tier ?? 1;
-  const books = ALL_SKILL_BOOKS();
+  // Request #184: books of the Rift's realm only; trainer skills never drop.
+  const books = skillBooksFor(getRift(s.riftId)?.theme?.id);
   const holder = activeMembers(s)[0];
   for (const u of fallen) {
     if (!holder || !books.length || (!u.isBoss && !u.elite)) continue;
