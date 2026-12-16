@@ -1503,6 +1503,82 @@ function planEnemyIntents(state: CombatState): void {
     }
   }
   state.rng = rng.state;
+  refreshIntentPreviews(state);
+}
+
+/**
+ * Request #184: an RNG for previews — the middle of every roll, never a
+ * critical hit or another lucky chance.
+ */
+class ExpectedRng extends Rng {
+  constructor() {
+    super(0);
+  }
+  override next(): number {
+    return 0.5;
+  }
+  override int(n: number): number {
+    return Math.round((n - 1) / 2);
+  }
+  override chance(): boolean {
+    return false;
+  }
+}
+
+/**
+ * Request #184: the damage `ability` would deal to each of `targets` right
+ * now — the real damage pipeline run on a copy of the fight, so the preview
+ * can never drift from what happens.
+ */
+function previewDamage(
+  state: CombatState,
+  actor: Combatant,
+  ability: AbilityDef,
+  targets: Combatant[],
+): Map<string, number> {
+  const copy: CombatState = structuredClone({ ...state, log: [] });
+  const a = get(copy, actor.id);
+  const ts = targets.map((t) => get(copy, t.id)).filter((t): t is Combatant => !!t && alive(t));
+  const out = new Map<string, number>();
+  if (!a || !ts.length) return out;
+  applyAbility(copy, new ExpectedRng(), a, ability, ts);
+  for (const l of copy.log)
+    if (l.t === 'damage' && !l.source) out.set(l.targetId, (out.get(l.targetId) ?? 0) + l.amount);
+  return out;
+}
+
+/** Request #184: the damage `actor` would deal to `target` with `ability` now. */
+export function previewHit(
+  state: CombatState,
+  actor: Combatant,
+  ability: AbilityDef,
+  target: Combatant,
+): number {
+  return previewDamage(state, actor, ability, [target]).get(target.id) ?? 0;
+}
+
+/** Request #184: work out every enemy intent's real damage and whether it is heavy. */
+export function refreshIntentPreviews(state: CombatState): void {
+  for (const enemy of state.combatants) {
+    if (enemy.kind !== 'enemy') continue;
+    for (const intent of enemy.intents) {
+      delete intent.preview;
+      delete intent.heavy;
+      const a = getAbility(intent.abilityId);
+      if (!a || enemy.downed || !a.effects.some((e) => e.kind === 'damage')) continue;
+      const targets = intent.targetIds
+        .map((id) => get(state, id))
+        .filter((t): t is Combatant => !!t);
+      const hits = previewDamage(state, enemy, a, targets);
+      if (!hits.size) continue;
+      // A hit fully dodged still shows (0).
+      intent.preview = [...hits].map(([targetId, amount]) => ({ targetId, amount }));
+      intent.heavy = intent.preview.some((p) => {
+        const t = get(state, p.targetId);
+        return !!t && p.amount * 100 >= t.maxHp * COMBAT_RULES.heavyIntentPct;
+      });
+    }
+  }
 }
 
 /** Targets for a planned column/area action now; re-aim if the planned column is empty. */
@@ -1651,6 +1727,8 @@ export function planAction(
     resolvePlanned(state, rng, planned);
     state.rng = rng.state;
     checkEnd(state);
+    // Request #184: what the enemies will really do may have changed.
+    if (state.phase === 'planning') refreshIntentPreviews(state);
     return { ok: true, state };
   }
   state.plan.push(planned);

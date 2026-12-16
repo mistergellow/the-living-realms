@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, getAbility, isBasicAttack, planAction, type AbilityDef } from '../src/index.js';
-import { fight, member, plan, ready, unit } from './helpers/combat-fixture.js';
+import {
+  ABILITIES,
+  getAbility,
+  isBasicAttack,
+  planAction,
+  refreshIntentPreviews,
+  type AbilityDef,
+  type CombatState,
+} from '../src/index.js';
+import { fight, foes, member, plan, ready, unit } from './helpers/combat-fixture.js';
 
 /* Request #184 — Combat 2: cooldowns, shines, heavy intents, COMBO, new statuses. */
 
@@ -91,5 +99,65 @@ describe('Task 1 — cooldowns', () => {
     expect(unit(s, 'p:a').actionsThisRound).toBe(2);
     s = ready(s, 'p:a');
     expect(unit(s, 'p:a').actionsThisRound ?? 0).toBe(0);
+  });
+});
+
+describe('Task 3 — heavy intents with real damage', () => {
+  const claw = {
+    effects: [{ kind: 'damage' as const, damageType: 'physical' as const, min: 6, max: 6 }],
+  };
+  /** One husk that will claw the hero `p:a`. */
+  const setup = (abilityIds: string[] = ['slash', 'block']) => {
+    const s = fight([member('a', 0, abilityIds)], [{ enemy: 'rift_husk', slot: 0 }]);
+    const husk = foes(s)[0]!;
+    husk.intents = [{ abilityId: 'husk_claw', targetIds: ['p:a'], column: null }];
+    refreshIntentPreviews(s);
+    return { s, husk };
+  };
+  const previewOf = (s: CombatState) => foes(s)[0]!.intents[0]!.preview?.[0]?.amount;
+
+  it('the preview equals the damage dealt (no Dodge, fixed roll)', () => {
+    withAbility('husk_claw', claw, () => {
+      const { s } = setup();
+      const shown = previewOf(s);
+      expect(shown).toBeGreaterThan(0);
+      const after = ready(s, 'p:a');
+      const hit = after.log.find((l) => l.t === 'damage' && l.targetId === 'p:a') as
+        { amount: number } | undefined;
+      expect(hit?.amount).toBe(shown);
+    });
+  });
+
+  it('the preview drops after the hero gains Dodge (refreshed after each action)', () => {
+    withAbility('husk_claw', claw, () => {
+      const { s } = setup();
+      const before = previewOf(s)!;
+      const after = plan(s, 'p:a', { abilityId: 'block' });
+      expect(previewOf(after)!).toBeLessThan(before);
+    });
+  });
+
+  it('heavy when the hit takes at least 25% of the target max HP', () => {
+    withAbility('husk_claw', claw, () => {
+      const { s } = setup();
+      const hero = unit(s, 'p:a');
+      const amount = previewOf(s)!;
+      hero.maxHp = amount * 4;
+      refreshIntentPreviews(s);
+      expect(foes(s)[0]!.intents[0]!.heavy).toBe(true);
+      hero.maxHp = amount * 4 + 1;
+      refreshIntentPreviews(s);
+      expect(foes(s)[0]!.intents[0]!.heavy ?? false).toBe(false);
+    });
+  });
+
+  it('Weaken on the enemy lowers the preview', () => {
+    withAbility('husk_claw', claw, () => {
+      const { s, husk } = setup();
+      const before = previewOf(s)!;
+      husk.statuses.push({ id: 'weaken', turns: 2, value: 50 });
+      refreshIntentPreviews(s);
+      expect(previewOf(s)!).toBeLessThan(before);
+    });
   });
 });

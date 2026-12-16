@@ -312,7 +312,7 @@ describe('enemy intents', () => {
   it('enemies show what they will do while players plan, then do it', () => {
     let s = encounter([member('a', 0, { maxHp: 500 })], room([{ enemy: 'rift_husk', slot: 0 }]));
     const husk = s.combatants.find((c) => c.side === 'enemies')!;
-    expect(husk.intents[0]).toEqual({
+    expect(husk.intents[0]).toMatchObject({
       abilityId: 'husk_claw',
       targetIds: ['p:a'],
       column: 'front',

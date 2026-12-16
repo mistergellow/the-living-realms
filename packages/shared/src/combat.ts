@@ -100,6 +100,13 @@ export interface IntentView {
   flavour?: EscalationFlavour;
   /** Request #183: extra damage of this intent from repeats, in % (0 when the flavour is not damage). */
   boostPct?: number;
+  /**
+   * Request #184: the damage it will really do to each target now (armor,
+   * resistances, Dodge, Weaken… counted; average roll, no critical hit).
+   */
+  preview?: Array<{ targetId: string; amount: number }>;
+  /** Request #184: a heavy hit — at least `heavyIntentPct` % of a target's max HP. */
+  heavy?: boolean;
 }
 
 /**

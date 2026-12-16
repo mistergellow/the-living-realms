@@ -63,6 +63,8 @@ export const COMBAT_RULES = {
   shockJumpFactor: 0.5,
   /** Safety net: most actions one unit can plan in a round. */
   maxActionsPerRound: 8,
+  /** Request #184 — PROVISIONAL (A197): an intent is heavy at this % of the target's max HP. */
+  heavyIntentPct: 25,
   maxLog: 250,
 } as const;
 
