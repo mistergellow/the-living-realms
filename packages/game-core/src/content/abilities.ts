@@ -68,11 +68,23 @@ export type AbilityEffect =
       consume?: { status: StatusId; perPoint?: number; multiplier?: number; refundFocus?: number };
       /** Request #183 (crossbow Reload & Pin): the attacker gains this much Focus after the hit. */
       gainFocus?: number;
+      /** Request #184 (Shield Slam): the damage is the attacker's Dodge, which is spent. */
+      fromBlock?: boolean;
+      /** Request #184 (Radiant Strike): the most hurt ally heals this % of the damage dealt. */
+      healLowestAllyPct?: number;
     }
-  | { kind: 'heal'; min: number; max: number }
+  /** Request #184: `missingPct` adds that % of the target's missing HP (Triage). */
+  | { kind: 'heal'; min: number; max: number; missingPct?: number }
   | { kind: 'block'; min: number; max: number }
   /** value = damage per turn for bleed/burn (scaled), unused for others. */
-  | { kind: 'status'; status: StatusId; turns: number; value?: number }
+  /** Request #184: `neighbour` = it also lands on the target's adjacent unit. */
+  | { kind: 'status'; status: StatusId; turns: number; value?: number; neighbour?: boolean }
+  /** Request #184: gives the target Focus (Rally). */
+  | { kind: 'focus'; amount: number }
+  /** Request #184: a downed ally stands up with this % of max HP (Rebirth). */
+  | { kind: 'revive'; pct: number }
+  /** Request #184: the user pays HP — flat or % of max HP; never below 1 (Blood Price). */
+  | { kind: 'selfDamage'; amount?: number; pct?: number }
   | { kind: 'swap' }
   /** Calls an enemy into the first empty position of the actor's side (request #44). */
   | { kind: 'summon'; enemy: string }
@@ -897,6 +909,18 @@ export const STATUS_NAMES: Record<StatusId, string> = {
   rage: 'Rage',
   last_stand: 'Last Stand',
   opportunist: 'Opportunist',
+  staggered: 'Staggered',
+  silenced: 'Silenced',
+  challenged: 'Challenged',
+  ward: 'Warded',
+  lifeline: 'Lifeline',
+  prism: 'Prism Shield',
+  mirror: 'Mirror Image',
+  coordinated: 'Coordinated',
+  empowered: 'Empowered',
+  haste: 'Haste',
+  slowed: 'Slowed',
+  braced: 'Braced',
 };
 
 /*
@@ -932,6 +956,19 @@ export const STATUS_DESCRIPTIONS: Record<StatusId, string> = {
   rage: 'Every hit taken gives that much Strength for 2 rounds.',
   last_stand: 'The first time health falls below 30%, heals that % of maximum health.',
   opportunist: 'Every enemy it defeats gives that much Focus.',
+  staggered: 'Loses its next attack.',
+  silenced: 'Loses its next spell.',
+  challenged: 'Deals that % less damage to anyone but the one who challenged it.',
+  ward: 'Takes that % less magic damage.',
+  lifeline:
+    'Bound to an ally: instead of falling it stays at 1 health, and the ally loses that much health.',
+  prism: 'The next harmful status put on it bounces back to whoever put it.',
+  mirror: 'The next hits (that many) miss it.',
+  coordinated: "Every hero's first hit on it each round gives that much Focus back.",
+  empowered: 'Deals that % more damage.',
+  haste: 'Gets that much extra Focus next round.',
+  slowed: 'Acts after every other enemy.',
+  braced: 'Keeps half its Dodge next round if it is not hurt.',
 };
 
 /** Statuses that hurt the one who has them: what a cleanse removes (request #47). */
@@ -950,6 +987,12 @@ export const HARMFUL_STATUSES: StatusId[] = [
   'vulnerable',
   'frozen',
   'shock',
+  // request #184
+  'staggered',
+  'silenced',
+  'challenged',
+  'coordinated',
+  'slowed',
 ];
 
 /**
@@ -1096,15 +1139,31 @@ export function describeEffects(a: AbilityDef): string[] {
               : '') +
             (e.drain ? ', heals for the damage' : '') +
             (e.bonusVsBlock ? ` (×${e.bonusVsBlock} vs Dodge)` : '') +
-            (e.gainFocus ? `; you gain ${e.gainFocus} Focus` : ''),
+            (e.gainFocus ? `; you gain ${e.gainFocus} Focus` : '') +
+            (e.fromBlock ? '; hits for your Dodge, which is spent' : '') +
+            (e.healLowestAllyPct
+              ? `; the most hurt ally heals ${e.healLowestAllyPct}% of the damage`
+              : ''),
         ];
       case 'heal':
-        return [`Heals ${e.min}–${e.max} HP`];
+        return [
+          e.missingPct
+            ? `Heals ${e.missingPct}% of the missing HP` + (e.max > 0 ? ` +${e.min}–${e.max}` : '')
+            : `Heals ${e.min}–${e.max} HP`,
+        ];
+      case 'focus':
+        return [`Gives ${e.amount} Focus`];
+      case 'revive':
+        return [`Brings a fallen ally back with ${e.pct}% health`];
+      case 'selfDamage':
+        return [
+          `Costs you ${e.amount ? `${e.amount}` : ''}${e.amount && e.pct ? ' + ' : ''}${e.pct ? `${e.pct}% of your max` : ''} HP`,
+        ];
       case 'block':
         // Request #121: say what Dodge does.
         return [`Dodge ${e.min}–${e.max}: avoids that much damage`];
       case 'status':
-        return [statusEffectText(e)];
+        return [statusEffectText(e) + (e.neighbour ? ' (also its neighbour)' : '')];
       case 'swap':
         return [];
       case 'summon':

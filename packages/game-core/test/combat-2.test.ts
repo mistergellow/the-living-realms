@@ -4,6 +4,7 @@ import {
   getAbility,
   isBasicAttack,
   planAction,
+  previewHit,
   refreshIntentPreviews,
   shineActive,
   type AbilityDef,
@@ -382,5 +383,316 @@ describe('Task 4 — marks with a source and the team COMBO', () => {
       s = plan(s, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
       expect(s.log.some((l) => l.t === 'combo')).toBe(false);
     });
+  });
+});
+
+describe('Task 5 — statuses and effects for the new skills', () => {
+  const dmg = (min: number, damageType: 'physical' | 'magic' = 'physical') => [
+    { kind: 'damage' as const, damageType, min, max: min },
+  ];
+  const clawAt = (s: CombatState, enemyId: string, targetId: string) => {
+    unit(s, enemyId).intents = [{ abilityId: 'husk_claw', targetIds: [targetId], column: null }];
+  };
+  const pair = () => {
+    const s = fight(
+      [member('a', 0, ['slash', 'block']), member('b', 1, ['slash'])],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    return { s, husk: foes(s)[0]!.id };
+  };
+  const damageTo = (s: CombatState, id: string) =>
+    s.log
+      .filter((l) => l.t === 'damage' && l.targetId === id && !l.source)
+      .reduce((n, l) => n + (l as { amount: number }).amount, 0);
+  const has = (s: CombatState, id: string, status: string) =>
+    unit(s, id).statuses.some((x) => x.id === status);
+
+  it('staggered: the next damage intent is skipped, then it wears off', () => {
+    withAbility('husk_claw', { effects: dmg(8) }, () => {
+      const { s, husk } = pair();
+      clawAt(s, husk, 'p:a');
+      unit(s, husk).statuses.push({ id: 'staggered', turns: 2, value: 0 });
+      const after = ready(s, 'p:a', 'p:b');
+      expect(after.log.some((l) => l.t === 'skipped' && l.reason === 'staggered')).toBe(true);
+      expect(damageTo(after, 'p:a')).toBe(0);
+      expect(has(after, husk, 'staggered')).toBe(false);
+    });
+  });
+
+  it('silenced: a magic intent is skipped, a physical one is not', () => {
+    withAbility('husk_claw', { effects: dmg(8, 'magic') }, () => {
+      const { s, husk } = pair();
+      clawAt(s, husk, 'p:a');
+      unit(s, husk).statuses.push({ id: 'silenced', turns: 2, value: 0 });
+      const after = ready(s, 'p:a', 'p:b');
+      expect(after.log.some((l) => l.t === 'skipped' && l.reason === 'silenced')).toBe(true);
+    });
+    withAbility('husk_claw', { effects: dmg(8) }, () => {
+      const { s, husk } = pair();
+      clawAt(s, husk, 'p:a');
+      unit(s, husk).statuses.push({ id: 'silenced', turns: 2, value: 0 });
+      expect(damageTo(ready(s, 'p:a', 'p:b'), 'p:a')).toBeGreaterThan(0);
+    });
+  });
+
+  it('challenged: hits on anyone but the challenger are weaker', () => {
+    withAbility('husk_claw', { effects: dmg(30) }, () => {
+      const { s, husk } = pair();
+      const claw = getAbility('husk_claw')!;
+      const before = previewHit(s, unit(s, husk), claw, unit(s, 'p:b'));
+      unit(s, husk).statuses.push({ id: 'challenged', turns: 2, value: 50, sourceId: 'p:a' });
+      expect(previewHit(s, unit(s, husk), claw, unit(s, 'p:b'))).toBeLessThan(before * 0.6);
+      expect(previewHit(s, unit(s, husk), claw, unit(s, 'p:a'))).toBe(
+        previewHit(s, unit(s, husk), claw, unit(s, 'p:a')),
+      );
+    });
+  });
+
+  it('ward: magic damage taken is cut by its value', () => {
+    withAbility('husk_claw', { effects: dmg(30, 'magic') }, () => {
+      const { s, husk } = pair();
+      const claw = getAbility('husk_claw')!;
+      const before = previewHit(s, unit(s, husk), claw, unit(s, 'p:a'));
+      unit(s, 'p:a').statuses.push({ id: 'ward', turns: 2, value: 50 });
+      expect(previewHit(s, unit(s, husk), claw, unit(s, 'p:a'))).toBeLessThanOrEqual(
+        Math.ceil(before / 2) + 1,
+      );
+    });
+  });
+
+  it('lifeline: the ally stays at 1 HP and the binder pays', () => {
+    withAbility('husk_claw', { effects: dmg(99) }, () => {
+      const { s, husk } = pair();
+      clawAt(s, husk, 'p:a');
+      unit(s, 'p:a').statuses.push({ id: 'lifeline', turns: 3, value: 5, sourceId: 'p:b' });
+      unit(s, 'p:a').hp = 5;
+      const hpB = unit(s, 'p:b').hp;
+      const after = ready(s, 'p:a', 'p:b');
+      expect(unit(after, 'p:a').downed).toBe(false);
+      expect(unit(after, 'p:a').hp).toBe(1);
+      expect(unit(after, 'p:b').hp).toBe(hpB - 5);
+      expect(has(after, 'p:a', 'lifeline')).toBe(false);
+    });
+  });
+
+  it('prism: the next harmful status bounces back to the enemy', () => {
+    withAbility(
+      'husk_claw',
+      { effects: [{ kind: 'status', status: 'weaken', turns: 2, value: 25 }] },
+      () => {
+        const { s, husk } = pair();
+        clawAt(s, husk, 'p:a');
+        unit(s, 'p:a').statuses.push({ id: 'prism', turns: 3, value: 1 });
+        const after = ready(s, 'p:a', 'p:b');
+        expect(has(after, 'p:a', 'weaken')).toBe(false);
+        expect(has(after, husk, 'weaken')).toBe(true);
+      },
+    );
+  });
+
+  it('mirror: the next N hits miss', () => {
+    withAbility('husk_claw', { effects: dmg(10) }, () => {
+      const { s, husk } = pair();
+      unit(s, husk).intents = [
+        { abilityId: 'husk_claw', targetIds: ['p:a'], column: null },
+        { abilityId: 'husk_claw', targetIds: ['p:a'], column: null },
+        { abilityId: 'husk_claw', targetIds: ['p:a'], column: null },
+      ];
+      unit(s, husk).focus = 8;
+      unit(s, 'p:a').statuses.push({ id: 'mirror', turns: 3, value: 2 });
+      const hits = ready(s, 'p:a', 'p:b')
+        .log.filter((l) => l.t === 'damage' && l.targetId === 'p:a' && !l.source)
+        .map((l) => (l as { amount: number }).amount);
+      expect(hits.slice(0, 2)).toEqual([0, 0]);
+      expect(hits[2]!).toBeGreaterThan(0);
+    });
+  });
+
+  it('coordinated: each player’s first hit on it this round gives Focus back', () => {
+    const { s, husk } = pair();
+    unit(s, husk).statuses.push({ id: 'coordinated', turns: 2, value: 1, sourceId: 'p:a' });
+    unit(s, 'p:b').focus = 8;
+    let t = plan(s, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+    const cost = getAbility('slash')!.focusCost;
+    expect(unit(t, 'p:b').focus).toBe(8 - cost + 1);
+    unit(t, 'p:b').cooldowns = {};
+    t = plan(t, 'p:b', { abilityId: 'slash', targetColumn: 'front' });
+    expect(unit(t, 'p:b').focus).toBe(8 - 2 * cost + 1);
+  });
+
+  it('empowered: +value % damage dealt', () => {
+    withAbility('slash', { effects: dmg(40) }, () => {
+      const { s, husk } = pair();
+      const slash = getAbility('slash')!;
+      const before = previewHit(s, unit(s, 'p:a'), slash, unit(s, husk));
+      unit(s, 'p:a').statuses.push({ id: 'empowered', turns: 2, value: 50 });
+      expect(previewHit(s, unit(s, 'p:a'), slash, unit(s, husk))).toBeGreaterThan(before * 1.3);
+    });
+  });
+
+  it('haste: extra Focus at the next round start', () => {
+    const { s } = pair();
+    const a = unit(s, 'p:a');
+    a.focus = 0;
+    a.statuses.push({ id: 'haste', turns: 1, value: 1 });
+    const per = a.focusPerRound;
+    expect(unit(ready(s, 'p:a', 'p:b'), 'p:a').focus).toBe(per + 1);
+  });
+
+  it('slowed: its intents resolve after every other enemy', () => {
+    const s = fight(
+      [member('a', 0, ['slash'])],
+      [
+        { enemy: 'rift_husk', slot: 0 },
+        { enemy: 'rift_husk', slot: 1 },
+      ],
+    );
+    const [first, second] = foes(s);
+    for (const e of [first!, second!])
+      e.intents = [{ abilityId: 'husk_claw', targetIds: ['p:a'], column: null }];
+    s.initiativeRolls[first!.id] = 10;
+    s.initiativeRolls[second!.id] = 1;
+    first!.statuses.push({ id: 'slowed', turns: 2, value: 0 });
+    const order = ready(s, 'p:a')
+      .log.filter((l) => l.t === 'ability' && l.actorId.startsWith('e:'))
+      .map((l) => (l as { actorId: string }).actorId);
+    expect(order.slice(0, 2)).toEqual([second!.id, first!.id]);
+  });
+
+  it('braced: half the Dodge stays if the hero took no damage', () => {
+    const { s } = pair();
+    const a = unit(s, 'p:a');
+    a.block = 10;
+    a.statuses.push({ id: 'braced', turns: 2, value: 0 });
+    expect(unit(ready(s, 'p:a', 'p:b'), 'p:a').block).toBe(5);
+  });
+
+  it('focus effect: gives Focus to the ally (capped)', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'ally', reach: 'any', area: 'single' },
+        effects: [{ kind: 'focus', amount: 2 }],
+      },
+      () => {
+        const { s } = pair();
+        unit(s, 'p:b').focus = 1;
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetId: 'p:b' });
+        expect(unit(t, 'p:b').focus).toBe(3);
+      },
+    );
+  });
+
+  it('revive: a downed ally stands up with that % of max HP', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'ally', reach: 'any', area: 'single' },
+        effects: [{ kind: 'revive', pct: 30 }],
+      },
+      () => {
+        const { s } = pair();
+        const b = unit(s, 'p:b');
+        b.hp = 0;
+        b.downed = true;
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetId: 'p:b' });
+        expect(unit(t, 'p:b').downed).toBe(false);
+        expect(unit(t, 'p:b').hp).toBe(Math.round(b.maxHp * 0.3));
+      },
+    );
+  });
+
+  it('selfDamage: flat or % of max HP, never below 1', () => {
+    withAbility('slash', { effects: [...dmg(5), { kind: 'selfDamage', amount: 8 }] }, () => {
+      const { s } = pair();
+      const hp = unit(s, 'p:a').hp;
+      expect(unit(plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' }), 'p:a').hp).toBe(
+        hp - 8,
+      );
+    });
+    withAbility('slash', { effects: [...dmg(5), { kind: 'selfDamage', pct: 10 }] }, () => {
+      const { s } = pair();
+      const a = unit(s, 'p:a');
+      const hp = a.hp;
+      expect(unit(plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' }), 'p:a').hp).toBe(
+        hp - Math.round(a.maxHp * 0.1),
+      );
+      a.hp = 1;
+      expect(unit(plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' }), 'p:a').hp).toBe(1);
+    });
+  });
+
+  it('heal missingPct: heals that % of the missing HP', () => {
+    withAbility(
+      'slash',
+      {
+        targeting: { side: 'ally', reach: 'any', area: 'single' },
+        effects: [{ kind: 'heal', min: 0, max: 0, missingPct: 30 }],
+      },
+      () => {
+        const { s } = pair();
+        const b = unit(s, 'p:b');
+        b.hp = b.maxHp - 20;
+        for (const u of [unit(s, 'p:a'), b])
+          u.stats = { ...u.stats, healingPower: 0, healingReceived: 0 };
+        expect(unit(plan(s, 'p:a', { abilityId: 'slash', targetId: 'p:b' }), 'p:b').hp).toBe(
+          b.maxHp - 14,
+        );
+      },
+    );
+  });
+
+  it('damage fromBlock: hits for the Dodge, which is spent', () => {
+    withAbility(
+      'slash',
+      { effects: [{ kind: 'damage', damageType: 'physical', min: 0, max: 0, fromBlock: true }] },
+      () => {
+        const { s, husk } = pair();
+        unit(s, 'p:a').block = 12;
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        expect(unit(t, 'p:a').block).toBe(0);
+        expect(damageTo(t, husk)).toBeGreaterThan(0);
+        const none = pair();
+        expect(
+          damageTo(plan(none.s, 'p:a', { abilityId: 'slash', targetColumn: 'front' }), none.husk),
+        ).toBeLessThanOrEqual(1);
+      },
+    );
+  });
+
+  it('damage healLowestAllyPct: the most hurt ally heals half the damage', () => {
+    withAbility(
+      'slash',
+      {
+        effects: [{ kind: 'damage', damageType: 'magic', min: 20, max: 20, healLowestAllyPct: 50 }],
+      },
+      () => {
+        const { s, husk } = pair();
+        const b = unit(s, 'p:b');
+        b.hp = 5;
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        expect(unit(t, 'p:b').hp).toBe(5 + Math.floor(damageTo(t, husk) / 2));
+      },
+    );
+  });
+
+  it('status neighbour: also lands on the target’s neighbour', () => {
+    withAbility(
+      'slash',
+      { effects: [{ kind: 'status', status: 'stun', turns: 1, neighbour: true }] },
+      () => {
+        const s = fight(
+          [member('a', 0, ['slash'])],
+          [
+            { enemy: 'rift_husk', slot: 0 },
+            { enemy: 'rift_husk', slot: 1 },
+          ],
+        );
+        const [x, y] = foes(s);
+        const t = plan(s, 'p:a', { abilityId: 'slash', targetColumn: 'front' });
+        expect(has(t, x!.id, 'stun')).toBe(true);
+        expect(has(t, y!.id, 'stun')).toBe(true);
+      },
+    );
   });
 });

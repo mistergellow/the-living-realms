@@ -194,6 +194,67 @@ const ICONS: Record<EffectKind, { color: string; path: string; label: string }> 
     label: 'Last Stand',
     path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM12 7v6M12 16v1',
   },
+  // request #184
+  staggered: {
+    color: '#e0b45a',
+    label: 'Staggered',
+    path: 'M4 12h5l2-5 2 10 2-5h5',
+  },
+  silenced: {
+    color: '#a0a6c8',
+    label: 'Silenced',
+    path: 'M5 9v6h4l5 4V5L9 9H5ZM17 9l4 6M21 9l-4 6',
+  },
+  challenged: {
+    color: '#e46a4a',
+    label: 'Challenged',
+    path: 'M4 4l16 16M20 4 4 20M7 3l-4 4M17 3l4 4',
+  },
+  ward: {
+    color: '#9fc3ff',
+    label: 'Warded',
+    path: 'M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3ZM12 7l1.5 3.5L17 11l-3.5 1.5L12 16l-1.5-3.5L7 11l3.5-.5L12 7Z',
+  },
+  lifeline: {
+    color: '#ff8fb0',
+    label: 'Lifeline',
+    path: 'M3 12h4l2-4 3 8 2-4h7M12 21s-8-5-8-11',
+  },
+  prism: {
+    color: '#d7b8ff',
+    label: 'Prism Shield',
+    path: 'M12 3 21 19H3L12 3ZM12 3v16M7 12l10 0',
+  },
+  mirror: {
+    color: '#cfe8ff',
+    label: 'Mirror Image',
+    path: 'M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM16 4a4 4 0 1 1 0 8M3 21c0-4 2-6 5-6s5 2 5 6M14 15c3 0 6 2 6 6',
+  },
+  coordinated: {
+    color: '#f2d27a',
+    label: 'Coordinated',
+    path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 1v4M12 19v4M1 12h4M19 12h4',
+  },
+  empowered: {
+    color: '#ff7a4a',
+    label: 'Empowered',
+    path: 'M13 2 4 14h7l-1 8 9-12h-7l1-8Z',
+  },
+  haste: {
+    color: '#8ff0d0',
+    label: 'Haste',
+    path: 'M3 6h9M5 12h9M3 18h9M15 4l6 8-6 8',
+  },
+  slowed: {
+    color: '#8a93a8',
+    label: 'Slowed',
+    path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5h4',
+  },
+  braced: {
+    color: '#b8c2d0',
+    label: 'Braced',
+    path: 'M5 4h14v7c0 5-3 8-7 10-4-2-7-5-7-10V4ZM9 9h6M9 13h6',
+  },
   opportunist: {
     color: '#7fe0c0',
     label: 'Opportunist',

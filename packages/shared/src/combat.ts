@@ -67,6 +67,19 @@ export const STATUS_IDS = [
   'rage',
   'last_stand',
   'opportunist',
+  // request #184: Combat 2
+  'staggered',
+  'silenced',
+  'challenged',
+  'ward',
+  'lifeline',
+  'prism',
+  'mirror',
+  'coordinated',
+  'empowered',
+  'haste',
+  'slowed',
+  'braced',
 ] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 
@@ -186,6 +199,10 @@ export interface CombatantView {
   usedOnce?: string[];
   /** Request #184: actions this unit took this round. */
   actionsThisRound?: number;
+  /** Request #184: the round in which it last lost HP to a hit (Braced). */
+  hitRound?: number;
+  /** Request #184 (Coordinated): players already paid for their first hit on it this round. */
+  coordinatedPaid?: string[];
   /** Enemies only: planned actions for this round (D36). */
   intents: IntentView[];
   /**

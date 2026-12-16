@@ -297,7 +297,11 @@ function startRound(state: CombatState): void {
   // Block is temporary. PvP: removed for everyone when a round begins. PvE
   // (Slay the Spire): the party's Block goes now; the enemies' Block lasts
   // through the party's turn and goes when the enemy phase begins.
-  for (const u of state.combatants) if (isPvp(state) || u.side === 'party') u.block = 0;
+  // Request #184: Braced keeps half of it when the unit was not hurt last round.
+  for (const u of state.combatants)
+    if (isPvp(state) || u.side === 'party')
+      u.block =
+        hasStatus(u, 'braced') && u.hitRound !== state.round - 1 ? Math.floor(u.block / 2) : 0;
   // Request #183: the realm's rule (Decay, Tide, Instability) moves on.
   themeRuleTick(state);
   // Request #184: cooldowns tick down and the action count starts again.
@@ -308,6 +312,7 @@ function startRound(state: CombatState): void {
       u.cooldowns = next;
     }
     if (u.actionsThisRound) u.actionsThisRound = 0;
+    if (u.coordinatedPaid) delete u.coordinatedPaid;
   }
   const units = state.combatants.filter((c) => alive(c) && !c.left);
   for (const u of units) {
@@ -350,13 +355,15 @@ function startRound(state: CombatState): void {
         u.statuses.push({ id: 'stun_immune', turns: 2, value: 0 });
       }
     }
-    // Request #67: Chill — less Focus this round.
+    // Request #67: Chill — less Focus this round. Request #184: Haste — more.
     const chill = statusValue(u, 'chill');
+    const haste = statusValue(u, 'haste');
     u.statuses = u.statuses.map((s) => ({ ...s, turns: s.turns - 1 })).filter((s) => s.turns > 0);
     if (u.guardedBy && !hasStatus(u, 'guard')) delete u.guardedBy;
     u.focus = Math.max(
       0,
-      Math.min(COMBAT_RULES.focusMax, u.focus + u.focusPerRound) - Math.round(chill),
+      Math.min(COMBAT_RULES.focusMax, u.focus + u.focusPerRound + Math.round(haste)) -
+        Math.round(chill),
     );
     u.mana = Math.min(u.maxMana, u.mana + u.stats.manaRegen);
   }
@@ -419,6 +426,16 @@ function rollInitiative(state: CombatState): void {
 }
 
 function knockDown(state: CombatState, unit: Combatant): void {
+  // Request #184: Lifeline — the bound ally pays instead of this unit falling.
+  const line = statusOf(unit, 'lifeline');
+  if (line) {
+    removeStatus(unit, 'lifeline');
+    unit.hp = 1;
+    note(state, unit.id, `A lifeline holds ${unit.name} up!`);
+    const binder = line.sourceId ? get(state, line.sourceId) : undefined;
+    if (binder && alive(binder) && binder.id !== unit.id) hurt(state, binder, line.value);
+    return;
+  }
   unit.hp = 0;
   unit.downed = true;
   unit.focus = 0;
@@ -572,6 +589,9 @@ export function validTargets(
   const t = ability.targeting;
   if (t.side === 'self') return [actor];
   const side = t.side === 'enemy' ? opposite(actor.side) : actor.side;
+  // Request #184: a revive (Rebirth) is aimed at downed allies.
+  if (ability.effects.some((e) => e.kind === 'revive'))
+    return state.combatants.filter((c) => c.side === side && c.downed && !c.left);
   const all = state.combatants.filter((c) => c.side === side && alive(c));
   // Request #71: Taunt — single and column attacks must aim at a taunting foe.
   const taunting =
@@ -683,6 +703,19 @@ function addStatus(
   source?: Combatant,
 ): void {
   const guardian = source;
+  // Request #184: Prism Shield — a harmful status from a foe bounces back to it.
+  if (
+    source &&
+    source.side !== target.side &&
+    HARMFUL_STATUSES.includes(status) &&
+    hasStatus(target, 'prism') &&
+    alive(source)
+  ) {
+    removeStatus(target, 'prism');
+    note(state, target.id, `${target.name}'s prism turns it back on ${source.name}!`);
+    addStatus(state, source, status, turns, value);
+    return;
+  }
   // Request #99 (C3): some families shrug a status off (golems do not bleed).
   if (elementTraits(target.family)?.immune.includes(status)) {
     note(state, target.id, `${target.name} is immune to ${STATUS_NAMES[status]}.`);
@@ -816,6 +849,7 @@ const hurt = (state: CombatState, u: Combatant, n: number, source?: 'thorns' | '
   if (u.downed) return;
   const amount = Math.min(u.hp, Math.round(n));
   u.hp -= amount;
+  if (amount > 0) u.hitRound = state.round;
   pushLog(state, {
     t: 'damage',
     targetId: u.id,
@@ -963,12 +997,26 @@ function applyEffect(
         pushLog(state, { t: 'damage', targetId: target.id, amount: 0, crit: false, blocked: 0 });
         return true;
       }
+      // Request #184: Mirror Image — the next hits miss.
+      const mirror = foe ? statusOf(target, 'mirror') : undefined;
+      if (mirror) {
+        mirror.value -= 1;
+        if (mirror.value <= 0) removeStatus(target, 'mirror');
+        note(state, target.id, `${actor.name} strikes a mirror image!`);
+        pushLog(state, { t: 'damage', targetId: target.id, amount: 0, crit: false, blocked: 0 });
+        return true;
+      }
       // 1. Incoming damage. Request #139: weapon bursts use the weapon's basic attack.
       const wb = effect.weaponPct ? weaponBasic(actor) : null;
       let dmg = wb
         ? ((roll(rng, wb.min, wb.max) * wb.mult * effect.weaponPct!) / 100) *
           (actor.abilityMultipliers?.[ability.id] ?? 1)
         : roll(rng, effect.min, effect.max) * mult;
+      // Request #184 (Shield Slam): the Dodge becomes the hit, and is spent.
+      if (effect.fromBlock) {
+        dmg = actor.block;
+        actor.block = 0;
+      }
       let combo = 1;
       // Request #139: a payoff uses up a status for more damage (and Focus back).
       if (foe && effect.consume && hasStatus(target, effect.consume.status)) {
@@ -1002,6 +1050,13 @@ function applyEffect(
       // Request #53: Weaken and Mark carry their strength (percent) as value;
       // without one they use the default multipliers.
       if (hasStatus(actor, 'weaken')) dmg *= weakenFactor(statusValue(actor, 'weaken'));
+      // Request #184: Challenged hits only its challenger at full strength; Empowered hits harder.
+      const challenge = statusOf(actor, 'challenged');
+      if (challenge && challenge.sourceId !== target.id) dmg *= 1 - challenge.value / 100;
+      if (hasStatus(actor, 'empowered')) dmg *= 1 + statusValue(actor, 'empowered') / 100;
+      // Request #184: Ward cuts magic damage taken.
+      if (effect.damageType === 'magic' && hasStatus(target, 'ward'))
+        dmg *= Math.max(0, 1 - statusValue(target, 'ward') / 100);
       // Request #97 (C4): Vulnerable — +50 % (or its value %) damage taken.
       if (hasStatus(target, 'vulnerable'))
         dmg *= 1 + (statusValue(target, 'vulnerable') || COMBAT_RULES.vulnerablePct) / 100;
@@ -1102,6 +1157,7 @@ function applyEffect(
       if (cull > 0 && target.hp - amount > 0 && target.hp - amount <= (target.maxHp * cull) / 100)
         amount = target.hp;
       target.hp -= amount;
+      if (amount > 0) target.hitRound = state.round;
       pushLog(state, {
         t: 'damage',
         targetId: target.id,
@@ -1110,6 +1166,19 @@ function applyEffect(
         blocked,
         ...(element?.hit ? { hit: element.hit } : {}),
       });
+      // Request #184: Coordinated — each hero's first hit on it this round gives Focus back.
+      const coord = foe && actor.kind === 'player' ? statusOf(target, 'coordinated') : undefined;
+      if (coord && !(target.coordinatedPaid ?? []).includes(actor.id)) {
+        target.coordinatedPaid = [...(target.coordinatedPaid ?? []), actor.id];
+        actor.focus = Math.min(COMBAT_RULES.focusMax, actor.focus + coord.value);
+      }
+      // Request #184 (Radiant Strike): the most hurt ally heals part of the damage.
+      if (foe && effect.healLowestAllyPct && amount > 0) {
+        const hurtMost = state.combatants
+          .filter((c) => c.side === actor.side && alive(c) && !c.left && c.hp < c.maxHp)
+          .sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp)[0];
+        if (hurtMost) heal(state, hurtMost, Math.floor((amount * effect.healLowestAllyPct) / 100));
+      }
       // Request #139: reactions.
       if (foe && amount > 0 && !target.downed) {
         // Rage: every hit taken gives Strength for 2 rounds (it adds up).
@@ -1209,9 +1278,15 @@ function applyEffect(
     }
     case 'heal': {
       const bonus = 1 + (actor.stats.healingPower + target.stats.healingReceived) / 100;
+      // Request #184 (Triage): part of the missing health.
+      const missing = effect.missingPct
+        ? ((target.maxHp - target.hp) * effect.missingPct) / 100
+        : 0;
       const raw = Math.max(
         1,
-        Math.round(roll(rng, effect.min, effect.max) * mult * bonus * poisonFactor(target)),
+        Math.round(
+          (roll(rng, effect.min, effect.max) * mult + missing) * bonus * poisonFactor(target),
+        ),
       );
       const amount = Math.min(target.maxHp - target.hp, raw);
       target.hp += amount;
@@ -1243,6 +1318,33 @@ function applyEffect(
       if (actor.side !== target.side && HARMFUL_STATUSES.includes(effect.status))
         inflict(state, rng, actor, target, effect.status, effect.turns + extra, value);
       else addStatus(state, target, effect.status, effect.turns + extra, value, actor);
+      // Request #184: some statuses also land on the target's neighbour (Thunder Strike).
+      if (effect.neighbour) {
+        const n = neighbourOf(state, target);
+        if (n && alive(n))
+          if (actor.side !== n.side && HARMFUL_STATUSES.includes(effect.status))
+            inflict(state, rng, actor, n, effect.status, effect.turns + extra, value);
+          else addStatus(state, n, effect.status, effect.turns + extra, value, actor);
+      }
+      return true;
+    }
+    case 'focus':
+      target.focus = Math.min(COMBAT_RULES.focusMax, target.focus + effect.amount);
+      return true;
+    case 'revive': {
+      if (!target.downed || target.left) return true;
+      target.downed = false;
+      target.hp = Math.max(1, Math.round((target.maxHp * effect.pct) / 100));
+      pushLog(state, { t: 'revived', targetId: target.id, hp: target.hp });
+      return true;
+    }
+    case 'selfDamage': {
+      const cost = (effect.amount ?? 0) + ((effect.pct ?? 0) * actor.maxHp) / 100;
+      const paid = Math.min(actor.hp - 1, Math.round(cost));
+      if (paid > 0) {
+        actor.hp -= paid;
+        pushLog(state, { t: 'damage', targetId: actor.id, amount: paid, crit: false, blocked: 0 });
+      }
       return true;
     }
     case 'swap':
@@ -1419,7 +1521,7 @@ function applyAbility(
       pushLog(state, { t: 'shine', actorId: actor.id, abilityId: ability.id });
     }
     for (const effect of forTarget) {
-      if (target.downed || actor.downed) break;
+      if ((target.downed && effect.kind !== 'revive') || actor.downed) break;
       if (!applyEffect(state, rng, actor, ability, effect, target)) break;
     }
   }
@@ -1863,6 +1965,8 @@ function resolveRound(state: CombatState): void {
       .filter((e) => e.kind === 'enemy' && !e.downed)
       .sort(
         (a, b) =>
+          // Request #184: Slowed units act after every other one.
+          Number(hasStatus(a, 'slowed')) - Number(hasStatus(b, 'slowed')) ||
           (state.initiativeRolls[b.id] ?? 0) - (state.initiativeRolls[a.id] ?? 0) ||
           (state.tiebreak[b.id] ?? 0) - (state.tiebreak[a.id] ?? 0),
       )
@@ -1931,6 +2035,17 @@ function resolveIntent(state: CombatState, rng: Rng, actorId: string, intent: In
   const enemy = get(state, actorId);
   const a = getAbility(intent.abilityId);
   if (!enemy || !a || enemy.downed || enemy.stunned) return;
+  // Request #184: Staggered loses its next attack; Silenced its next spell.
+  const lands = (t: 'any' | 'magic') =>
+    a.effects.some((e) => e.kind === 'damage' && (t === 'any' || e.damageType === 'magic'));
+  if (hasStatus(enemy, 'staggered') && lands('any')) {
+    removeStatus(enemy, 'staggered');
+    return skip(state, enemy.id, a.id, 'staggered');
+  }
+  if (hasStatus(enemy, 'silenced') && lands('magic')) {
+    removeStatus(enemy, 'silenced');
+    return skip(state, enemy.id, a.id, 'silenced');
+  }
   if (a.focusCost > enemy.focus) return skip(state, enemy.id, a.id, 'no Focus');
   const targets = currentTargets(state, enemy, a, intent.column, intent.targetIds, rng);
   if (!targets.length) return skip(state, enemy.id, a.id, 'no target');
