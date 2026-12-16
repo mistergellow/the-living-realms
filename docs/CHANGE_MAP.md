@@ -96,6 +96,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Número de skills preparadas:** `MAX_PREPARED_SKILLS` (shared) + CHECK `character_skills_loadout_range` (schema + migração)
 - Testes: `character-system.test.ts`, `character-sheet.test.ts` (loadout), `e2e` (tab Abilities)
 - Futuro: execução em combate no motor M2
+- **Pedido #184 (por implementar):** recarga, "brilha quando", COMBO, papéis, catálogo de 60 skills, Codex e treinadores — desenho em `docs/SKILLS_REDESIGN.md`; ao implementar, ligar aqui os ficheiros novos
 
 ## Ícones dos itens (pedidos #73, #75, #177)
 
