@@ -21,6 +21,10 @@ interface AbilityBarProps {
    * hero stands ('out' = no, 'weak' = yes but weaker). Absent = fine.
    */
   position?: Record<string, 'out' | 'weak'>;
+  /** Request #184: rounds left (or "Used") per ability on cooldown. */
+  cooldowns?: Record<string, string>;
+  /** Request #184: abilities that shine right now. */
+  shining?: Record<string, boolean>;
 }
 
 /**
@@ -51,6 +55,7 @@ export function AbilityBar(props: AbilityBarProps) {
       if (!id || !a || p.disabled) return;
       if (a.focusCost > p.focus || a.manaCost > p.mana) return;
       if (p.position?.[id] === 'out') return;
+      if (p.cooldowns?.[id]) return;
       e.preventDefault();
       p.onPick(id);
     };
@@ -72,6 +77,8 @@ export function AbilityBar(props: AbilityBarProps) {
           }
           selected={props.selected === id}
           position={props.position?.[id]}
+          cooldown={props.cooldowns?.[id] ?? null}
+          shining={!!props.shining?.[id]}
           disabled={props.disabled}
           onPick={() => props.onPick(id)}
           onHover={(on) => props.onHover?.(on ? id : null)}
@@ -88,6 +95,8 @@ function AbilitySlot(props: {
   affordable: boolean;
   selected: boolean;
   position?: 'out' | 'weak';
+  cooldown: string | null;
+  shining: boolean;
   disabled: boolean;
   onPick: () => void;
   onHover?: (on: boolean) => void;
@@ -107,10 +116,14 @@ function AbilitySlot(props: {
         type="button"
         className={`ability-slot school-${abilitySchool(a.id)}`}
         aria-pressed={props.selected}
-        aria-label={`${a.name}, ${cost}${props.position === 'out' ? ', out of position' : props.position === 'weak' ? ', weak from here' : ''}`}
+        aria-label={`${a.name}, ${cost}${props.position === 'out' ? ', out of position' : props.position === 'weak' ? ', weak from here' : ''}${props.cooldown === 'Used' ? ', used this fight' : props.cooldown ? `, ready in ${props.cooldown}` : ''}${props.shining ? ', shines now' : ''}`}
         aria-describedby={tipId}
         data-position={props.position}
-        disabled={!props.affordable || props.disabled || props.position === 'out'}
+        data-cooldown={props.cooldown ?? undefined}
+        data-shine={props.shining || undefined}
+        disabled={
+          !props.affordable || props.disabled || props.position === 'out' || !!props.cooldown
+        }
         onClick={props.onPick}
       >
         <span className="slot-frame">
@@ -122,6 +135,11 @@ function AbilitySlot(props: {
           {a.manaCost > 0 && (
             <span className="slot-mana" aria-hidden>
               {a.manaCost}
+            </span>
+          )}
+          {props.cooldown && (
+            <span className="slot-cooldown" data-testid="slot-cooldown" aria-hidden>
+              {props.cooldown}
             </span>
           )}
         </span>
@@ -138,6 +156,14 @@ function AbilitySlot(props: {
       <div className="ability-tooltip" role="tooltip" id={tipId}>
         {/* Request #121: the same card as everywhere else. */}
         <AbilityCard abilityId={a.id} level={props.level} position={props.position}>
+          {props.cooldown && (
+            <div className="tip-warn">
+              {props.cooldown === 'Used'
+                ? 'Already used this fight'
+                : `Ready in ${props.cooldown} round${props.cooldown === '1' ? '' : 's'}`}
+            </div>
+          )}
+          {props.shining && <div className="tip-shine">✦ Shines now</div>}
           {!props.affordable && <div className="tip-warn">Not enough Focus or Mana</div>}
         </AbilityCard>
       </div>

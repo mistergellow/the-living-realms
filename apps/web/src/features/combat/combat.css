@@ -1405,3 +1405,49 @@
   width: 0.95rem;
   height: 0.95rem;
 }
+
+/* Request #184: cooldowns, shining skills and heavy enemy hits. */
+.slot-cooldown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 800;
+  text-shadow: 0 2px 0 #000;
+  pointer-events: none;
+}
+.ability-slot[data-cooldown] .ability-icon {
+  filter: grayscale(1) brightness(0.7);
+}
+.ability-slot[data-shine] .slot-frame {
+  box-shadow:
+    0 0 0 2px #e8c35a,
+    0 0 14px rgb(232 195 90 / 0.75);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ability-slot[data-shine]:not(:disabled) .slot-frame {
+    animation: slot-shine 1.6s ease-in-out infinite;
+  }
+}
+@keyframes slot-shine {
+  50% {
+    box-shadow:
+      0 0 0 2px #f5d77a,
+      0 0 22px rgb(245 215 122 / 0.95);
+  }
+}
+.tip-shine {
+  color: #e8c35a;
+  font-weight: 700;
+}
+.intent-card[data-heavy] {
+  --ic: #ff3b30;
+  background: linear-gradient(180deg, rgb(90 10 8 / 0.95), rgb(30 4 3 / 0.95));
+}
+.intent-card[data-heavy] .ic-dmg b {
+  font-size: 1.25em;
+  color: #ffd2cc;
+}

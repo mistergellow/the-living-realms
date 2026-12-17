@@ -384,6 +384,16 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await expect(page.getByTestId('combat-log')).toContainText('Round 2', { timeout: 20_000 });
   expect(animationErrors).toEqual([]);
 
+  // Request #184: a weapon's second power has a cooldown — after Riposte its
+  // tile shows the rounds left, centred, and cannot be used again.
+  await expect(page.getByText('Your turn')).toBeVisible({ timeout: 20_000 });
+  const riposte = page.getByRole('button', { name: /^Riposte/ });
+  await riposte.click();
+  await expect(page.getByTestId('combat-log')).toContainText('uses Riposte');
+  await expect(riposte.getByTestId('slot-cooldown')).toHaveText('2');
+  await expect(riposte).toBeDisabled();
+  await page.screenshot({ path: 'test-results/screens/07b-cooldown.png' });
+
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Abandon' }).click();
   await expect(page.getByTestId('run-result')).toContainText('You fled the Rift');

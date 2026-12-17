@@ -18,6 +18,7 @@ import { abilityEffectIcons } from './EffectIcon';
 import { Rich } from './Rich';
 import './ability-card.css';
 import { DamageType } from './DamageType';
+import { skillFacts } from './skill-facts';
 
 /*
  * Request #121: ONE card for every ability tooltip (combat bar, skills page,
@@ -85,6 +86,9 @@ export function AbilityCard({
   const element = abilityElement(a.id);
   const rule = positionRule(a);
   const perks = skillPerks(a.id);
+  // Request #184: cooldown, when it shines and where it is learned.
+  const facts = skillFacts(a.id);
+  const showCooldown = a.source === 'skill' || facts.cooldown !== 'No cooldown';
   const lines = describeEffects(a);
   // describeEffects skips swaps: pair each text with the effect it came from.
   const effects = a.effects.filter((e) => e.kind !== 'swap');
@@ -112,6 +116,11 @@ export function AbilityCard({
         {element && (
           <span className="ac-chip">
             <DamageType element={element} chip />
+          </span>
+        )}
+        {showCooldown && (
+          <span className="ac-chip ac-cooldown" data-testid="ability-cooldown">
+            {facts.cooldown}
           </span>
         )}
       </div>
@@ -144,6 +153,11 @@ export function AbilityCard({
           −{POSITION_RULES.weakFrontPct}% damage from the {rule.weakFrom.join(', ')} position.
         </p>
       )}
+      {facts.shines && (
+        <p className="ac-note ac-shine" data-testid="ability-shine">
+          ✦ <Rich text={facts.shines} />
+        </p>
+      )}
       {perks.length > 0 && (
         <div className="ac-section" data-testid="skill-perks">
           <span className="ac-label">Level bonuses</span>
@@ -160,6 +174,11 @@ export function AbilityCard({
       {Object.keys(a.scaling).length > 0 && (
         <p className="ac-note">
           Stronger with <Rich text={describeScaling(a.scaling)} />
+        </p>
+      )}
+      {facts.origin && (
+        <p className="ac-note ac-origin" data-testid="ability-origin">
+          {facts.origin}
         </p>
       )}
       {children}

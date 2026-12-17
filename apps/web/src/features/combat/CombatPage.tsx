@@ -11,9 +11,11 @@ import {
   positionCheck,
   reservedBy,
   targetColumns,
+  shineActive,
   validTargets,
   type CombatState,
 } from '@realms/game-core';
+import { cooldownLabel } from '../../shared/ui/skill-facts';
 import {
   columnOfSlot,
   type CombatAction,
@@ -112,6 +114,13 @@ export function CombatScreen({
       if (e.kind !== 'enemy' || e.downed) continue;
       for (const it of e.intents) {
         if (!it.targetIds.includes(me.id)) continue;
+        // Request #184: the engine's preview is the real damage (after everything).
+        const real = it.preview?.find((p) => p.targetId === me.id);
+        if (real) {
+          lo += real.amount;
+          hi += real.amount;
+          continue;
+        }
         const d = getAbility(it.abilityId)?.effects.find((x) => x.kind === 'damage');
         if (!d || d.kind !== 'damage') continue;
         const boost = 1 + (it.boostPct ?? 0) / 100;
@@ -133,6 +142,23 @@ export function CombatScreen({
       else if (p.weak) out[id] = 'weak';
     }
     return out;
+  }, [state, me]);
+
+  // Request #184: skills on cooldown, and those that shine now (on any target they can take).
+  const { cooldowns, shining } = useMemo(() => {
+    const cd: Record<string, string> = {};
+    const shine: Record<string, boolean> = {};
+    if (!me) return { cooldowns: cd, shining: shine };
+    for (const id of me.abilityIds) {
+      const label = cooldownLabel(me, id);
+      if (label) cd[id] = label;
+      const a = getAbility(id);
+      if (!a?.shines) continue;
+      shine[id] =
+        shineActive(state, me, a) ||
+        validTargets(state, me, a).some((t) => shineActive(state, me, a, t));
+    }
+    return { cooldowns: cd, shining: shine };
   }, [state, me]);
 
   const { targetIds, swapSlots } = useMemo(() => {
@@ -462,6 +488,8 @@ export function CombatScreen({
           {me && (
             <AbilityBar
               position={position}
+              cooldowns={cooldowns}
+              shining={shining}
               abilityIds={me.abilityIds}
               levels={me.abilityLevels}
               focus={me.focus - reserved.focus}

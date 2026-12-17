@@ -118,3 +118,15 @@
   font-style: italic;
   color: var(--text-muted, #a99c86);
 }
+
+/* Request #184: cooldown, shine and origin of a skill. */
+.ac-cooldown {
+  border-color: #8aa4c8;
+}
+.ac-shine {
+  color: #e8c35a;
+}
+.ac-origin {
+  opacity: 0.8;
+  font-style: italic;
+}
