@@ -1825,6 +1825,13 @@ function validatePlan(state: CombatState, actor: Combatant, input: PlanActionInp
   if (!ability) return 'Unknown ability.';
   const usable = canUseNow(actor, ability);
   if (!usable.ok) return usable.reason;
+  // Request #184: in PvP the plan resolves later, so a cooldown skill already
+  // in this round's plan counts as used.
+  if (
+    (ability.oncePerFight || (ability.cooldown ?? 0) > 0) &&
+    state.plan.some((p) => p.actorId === actor.id && p.abilityId === ability.id)
+  )
+    return 'Already planned this round.';
   const reserved = reservedBy(state, actor.id);
   if (ability.focusCost > actor.focus - reserved.focus) return 'Not enough Focus.';
   if (ability.manaCost > actor.mana - reserved.mana) return 'Not enough Mana.';

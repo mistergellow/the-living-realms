@@ -430,6 +430,17 @@ describe('PvP (test mode): planning and alternating resolution', () => {
     expect(s.round).toBe(2);
   });
 
+  it('a skill on cooldown cannot be planned twice in one round (request #184)', () => {
+    let s = duel();
+    unit(s, 'p:a').focus = 8;
+    s = plan(s, 'p:a', { abilityId: 'cleave' });
+    const again = planAction(s, 'p:a', { type: 'plan', abilityId: 'cleave' });
+    expect(again.ok).toBe(false);
+    // Without a cooldown it can be planned again.
+    s = plan(s, 'p:a', { abilityId: 'stab' });
+    expect(planAction(s, 'p:a', { type: 'plan', abilityId: 'stab' }).ok).toBe(true);
+  });
+
   it('team initiative decides who starts; actions alternate in planned order', () => {
     let s = duel({ initiative: 100 }, { initiative: -100 });
     expect(s.initiative!.first).toBe('party');
