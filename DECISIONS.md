@@ -1064,3 +1064,25 @@ realms out (tuned by `SIM=themes`).
 registry; a new _kind_ of rule still needs engine code. Monsters keep their
 global ids, so old saved runs still load. `realms/kit.ts` must only import
 types from the registries to avoid import cycles.
+
+## ADR-060 — Combat 2: cooldowns, shines and combos; retired skills stay resolvable
+
+**Status:** accepted (request #184)
+
+**Decision.** Anti-spam is a rule of the engine, not of the content: every
+ability may carry a `cooldown` (0–5 rounds) or `oncePerFight`, tracked per
+player combatant (`cooldowns`, `usedOnce`; enemies are never limited); weapon
+second powers get cooldown 2. Situational value is data: `shines` (a
+`ShineWhen` condition, checked once or per target, with a multiplier and/or
+extra effects). Team play is a COMBO: a payoff on a status placed by another
+player hits +50 % and gives both 1 Focus (`StatusView.sourceId`). Enemy
+intents carry their real damage, worked out by running the ability on a
+clone of the state with expected rolls (`previewHit`), refreshed after every
+action. The 60 skills are folders; 17 retired ones live in
+`skills/retired/`, still resolve through `getSkill` (old runs and loadouts),
+and migration 0037 merges learned skills and renames books. The budget counts
+a cooldown as +12 % value per use per round.
+
+**Consequences.** New fields are optional, so saved runs from before still
+load. Previews cost one state clone per intent per action (the sim stays at
+~30 ms per run). The simulation bot now scores damage with the same preview.

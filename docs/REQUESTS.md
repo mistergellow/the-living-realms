@@ -384,6 +384,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A195 | Nomes dos NPCs (pedido #179)                                     | Nomes únicos e provisórios: lojistas Hilde Varn / Osric Pell / Brannoc the Stout; artesãos West Aldo…Jora, East Kael…Tamsin, North Ulf…Dagny ("<nome> the <ofício>"); recolectores das capitais West Wenna, Nessa, Tobin, Old Tam; East Rook, Ilse, Bram, Greta; North Mira, Lisbet, Hal, Oskar; mercador Zarek the Wanderer; caravanas como antes. Os recolectores gerados no mapa ficam com o nome do ofício (Woodcutter…)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Admin → NPCs (ou `DEFAULT_NPCS` em `content/npcs.ts`, só para uma base de dados vazia)                                                                    |
 | A196 | Reinos, regras e armas (pedido #183)                             | Regras: Decay (Hollow) −1 de Dodge dos heróis a cada 2 rondas; Refraction (Crystal) cada golpe dá +1 de armadura ao alvo, até 6; Sacrifice (Cult) cada inimigo que cai dá +1 Strength aos outros; Tide (Drowned) a cada 5 rondas uma onda de 5 × força média dos inimigos e +1 Chill; Instability (Heart) a cada 3 rondas os heróis trocam de lugar. Escaladas: Hollow dano (+20 %/repetição), Crystal +3 Dodge, Cult +1 Strength, Drowned +1 Chill nos alvos, Heart +1 alvo (e o Rift Heart acelera +10 % por fase). Identidades: Husk horda +1 por Husk vivo; Hound ataca o herói mais ferido; Abomination devora Husks (cura 20 %, +2 Strength); Shard Spitter explode 5 na coluna da frente ao morrer; Fanatic mártir +2 Strength; Siren silenciada quando lhe batem. Força dos reinos (vida/força): Hollow 0,85, Crystal 1,1, Cult 0,75, Drowned 0,45/0,5, Heart 0,6/0,65 — simulação tier 1 a solo: 42 / 48 / 33 / 35 / 43 %. Armas: Espada **Riposte** (2 Focus: Dodge 4–5 e Riposte 8 durante 1 ronda; substitui Cleave), Besta **Reload & Pin** (2 Focus: 4–6, +1 Focus, Pinned 2 rondas = não muda de posição e perde/não ganha Intangible; substitui Piercing Bolt); poderes 1,1 e 1,2 | `content/realms/*/realm.ts` e `monsters.ts`, `COMBAT_RULES.escalationFlavours` (`combat/state.ts`), `ABILITY_POWER` (`content/ability-power.ts`)          |
 | A197 | Skills e combate 2 (pedido #184)                                 | **8 lugares** de skills mantêm-se; recarga 0–5 rondas; **60 skills, 12 por grupo** (catálogo do `docs/SKILLS_REDESIGN.md` §4); COMBO +50 % e +1 Focus; golpe pesado ≥ 25 % da vida do alvo; treinadores 200 ouro × nº de skills de treinador já aprendidas, sem reputação mínima                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| A198 | Força dos heróis com skills (pedido #184)                        | Com 8 skills, solo tier 1 sobe de ~53 % para ~70–85 % e um trio ganha o tier 5 em ~83–88 % (17 % sem skills). Os tiers continuam afinados **sem skills**. Decidir quanto mais forte deve ser um herói com skills e se os tiers 3–5 contam com elas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ---
 
@@ -4043,3 +4044,28 @@ skills podem não precisar de recarga. Não quero builds diretamente, apesar de
 haver skills meio específicas." → saem os papéis e o bónus de papel (os 5
 grupos ficam só para ler e filtrar); 10 skills passam a recarga 0; o
 equilíbrio de todas as skills pela simulação entra na fase 2 do documento.
+
+**Feito — fases 1–2 (2026-12-17):** motor (recarga e "uma vez por luta",
+"brilha quando", marcas e COMBO, dano real e golpes pesados nas intenções, 12
+estados novos), catálogo de 60 skills (12 por grupo, cada uma com recarga,
+brilho, grupo e origem), 17 skills retiradas que continuam a funcionar e se
+fundem na substituta (migração 0037, nível mais alto), livros só do reino da
+Rift (as de treinador nunca caem), equilíbrio pela simulação (`SIM=skills`;
+resultados em `docs/SKILLS_REDESIGN.md` §8) e o mínimo de interface (número
+da recarga no ícone, moldura dourada ao brilhar, dano real e golpe pesado a
+vermelho nas intenções, recarga/brilho/origem no cartão).
+Ids novos `bulwark` e `mend_wounds` (os nomes `shield_wall`/`mend` já eram
+poderes de arma). Tier 2 ficou mais difícil (vida ×1.35, dano ×1.15) e o
+limite de poder subiu para 2 para manter os alvos D139/D164.
+Fica em aberto **A198** (força dos heróis com skills).
+
+Ficheiros: ver `docs/CHANGE_MAP.md` → Habilidades → Pedido #184.
+
+### #185 — 2026-12-17 — Mais "jogo", menos "browser" (PC); revisão do código
+
+**Pedido:** "repara que não está muito jogo. Está muito browser. Com muita
+informação e pouco bonito. Corrige isso (ignora o mobile, vai ser só para PC
+praticamente). Dá um check no código todo, optimiza, melhora e unifica o que é
+preciso."
+
+**Estado:** recebido; a seguir ao #184.

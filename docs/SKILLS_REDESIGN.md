@@ -311,11 +311,11 @@ normalizador e o afinador contam a recarga.
 
 **Armas, solo, sem skills** (150 runs por arma):
 
-| Tier | Antes (base do ramo) | Agora | Alvo |
-| ---- | -------------------- | ----- | ---- |
-| 1 | média 38 % | média 52 % (41–59 %) | 45–60 % por arma |
-| 2 | média 17 % | média 19 % | 10–25 % |
-| 3 | — | média 4 % | 0–5 % |
+| Tier | Antes (base do ramo) | Agora                | Alvo             |
+| ---- | -------------------- | -------------------- | ---------------- |
+| 1    | média 38 %           | média 52 % (41–59 %) | 45–60 % por arma |
+| 2    | média 17 %           | média 19 %           | 10–25 %          |
+| 3    | —                    | média 4 %            | 0–5 %            |
 
 O tier 2 subiu de dificuldade (vida ×1.35 e dano ×1.15 sobre o tier 1, era
 ×1.15/×1.08) porque o bot melhor e as armas re-afinadas o tinham levado a

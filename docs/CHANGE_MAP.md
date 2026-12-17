@@ -96,7 +96,16 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Número de skills preparadas:** `MAX_PREPARED_SKILLS` (shared) + CHECK `character_skills_loadout_range` (schema + migração)
 - Testes: `character-system.test.ts`, `character-sheet.test.ts` (loadout), `e2e` (tab Abilities)
 - Futuro: execução em combate no motor M2
-- **Pedido #184 (por implementar):** recarga, "brilha quando", COMBO, papéis, catálogo de 60 skills, Codex e treinadores — desenho em `docs/SKILLS_REDESIGN.md`; ao implementar, ligar aqui os ficheiros novos
+- **Pedido #184 — combate 2** (desenho em `docs/SKILLS_REDESIGN.md`):
+  - **Recarga / uma vez por luta:** `AbilityDef.cooldown`/`oncePerFight` (`content/abilities.ts`, `WEAPON_POWER_COOLDOWN`), `cooldownLeft`/`canUseNow` e o tique em `startRound` (`combat/engine.ts`), `CombatantView.cooldowns`/`usedOnce` (`packages/shared/src/combat.ts`), editor admin (`AbilityEditor.tsx`, `customAbilityInputSchema`, `content/custom.ts`), barra (`AbilityBar.tsx`, `shared/ui/skill-facts.ts`), cartão (`AbilityCard.tsx`), orçamento (`balance.ts` `cooldownFactor`), `scripts/balance/normalize-abilities.ts`, `scripts/simulate-balance.ts`; testes `combat-2.test.ts`, `balance.test.ts`, `skill-facts.test.ts`, e2e `foundation.spec.ts` (Riposte).
+  - **"Brilha quando":** `Shine`/`ShineWhen` (`content/abilities.ts`), `combat/shine.ts`, `applyAbility` (engine), log `shine` (`combat-text.ts`), moldura dourada (`AbilityBar.tsx`, `combat.css`), cartão (`AbilityCard.tsx`).
+  - **Marcas e COMBO:** `StatusView.sourceId`, `isCombo`/`payCombo` (engine), `COMBAT_RULES.combo` (`combat/state.ts`), log `combo`.
+  - **Golpe pesado / dano real:** `IntentView.preview`/`heavy`, `previewHit`/`refreshIntentPreviews` (engine), `COMBAT_RULES.heavyIntentPct`, `IntentChips` (`UnitChips.tsx`), `incoming` (`CombatPage.tsx`).
+  - **Estados novos (12):** `STATUS_IDS` (shared), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`HARMFUL_STATUSES` (abilities.ts), `content/effects/<id>/`, `STATUS_COLORS` (`combat-scene.ts`), `EffectIcon.tsx`.
+  - **Catálogo (60) / grupo / origem:** `content/skills/<id>/skill.ts`, `skills/index.ts`, `SkillDef.group`/`origin` (`skills.ts`), `content/skill-catalogue.ts` (`skillsByOrigin`, `SKILL_REPLACEMENT`), tipos de dano (`elements.ts`), poderes (`ability-power.ts`); testes `skill-catalogue.test.ts`, `content-folders.test.ts`, `skill-levels.test.ts`.
+  - **Skills retiradas (17):** `content/skills/retired/` + `RETIRED_SKILLS` (resolvem em `getSkill`), migração `packages/db/migrations/0037_skills_redesign.sql` (+ `meta/_journal.json`, `0037_snapshot.json`); teste `apps/server/test/character-sheet.test.ts`.
+  - **Livros por reino:** `skillBooksFor` (`content/rifts.ts`), `rift/run.ts`; teste `book-drops.test.ts`.
+  - **Dificuldade dos tiers / limites de poder:** `RIFT_TIER_RULES.hpByTier/powerByTier` (tier 2), `POWER_LIMITS` (`ability-power.ts`); teste `quality.test.ts`.
 
 ## Ícones dos itens (pedidos #73, #75, #177)
 
