@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'lightning',
   attackStyle: 'Magical attack',
   identity: 'Magical precision and control',
-  baseDamage: { min: 5, max: 6 },
+  baseDamage: { min: 6, max: 9 },
   basicAttack: 'wand_bolt',
   basicAttackCost: 1,
   art: {

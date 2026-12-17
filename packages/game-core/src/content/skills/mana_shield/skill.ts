@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 3,
   cooldown: 2,
   targeting: SELF,
-  effects: [{ kind: 'block', min: 12, max: 12 }],
+  effects: [{ kind: 'block', min: 14, max: 14 }],
   shines: {
     when: { kind: 'manaAbove', pct: 50 },
     text: 'Over half your Mana → Dodge ×1.5.',

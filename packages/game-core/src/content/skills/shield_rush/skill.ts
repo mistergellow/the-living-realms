@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 10, max: 14 },
+    { kind: 'damage', damageType: 'physical', min: 14, max: 19 },
     { kind: 'move', who: 'self', by: -1 },
     { kind: 'move', who: 'target', by: 2 },
   ],

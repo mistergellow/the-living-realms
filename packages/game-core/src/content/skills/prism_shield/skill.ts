@@ -17,7 +17,7 @@ export default defineSkill({
   targeting: ALLY,
   effects: [
     { kind: 'status', status: 'prism', turns: 3, value: 1 },
-    { kind: 'block', min: 8, max: 9 },
+    { kind: 'block', min: 10, max: 11 },
   ],
   shines: {
     when: { kind: 'heavyIntent', on: 'ally' },

@@ -18,8 +18,8 @@ export default defineSkill({
     {
       kind: 'damage',
       damageType: 'physical',
-      min: 4,
-      max: 6,
+      min: 9,
+      max: 13,
       consume: { status: 'bleed', perPoint: 3 },
     },
   ],

@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 2,
   cooldown: 2,
   targeting: ALLY,
-  effects: [{ kind: 'cleanse' }, { kind: 'heal', min: 5, max: 6 }],
+  effects: [{ kind: 'cleanse' }, { kind: 'heal', min: 7, max: 9 }],
   shines: {
     when: { kind: 'harmfulAtLeast', count: 3 },
     text: '3 or more harmful statuses on the ally → also Steadfast (no Stun) for a round.',

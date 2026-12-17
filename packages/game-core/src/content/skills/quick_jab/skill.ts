@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 0,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 50 },
+    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 25 },
     { kind: 'status', status: 'bleed', turns: 2, value: 2 },
   ],
   shines: {

@@ -16,7 +16,7 @@ export default defineSkill({
   cooldown: 0,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 5, max: 5 },
+    { kind: 'block', min: 3, max: 3 },
     { kind: 'status', status: 'braced', turns: 2 },
   ],
   shines: { when: { kind: 'inFront' }, text: 'In the front → Dodge ×1.5.', multiplier: 1.5 },

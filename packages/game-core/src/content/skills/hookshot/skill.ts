@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'ranged', min: 11, max: 12 },
+    { kind: 'damage', damageType: 'ranged', min: 15, max: 15 },
     { kind: 'move', who: 'target', by: -2 },
   ],
   shines: {

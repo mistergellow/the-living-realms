@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'slash',
   attackStyle: 'Balanced physical attack',
   identity: 'Versatile and reliable',
-  baseDamage: { min: 13, max: 15 },
+  baseDamage: { min: 14, max: 17 },
   basicAttack: 'slash',
   basicAttackCost: 2,
   art: {

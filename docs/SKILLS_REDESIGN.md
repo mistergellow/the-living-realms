@@ -290,3 +290,53 @@ evidentes e centrados; números grandes onde importam; menos caixas e texto;
    seguem como proposto (provisórios, A197) — afinam-se a testar.
 5. Treinadores: preço provisório 200 ouro × nº de skills de treinador que já
    tens, sem reputação mínima (A197).
+
+## 8. Equilíbrio medido (2026-12-17, tarefa 8)
+
+**Como se mede.** `pnpm sim` (armas sozinhas, como antes) e o modo novo
+`SIM=skills`: cada herói leva 8 skills ao acaso que os seus atributos BASE
+permitem; por skill, a % de rondas em que é usada quando está pronta e a
+diferença de vitórias com/sem ela (dentro da mesma arma, a solo). `GROUP=3`
+faz o mesmo com trios (as skills feitas para aliados). `NOSKILLS=1` corre as
+mesmas runs sem skills, para comparar.
+
+**Bot.** Passou a respeitar recargas e "uma vez por luta", a calcular o dano
+com a pré-visualização do próprio motor (brilhos, pagamentos, COMBO,
+fraquezas, Dodge), a valer o Dodge pelo dano real que vem (intenções) e os
+estados pelo modelo do orçamento.
+
+**Orçamento** (`balance.ts`): cada ronda de recarga vale +12 % por uso
+("uma vez por luta" = 5 rondas); efeitos novos com valor próprio. O
+normalizador e o afinador contam a recarga.
+
+**Armas, solo, sem skills** (150 runs por arma):
+
+| Tier | Antes (base do ramo) | Agora | Alvo |
+| ---- | -------------------- | ----- | ---- |
+| 1 | média 38 % | média 52 % (41–59 %) | 45–60 % por arma |
+| 2 | média 17 % | média 19 % | 10–25 % |
+| 3 | — | média 4 % | 0–5 % |
+
+O tier 2 subiu de dificuldade (vida ×1.35 e dano ×1.15 sobre o tier 1, era
+×1.15/×1.08) porque o bot melhor e as armas re-afinadas o tinham levado a
+32 %. POWER_LIMITS.max passou de 1.6 para 2 (besta, funda, cajado e chakram
+estavam no teto). Besta (41 %) e maça-estrela (43 %) ficam um pouco abaixo
+de 45 % (ruído de ±4 pontos com 150 runs; a besta está no teto).
+
+**Skills, solo tier 1** (4000 runs, 69 % de vitórias com 8 skills): 46 das 60
+dentro de ±8 pontos e usadas em ≥ 2 % das rondas em que estão prontas.
+Fora: Regeneration +12, Mend Wounds +9, Second Wind +8 (cura forte a solo);
+Shield Slam −12 (o bot gasta o Dodge mal); skills de grupo que a solo não
+servem (Rebirth, Rally, Tide Turn, Inspire); Brace e Quick Jab sem recarga
+usadas 42 % e 66 % das vezes (são as jogadas "baratas" do bot).
+
+**Skills, trio tier 5** (1500 runs, 83 %): cura em grupo continua forte
+(Sanctuary +12 com só 93 amostras, Mass Heal +11, Triage +10, Renewing Tide
++10, Rebirth +10); Blood Price, Flurry e Evasive Roll −9/−10; Tide Turn nunca
+é usada (o bot não sabe valer posições).
+
+**Achado para decidir (A198).** Com 8 skills a solo o tier 1 sobe de 53 % para
+~70–85 %, e um trio ganha o tier 5 em 83–88 % (sem skills: 17 %). Os alvos
+D139/D164 estão afinados **sem skills** (um herói novo não tem skills). Falta
+decidir quanto mais forte deve ser um herói com skills, e se os tiers 3–5 se
+afinam a contar com elas.

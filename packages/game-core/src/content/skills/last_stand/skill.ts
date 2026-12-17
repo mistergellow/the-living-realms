@@ -16,7 +16,7 @@ export default defineSkill({
   targeting: SELF,
   effects: [
     { kind: 'status', status: 'lifeline', turns: 1, value: 0 },
-    { kind: 'block', min: 14, max: 14 },
+    { kind: 'block', min: 16, max: 16 },
   ],
   shines: {
     when: { kind: 'selfHpBelow', pct: 25 },

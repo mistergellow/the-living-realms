@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 7,
   cooldown: 3,
   targeting: ALL_ENEMIES,
-  effects: [{ kind: 'damage', damageType: 'magic', min: 22, max: 28 }],
+  effects: [{ kind: 'damage', damageType: 'magic', min: 12, max: 15 }],
   shines: {
     when: { kind: 'targetHas', status: 'shock' },
     text: 'Each Shocked enemy takes ×1.5.',

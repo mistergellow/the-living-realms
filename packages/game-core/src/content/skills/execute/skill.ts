@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   cooldown: 2,
   targeting: NEAREST,
-  effects: [{ kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 80 }],
+  effects: [{ kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 79 }],
   shines: {
     when: { kind: 'targetHpBelow', pct: 25 },
     text: 'The target is below 25% health → ×2.5.',

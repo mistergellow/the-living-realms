@@ -80,7 +80,8 @@ describe('tier strength expects upgraded gear (request #154/#155)', () => {
   it('tiers 1–2 as before; 3–5 grow faster', () => {
     const m = [1, 2, 3, 4, 5].map((t) => riftTierModifiers(t));
     expect(m[0]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp);
-    expect(m[1]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp * 1.15);
+    // Request #184: tier 2 re-tuned (1.35) after the skills redesign.
+    expect(m[1]!.hpMultiplier).toBeCloseTo(RIFT_TIER_RULES.baseHp * 1.35);
     for (let i = 1; i < 5; i++) {
       expect(m[i]!.hpMultiplier).toBeGreaterThan(m[i - 1]!.hpMultiplier);
       expect(m[i]!.powerMultiplier).toBeGreaterThan(m[i - 1]!.powerMultiplier);

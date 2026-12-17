@@ -8,6 +8,7 @@ import {
   RIFT_TIER_RULES,
   SKILLS,
   budgetRatio,
+  cooldownFactor,
   precisionDamageFactor,
   getAbility,
   riftTierModifiers,
@@ -48,6 +49,22 @@ describe('ability budget (request #94, combat C1)', () => {
           x.ratio > x.power * (1 + BUDGET_RULES.tolerance),
       );
     expect(off).toEqual([]);
+  });
+
+  it('a cooldown earns more value per use (request #184)', () => {
+    const a = { ...(SKILLS.headshot as AbilityDef), cooldown: 0 };
+    expect(cooldownFactor({ ...a, cooldown: 3 })).toBeGreaterThan(cooldownFactor(a));
+    expect(budgetRatio({ ...a, cooldown: 3 })).toBeLessThan(budgetRatio(a));
+    expect(cooldownFactor({ ...a, oncePerFight: true })).toBe(
+      1 + (BUDGET_RULES.oncePerFightRounds * BUDGET_RULES.cooldownPct) / 100,
+    );
+  });
+
+  it('every live skill has a power within the limits (request #184)', () => {
+    for (const s of Object.values(SKILLS) as AbilityDef[]) {
+      expect([s.id, powerOf(s) >= POWER_LIMITS.min]).toEqual([s.id, true]);
+      expect([s.id, powerOf(s) <= POWER_LIMITS.max]).toEqual([s.id, true]);
+    }
   });
 
   it('powers stay within their limits and name real abilities', () => {

@@ -539,8 +539,8 @@ export const RIFT_TIER_RULES = {
    * bonus effects), so their enemies grow faster than the linear rule above.
    * Multipliers on top of `baseHp`/`basePower`, by tier (1 … 5).
    */
-  hpByTier: [1, 1.15, 1.8, 3.5, 3.9] as readonly number[],
-  powerByTier: [1, 1.08, 1.4, 2.3, 2.45] as readonly number[],
+  hpByTier: [1, 1.35, 1.8, 3.5, 3.9] as readonly number[],
+  powerByTier: [1, 1.15, 1.4, 2.3, 2.45] as readonly number[],
   threatPerTier: 1,
   reputationPerTier: 0.5,
   names: ['Fringe Rift', 'Shallow Rift', 'Deep Rift', 'Abyssal Rift', 'Heart Rift'],

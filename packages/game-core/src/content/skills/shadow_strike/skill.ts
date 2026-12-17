@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 17, max: 21 },
+    { kind: 'damage', damageType: 'physical', min: 12, max: 15 },
     { kind: 'status', status: 'mark', turns: 2, value: 25 },
   ],
   shines: {

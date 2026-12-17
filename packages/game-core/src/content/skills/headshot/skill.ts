@@ -20,7 +20,7 @@ export default defineSkill({
       damageType: 'ranged',
       min: 1,
       max: 1,
-      weaponPct: 140,
+      weaponPct: 149,
       consume: { status: 'mark', refundFocus: 2 },
     },
   ],

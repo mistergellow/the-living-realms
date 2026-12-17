@@ -16,8 +16,8 @@ export default defineSkill({
   cooldown: 3,
   targeting: SELF,
   effects: [
-    { kind: 'status', status: 'thorns', turns: 3, value: 7 },
-    { kind: 'block', min: 8, max: 8 },
+    { kind: 'status', status: 'thorns', turns: 3, value: 3 },
+    { kind: 'block', min: 3, max: 3 },
   ],
   shines: {
     when: { kind: 'enemiesAtLeast', count: 3 },

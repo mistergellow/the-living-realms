@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 3,
   cooldown: 2,
   targeting: ALLY,
-  effects: [{ kind: 'status', status: 'regen', turns: 3, value: 7 }],
+  effects: [{ kind: 'status', status: 'regen', turns: 3, value: 6 }],
   shines: { when: { kind: 'targetDodging' }, text: 'The ally has Dodge → ×1.4.', multiplier: 1.4 },
   scaling: { will: 1 },
   requirements: { will: 7 },

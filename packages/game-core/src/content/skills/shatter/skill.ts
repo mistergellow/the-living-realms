@@ -18,8 +18,8 @@ export default defineSkill({
     {
       kind: 'damage',
       damageType: 'physical',
-      min: 6,
-      max: 8,
+      min: 7,
+      max: 10,
       consume: { status: 'frozen', multiplier: 3 },
     },
   ],

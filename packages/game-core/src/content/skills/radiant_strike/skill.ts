@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 2,
   cooldown: 0,
   targeting: ANY_ENEMY,
-  effects: [{ kind: 'damage', damageType: 'magic', min: 8, max: 10, healLowestAllyPct: 50 }],
+  effects: [{ kind: 'damage', damageType: 'magic', min: 9, max: 11, healLowestAllyPct: 50 }],
   shines: {
     when: { kind: 'alliesBelow', count: 1, pct: 35 },
     text: 'An ally is below 35% health → ×1.5.',

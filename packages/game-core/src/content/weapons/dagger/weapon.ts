@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'pierce',
   attackStyle: 'Fast physical attack',
   identity: 'Critical hits and precision',
-  baseDamage: { min: 5, max: 6 },
+  baseDamage: { min: 7, max: 9 },
   basicAttack: 'stab',
   basicAttackCost: 1,
   art: {

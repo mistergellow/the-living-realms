@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 3,
   targeting: ALL_ENEMIES,
   effects: [
-    { kind: 'damage', damageType: 'magic', min: 17, max: 20 },
+    { kind: 'damage', damageType: 'magic', min: 8, max: 10 },
     { kind: 'status', status: 'chill', turns: 3, value: 1 },
   ],
   shines: {

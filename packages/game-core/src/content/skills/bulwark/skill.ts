@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   cooldown: 3,
   targeting: SELF,
-  effects: [{ kind: 'block', min: 9, max: 10, neighbour: true }],
+  effects: [{ kind: 'block', min: 10, max: 11, neighbour: true }],
   shines: {
     when: { kind: 'heavyIntent', on: 'adjacent' },
     text: 'A heavy hit is coming at you or the ally beside you → Dodge ×1.6.',

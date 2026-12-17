@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: ANY_ENEMY,
   effects: [
-    { kind: 'damage', damageType: 'ranged', min: 10, max: 12 },
+    { kind: 'damage', damageType: 'ranged', min: 14, max: 17 },
     { kind: 'status', status: 'pinned', turns: 2 },
   ],
   shines: {

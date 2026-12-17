@@ -16,7 +16,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 4, max: 5 },
+    { kind: 'block', min: 5, max: 6 },
     { kind: 'status', status: 'counter', turns: 2, value: 8 },
   ],
   shines: {

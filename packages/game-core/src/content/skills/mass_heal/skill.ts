@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 7,
   cooldown: 4,
   targeting: ALL_ALLIES,
-  effects: [{ kind: 'heal', min: 13, max: 19 }],
+  effects: [{ kind: 'heal', min: 9, max: 13 }],
   shines: {
     when: { kind: 'alliesBelow', count: 3, pct: 50 },
     text: '3 or more allies below 50% → ×1.5.',

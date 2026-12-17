@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   cooldown: 2,
   targeting: NEAREST_TWO,
-  effects: [{ kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 130 }],
+  effects: [{ kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 81 }],
   shines: {
     when: { kind: 'enemiesAtLeast', count: 3 },
     text: '3 or more enemies → ×1.5.',

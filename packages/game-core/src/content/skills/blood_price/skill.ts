@@ -16,7 +16,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 120 },
+    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 106 },
     { kind: 'selfDamage', pct: 10 },
   ],
   shines: {

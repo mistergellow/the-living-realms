@@ -8,7 +8,7 @@ export default defineSkill({
   id: 'sniper_focus',
   name: 'Sniper’s Focus',
   description:
-    'Steady your aim: every enemy you defeat gives 1 Focus, and +2 Strength for 2 rounds.',
+    'Steady your aim: every enemy you defeat gives 1 Focus, and +3 Strength for 2 rounds.',
   group: 'support',
   origin: 'crystal',
   focusCost: 1,
@@ -17,7 +17,7 @@ export default defineSkill({
   targeting: SELF,
   effects: [
     { kind: 'status', status: 'opportunist', turns: 99, value: 1 },
-    { kind: 'status', status: 'strength', turns: 2, value: 2 },
+    { kind: 'status', status: 'strength', turns: 2, value: 3 },
   ],
   shines: {
     when: { kind: 'firstAction' },

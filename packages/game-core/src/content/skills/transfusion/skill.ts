@@ -16,7 +16,7 @@ export default defineSkill({
   targeting: ALLY,
   effects: [
     { kind: 'selfDamage', amount: 5 },
-    { kind: 'heal', min: 9, max: 9 },
+    { kind: 'heal', min: 6, max: 6 },
   ],
   shines: {
     when: { kind: 'selfHas', status: 'regen' },

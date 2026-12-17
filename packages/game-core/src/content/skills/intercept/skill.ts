@@ -16,7 +16,7 @@ export default defineSkill({
   targeting: SELF,
   effects: [
     { kind: 'move', who: 'self', by: -1 },
-    { kind: 'block', min: 6, max: 7 },
+    { kind: 'block', min: 7, max: 9 },
   ],
   shines: {
     when: { kind: 'alliesBelow', count: 1, pct: 50 },

@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 0,
   cooldown: 4,
   targeting: SELF,
-  effects: [{ kind: 'heal', min: 6, max: 8 }],
+  effects: [{ kind: 'heal', min: 8, max: 10 }],
   shines: { when: { kind: 'selfHpBelow', pct: 35 }, text: 'Below 35% health → ×2.', multiplier: 2 },
   scaling: { endurance: 1 },
 });

@@ -15,7 +15,7 @@ export default defineSkill({
   cooldown: 3,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'magic', min: 25, max: 29 },
+    { kind: 'damage', damageType: 'magic', min: 30, max: 36 },
     { kind: 'status', status: 'stun', turns: 1 },
   ],
   shines: {

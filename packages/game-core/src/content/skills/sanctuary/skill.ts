@@ -15,8 +15,8 @@ export default defineSkill({
   cooldown: 4,
   targeting: ALL_ALLIES,
   effects: [
-    { kind: 'block', min: 12, max: 13 },
-    { kind: 'status', status: 'regen', turns: 2, value: 6 },
+    { kind: 'block', min: 8, max: 9 },
+    { kind: 'status', status: 'regen', turns: 2, value: 3 },
   ],
   shines: {
     when: { kind: 'heavyIntent', on: 'anyAlly' },

@@ -16,7 +16,7 @@ export default defineSkill({
   cooldown: 2,
   targeting: ALLY,
   effects: [
-    { kind: 'block', min: 17, max: 19 },
+    { kind: 'block', min: 21, max: 25 },
     { kind: 'status', status: 'guard', turns: 2 },
   ],
   shines: {

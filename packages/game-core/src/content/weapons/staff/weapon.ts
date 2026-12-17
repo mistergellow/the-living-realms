@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'fire',
   attackStyle: 'Magical attack',
   identity: 'Magical power and elemental effects',
-  baseDamage: { min: 10, max: 12 },
+  baseDamage: { min: 17, max: 20 },
   basicAttack: 'staff_strike',
   basicAttackCost: 2,
   art: {

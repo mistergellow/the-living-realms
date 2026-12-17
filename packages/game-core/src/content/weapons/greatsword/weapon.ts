@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'slash',
   attackStyle: 'Wide two-handed swings',
   identity: 'Hits the two nearest enemies at once',
-  baseDamage: { min: 12, max: 15 },
+  baseDamage: { min: 9, max: 13 },
   basicAttack: 'great_swing',
   basicAttackCost: 3,
   art: {

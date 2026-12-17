@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'pierce',
   attackStyle: 'Slow, heavy bolts',
   identity: 'Few shots, each one hits hard; pierces Dodge',
-  baseDamage: { min: 17, max: 21 },
+  baseDamage: { min: 25, max: 30 },
   basicAttack: 'bolt_shot',
   basicAttackCost: 3,
   art: {

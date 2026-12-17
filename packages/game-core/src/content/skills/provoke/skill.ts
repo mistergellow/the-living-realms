@@ -17,7 +17,7 @@ export default defineSkill({
   targeting: SELF,
   effects: [
     { kind: 'status', status: 'taunt', turns: 1 },
-    { kind: 'block', min: 4, max: 4 },
+    { kind: 'block', min: 6, max: 6 },
   ],
   shines: {
     when: { kind: 'heavyIntent', on: 'anyAlly' },

@@ -14,7 +14,7 @@ export default defineSkill({
   manaCost: 4,
   cooldown: 3,
   targeting: ALLY,
-  effects: [{ kind: 'heal', min: 11, max: 14, neighbour: true }],
+  effects: [{ kind: 'heal', min: 9, max: 11, neighbour: true }],
   shines: {
     when: { kind: 'tideAtLeast', pct: 50 },
     text: 'The Drowned tide is high → ×2.',

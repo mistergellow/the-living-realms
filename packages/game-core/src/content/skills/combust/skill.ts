@@ -18,8 +18,8 @@ export default defineSkill({
     {
       kind: 'damage',
       damageType: 'magic',
-      min: 8,
-      max: 10,
+      min: 12,
+      max: 14,
       consume: { status: 'burn', perPoint: 2, refundFocus: 1 },
     },
   ],
