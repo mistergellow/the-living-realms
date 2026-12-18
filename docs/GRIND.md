@@ -34,24 +34,47 @@ Hoje, para ter um livro de uma skill **escolhida**:
 | Nível 10             | ~74                 | ~25 000                     | ~5 000                      |
 | P (21)               | ~600                | impossível                  | ~40 000                     |
 
-Nem um MMORPG pede isto. Na prática, **as skills não sobem**.
+Para um jogador sozinho, **as skills quase não sobem**. Com comércio, a
+conta é a de todo o servidor (ver G1).
 
 ## 2. Propostas
 
-### G1 — Páginas de Tomo (skills)
+### G1 — Livros pelo comércio; sozinho é possível, mas mais lento (revisto)
 
-- Cada **vitória** numa Rift dá **páginas do reino** dessa Rift (ex.: "Heart
-  Pages"): o Elite dá 1, o boss 3, e multiplica-se pelo tier (T1 ×1 … T5 ×3).
-- **5 páginas = 1 livro de uma skill à escolha desse reino.** O jogador
-  escolhe a skill, e o grind passa a ter alvo.
-- O livro raro inteiro continua a cair como prémio, tal como hoje.
-- As páginas podem vender-se no mercado. Isto liga ao crafting e à economia.
+O dono esclareceu (pedido #188): **os livros são raros de propósito, para
+haver comércio entre jogadores.** Sozinho deve ser possível, mas mais difícil.
+O número da secção 1 é o custo **de um jogador sozinho**. Num servidor cheio,
+os livros que caem a todos vão parar ao mercado.
 
-Com isto, uma skill escolhida chega:
+**Via principal: comércio.**
 
-- ao **nível 5** em ~20 vitórias T1;
-- ao **nível 10** em ~90 vitórias T1 (~30 T5);
-- a **P** em ~750 vitórias T1 (~250 T5). É o endgame de MMORPG.
+- Os livros continuam a cair como hoje: raros, só de Elites e bosses, do
+  reino da Rift.
+- Já se podem vender no mercado e trocar cara a cara.
+- **Pedidos de compra no mercado ("Wanted").** Quem quer o livro de uma skill
+  publica um pedido com preço e quantidade, e o ouro fica reservado. Quem
+  apanha esse livro vende-o com um clique, mesmo dentro do saque da Rift.
+  Assim, um livro que não serve a quem o apanha vale sempre ouro.
+- **O ecrã de skills mostra o mercado.** Cada skill mostra quantos livros há à
+  venda e o preço mais baixo, e tem um botão para publicar um pedido. Aprender
+  uma skill passa a mostrar "comprar ou procurar", sem ter de ir ao mercado.
+- O mesmo vale para os materiais do reino (G4): quem joga noutro reino vende a
+  quem precisa.
+
+**Via a solo, lenta: Páginas de Tomo.**
+
+- Cada vitória dá páginas do reino: o Elite dá 1, o boss 3, e multiplica-se
+  pelo tier.
+- **20 páginas = 1 livro de uma skill à escolha desse reino.**
+- As páginas ficam **presas ao herói** (não se vendem). Assim não competem
+  com o comércio, só garantem que quem joga sozinho progride.
+
+Contas a solo, sem comércio:
+
+- nível 5 em ~85 vitórias T1;
+- nível 10 em ~370 vitórias T1 (~120 no T5).
+
+Com o mercado, é muito mais rápido.
 
 ### G2 — Escada de tiers desbloqueada
 

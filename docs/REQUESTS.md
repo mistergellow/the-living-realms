@@ -183,6 +183,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D171 | Pedido #184: o combate é desinteressante e obriga a **spammar**; quer **builds diferentes como no WoW**, cada skill **para uma ocasião**, **jogo entre os membros da equipa**. Escolhas: **papéis que nascem da build** (sem classes, caminho C); contra o spam **recarga + condições ("brilha quando") + preparar e aproveitar**, talentos para a fase 2; **aprender = Codex + treinadores** (livros raros por reino à vista no Codex, treinadores nas capitais para um conjunto inicial). Ordem: desenho (regras + catálogo) → motor → catálogo → aprender → menu de skills → ecrã de combate C7 (maquetas antes). **Tudo no jogo com ícones mais evidentes e centrados, como um jogo e não um browser game** | 2026-12-16 | `docs/SKILLS_REDESIGN.md`                                                                                                                        |
 | D172 | Pedido #184 (revisão): **sem builds diretas** — sem papéis nem bónus de papel, apesar de haver skills "meio específicas"; **algumas skills sem recarga**; **equilibrar todas as skills** pela simulação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 2026-12-16 | `docs/SKILLS_REDESIGN.md` §3.1, §3.5, §6, §7                                                                                                     |
 | D173 | Pedido #186: **mapa da Rift inteiro visível** (anula a D129); **sem** recompensas à escolha nem eventos com trocas; **a derrota não dá nada**; direção **MMORPG**: o ciclo é o grind para fazer conteúdo mais difícil e ficar mais forte em PvP | 2026-12-18 | `toMapDto`, `RiftMap.tsx`, ADR-061 |
+| D174 | Pedido #188: os livros são raros **para haver comércio entre jogadores**; quer **muita troca**; sozinho é possível mas mais difícil | 2026-12-18 | `docs/GRIND.md` (G1) |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -387,7 +388,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A197 | Skills e combate 2 (pedido #184)                                 | **8 lugares** de skills mantêm-se; recarga 0–5 rondas; **60 skills, 12 por grupo** (catálogo do `docs/SKILLS_REDESIGN.md` §4); COMBO +50 % e +1 Focus; golpe pesado ≥ 25 % da vida do alvo; treinadores 200 ouro × nº de skills de treinador já aprendidas, sem reputação mínima                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A198 | Força dos heróis com skills (pedido #184)                        | Com 8 skills, solo tier 1 sobe de ~53 % para ~70–85 % e um trio ganha o tier 5 em ~83–88 % (17 % sem skills). Os tiers continuam afinados **sem skills**. Decidir quanto mais forte deve ser um herói com skills e se os tiers 3–5 contam com elas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | A199 | Congelar não pode prender um herói (pedido #185)                 | Provisório. Uma ronda Frozen dá "Steadfast" (`stun_immune`), como o Stun. Enquanto dura, o Chill acumula só até 2 (um abaixo de congelar). Antes, três Chill por ronda (Drowned Thrall) congelavam o herói em todas as rondas até morrer. Confirmar se esta é a regra pretendida |
-| A205 | Páginas de Tomo (pedido #187, G1) | Proposta: vitória dá páginas do reino (Elite 1, boss 3, ×tier); 5 páginas = livro de uma skill à escolha do reino; vendem-se no mercado |
+| A205 | Livros pelo comércio (pedidos #187, #188, G1) | Proposta revista: os livros continuam raros e são a via principal pelo mercado; pedidos de compra ("Wanted") e o ecrã de skills mostra as ofertas; via a solo lenta com Páginas de Tomo presas ao herói (20 páginas = livro à escolha) |
 | A206 | Escada de tiers (pedido #187, G2) | Proposta: o tier N+1 de um reino abre ao vencer o tier N |
 | A207 | Poder do herói (pedido #187, G3) | Proposta: um número (gear score) com upgrades, grau e níveis de skill; Rifts mostram o poder recomendado |
 | A208 | Materiais do reino nos upgrades (pedido #187, G4) | Proposta: +4 em diante pedem material do reino ligado ao tipo de dano; sem falha, custo a subir |
@@ -414,5 +415,25 @@ escolhida ao nível 2 custa cerca de 1000 vitórias T1 (200 no T5), e o nível
 | G4       | Materiais do reino nos upgrades +4 em diante                     |
 | G5       | Primeira vitória do dia de cada tier vale a dobrar               |
 | G6       | Arena ranked por temporadas, sem normalização                    |
+
+**Estado:** à espera das decisões do dono.
+
+### #188 — 2026-12-18 — Os livros são para haver comércio entre jogadores
+
+**Pedido:** "A ideia dos livros é haver comércio entre jogadores… Quero que
+haja muita troca entre jogadores. Evidente que pode fazer sozinho, mas seria
+mais difícil."
+
+**Decisões:**
+- os livros continuam raros (D171 mantém-se);
+- o comércio é a via principal; sozinho é possível, mas mais lento (D174).
+
+**Feito:** revi o G1 em `GRIND.md` e a decisão A205.
+- Proposta de pedidos de compra no mercado ("Wanted").
+- Proposta de mostrar as ofertas no ecrã de skills.
+- As Páginas de Tomo passam a ser a via lenta a solo: presas ao herói, 20 por
+  livro.
+
+O mercado de hoje só tem ofertas de venda, e a troca é cara a cara.
 
 **Estado:** à espera das decisões do dono.
