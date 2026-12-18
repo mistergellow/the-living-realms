@@ -653,7 +653,7 @@ test('guild: the Guild tab offers to found one with an emblem (request #57)', as
 });
 
 /** From a phone to a 4K monitor, including ultrawide and a short laptop screen. */
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'tablet', width: 820, height: 1180 },
   { name: 'laptop', width: 1366, height: 768 },
@@ -661,6 +661,10 @@ const VIEWPORTS = [
   { name: 'ultrawide', width: 3440, height: 1440 },
   { name: '4k', width: 3840, height: 2160 },
 ];
+/** SIZES=laptop,fullhd limits the screen-size test (quicker screenshots while designing). */
+const VIEWPORTS = ALL_VIEWPORTS.filter(
+  (v) => !process.env.SIZES || process.env.SIZES.split(',').includes(v.name),
+);
 
 /** The page itself must never scroll or overflow: screens fit the viewport. */
 async function expectFitsViewport(page: Page, label = '') {

@@ -4069,3 +4069,29 @@ praticamente). Dá um check no código todo, optimiza, melhora e unifica o que �
 preciso."
 
 **Estado:** recebido; a seguir ao #184.
+
+**Passo 1 — maquetas (2026-12-18).** O dono disse "Continua o trabalho", por
+isso seguimos a proposta: maquetas primeiro, código depois.
+
+- Capturas atuais em 1920×1080: `SIZES=fullhd` no teste "screens fit"
+  (`e2e/foundation.spec.ts`) limita os tamanhos de ecrã.
+- Diagnóstico:
+  - texto a mais em todo o lado (missão em parágrafo, descrição e coordenadas
+    da cidade, "1 online · tick", chat sempre aberto);
+  - no combate há etiquetas e números pequenos, nome/HP do herói duplicado à
+    direita e "Incoming 5" em texto;
+  - os locais da cidade são uma fila de caixas pequenas;
+  - a barra de baixo parece navegação de site.
+- Maquetas em `docs/mockups/185-game-look.html` (combate, cidade, herói):
+  - intenção grande por inimigo, com dano real e alvo;
+  - dano total previsto sobre o herói e parte amarela na barra de HP;
+  - habilidades grandes com tecla, custo em losangos, recarga em número
+    grande e moldura dourada quando "brilham";
+  - botão "End Turn" redondo e fixo;
+  - locais como medalhões sobre a cena, nome da cidade em faixa e objetivo
+    numa só linha;
+  - chat recolhido num botão e barra de baixo como "dock" de ícones com
+    teclas;
+  - herói em "paper doll" com atributos em ícone + número.
+
+**Estado:** à espera da opinião do dono sobre as maquetas.

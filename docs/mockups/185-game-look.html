@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Living Realms — #185 game-look mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital@0;1&family=Alegreya+SC:wght@500;700&family=Grenze+Gotisch:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#050403; --umber:#1d1612; --bone:#e2d6bb; --ash:#8f8471; --blood:#9b1d14; --blood-hi:#c8331f;
+    --torch:#d0912f; --torch-hi:#f0c06a; --iron:#4b443b; --mana:#4f78b8; --arcane:#7e6bb8; --ok:#7fa35a;
+    --frame: rgb(168 145 107 / .55);
+    --body:'Alegreya',Georgia,serif; --sc:'Alegreya SC',Georgia,serif; --title:'Grenze Gotisch','Alegreya SC',serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { background:#000; color:var(--bone); font-family:var(--body); height:100%; overflow:hidden; }
+  /* mockup chrome */
+  .switch { position:fixed; bottom:8px; right:8px; z-index:50; display:flex; gap:6px;
+    background:#111; border:1px solid #333; padding:4px; border-radius:6px; font:13px system-ui; }
+  .switch button { background:none; border:0; color:#aaa; padding:6px 12px; border-radius:4px; cursor:pointer; font:inherit; }
+  .switch button.on { background:#d0912f; color:#1c0f03; }
+  .stage { position:fixed; inset:0; display:grid; place-items:center; }
+  .screen { width:1920px; height:1080px; position:relative; overflow:hidden; transform-origin:center; display:none;
+    background:radial-gradient(ellipse at 50% 35%, #2a1d14 0%, #0d0906 60%, #030202 100%); }
+  .screen.on { display:block; }
+  .note { position:absolute; z-index:40; background:#f6e7a8; color:#2a2208; font:600 14px/1.3 system-ui; padding:6px 10px;
+    border-radius:4px; max-width:260px; box-shadow:0 4px 12px #0008; pointer-events:none; }
+  .note::before { content:attr(data-n); display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%;
+    background:#2a2208; color:#f6e7a8; margin-right:6px; font-size:12px; }
+  body.clean .note { display:none; }
+
+  /* ---------- shared game HUD ---------- */
+  .hud-top { position:absolute; top:22px; left:24px; display:flex; align-items:center; gap:14px; z-index:5; }
+  .portrait { width:96px; height:96px; border-radius:50%; border:3px solid var(--torch); background:radial-gradient(circle at 50% 40%,#5a2a2a,#1a0c0c);
+    box-shadow:0 0 0 4px #000, 0 0 24px #d0912f55; display:grid; place-items:center; position:relative; }
+  .portrait svg { width:60px; height:60px; }
+  .portrait .rep { position:absolute; bottom:-6px; right:-6px; width:34px; height:34px; border-radius:50%; background:#1b2a48; border:2px solid var(--torch);
+    display:grid; place-items:center; font:700 15px var(--sc); }
+  .bars { display:flex; flex-direction:column; gap:6px; }
+  .bars .name { font:800 26px var(--title); letter-spacing:.5px; text-shadow:0 2px 6px #000; }
+  .bar { width:280px; height:18px; background:#0008; border:1px solid #000; border-radius:9px; overflow:hidden; position:relative; box-shadow:inset 0 0 0 1px #ffffff14; }
+  .bar i { position:absolute; inset:0; border-radius:9px; }
+  .bar.hp i { background:linear-gradient(#e04a35,#8e1d14); }
+  .bar.ap i { background:linear-gradient(#f0c06a,#a86a1c); }
+  .bar.mp i { background:linear-gradient(#7aa0e0,#2e4f8c); }
+  .bar b { position:absolute; inset:0; display:grid; place-items:center; font:700 13px var(--sc); text-shadow:0 1px 2px #000; }
+  .gold { display:flex; align-items:center; gap:8px; font:800 22px var(--title); color:var(--torch-hi); }
+  .coin { width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ffe7a0,#c8891e 60%,#7a5524); border:1px solid #3a2a18; }
+  .sys { position:absolute; top:26px; right:28px; display:flex; gap:10px; z-index:5; }
+  .rbtn { width:48px; height:48px; border-radius:50%; border:2px solid var(--frame); background:radial-gradient(#2b211a,#0c0907);
+    display:grid; place-items:center; box-shadow:0 2px 8px #000; }
+  .rbtn svg { width:22px; height:22px; stroke:var(--bone); fill:none; stroke-width:1.8; }
+  .dock { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:18px; align-items:flex-end; z-index:5;
+    padding:10px 28px 12px; background:linear-gradient(#0000,#000c 40%); }
+  .dock .d { width:76px; height:76px; border-radius:14px; border:2px solid var(--frame); background:radial-gradient(circle at 50% 30%,#3a2c20,#0f0b08);
+    display:grid; place-items:center; position:relative; box-shadow:0 4px 14px #000; }
+  .dock .d svg { width:38px; height:38px; stroke:var(--torch-hi); fill:none; stroke-width:1.6; }
+  .dock .d.on { border-color:var(--torch-hi); box-shadow:0 0 0 2px #000, 0 0 22px #f0c06a66; transform:translateY(-6px); }
+  .dock .d kbd { position:absolute; top:-8px; left:-8px; width:22px; height:22px; border-radius:50%; background:#000; border:1px solid var(--iron);
+    font:700 11px var(--sc); display:grid; place-items:center; color:var(--ash); }
+  .dock .d .badge { position:absolute; top:-7px; right:-7px; min-width:22px; height:22px; border-radius:11px; background:var(--blood-hi); color:#fff;
+    font:700 12px var(--sc); display:grid; place-items:center; padding:0 5px; border:2px solid #000; }
+
+  /* ---------- CITY ---------- */
+  .city-bg { position:absolute; inset:0; }
+  .banner { position:absolute; top:26px; left:50%; transform:translateX(-50%); text-align:center; z-index:4; }
+  .banner h1 { font:800 54px var(--title); color:var(--bone); text-shadow:0 3px 14px #000; letter-spacing:1px; }
+  .banner .sub { display:inline-flex; gap:10px; align-items:center; font:600 15px var(--sc); color:var(--ash); margin-top:-4px; }
+  .banner .sub .flag { width:18px; height:14px; background:var(--blood); border:1px solid var(--torch); }
+  .poi { position:absolute; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:4; cursor:pointer; }
+  .poi .m { width:92px; height:92px; border-radius:50%; border:3px solid var(--torch); background:radial-gradient(circle at 50% 35%,#4a3320,#120c08 75%);
+    display:grid; place-items:center; box-shadow:0 0 0 4px #000a, 0 0 30px #d0912f44; position:relative; }
+  .poi .m svg { width:46px; height:46px; stroke:var(--torch-hi); fill:none; stroke-width:1.6; }
+  .poi .label { font:700 18px var(--sc); text-shadow:0 2px 6px #000, 0 0 12px #000; background:#000a; padding:2px 12px; border-radius:12px; }
+  .poi .m .pip { position:absolute; top:-4px; right:-4px; width:26px; height:26px; border-radius:50%; background:var(--blood-hi); border:2px solid #000;
+    font:800 15px var(--sc); display:grid; place-items:center; color:#fff; }
+  .poi.hot .m { border-color:var(--torch-hi); box-shadow:0 0 0 4px #000a, 0 0 40px #f0c06aaa; }
+  .tracker { position:absolute; top:150px; right:30px; width:330px; z-index:4; display:flex; gap:12px; align-items:center;
+    background:linear-gradient(90deg,#0000,#000c 25%); padding:12px 14px; border-right:3px solid var(--blood-hi); }
+  .tracker .ic { width:44px; height:44px; border-radius:50%; background:var(--blood); display:grid; place-items:center; flex:none; border:2px solid var(--torch); }
+  .tracker .ic svg { width:24px; height:24px; stroke:#fff; fill:none; stroke-width:2; }
+  .tracker b { font:700 18px var(--sc); display:block; }
+  .tracker span { font-size:15px; color:var(--ash); }
+  .chat-bubble { position:absolute; left:28px; bottom:34px; z-index:5; display:flex; align-items:center; gap:10px; }
+  .chat-bubble .rbtn { width:58px; height:58px; }
+  .chat-bubble .last { font:italic 15px var(--body); color:var(--ash); background:#000a; padding:6px 12px; border-radius:14px; }
+
+  /* ---------- COMBAT ---------- */
+  .cb-top { position:absolute; top:18px; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:26px; z-index:5; }
+  .round { font:800 34px var(--title); color:var(--torch-hi); text-shadow:0 2px 10px #000; }
+  .timer { width:64px; height:64px; border-radius:50%; border:3px solid var(--torch); display:grid; place-items:center; font:700 22px var(--sc);
+    background:conic-gradient(var(--torch) 0 75%, #2b211a 75% 100%); position:relative; }
+  .timer::after { content:''; position:absolute; inset:5px; border-radius:50%; background:#0c0907; }
+  .timer span { position:relative; z-index:1; }
+  .modifier { width:52px; height:52px; border-radius:50%; background:radial-gradient(#3d2a5a,#140d20); border:2px solid var(--arcane);
+    display:grid; place-items:center; position:relative; }
+  .modifier svg { width:28px; height:28px; stroke:#c9b6ff; fill:none; stroke-width:1.8; }
+  .modifier i { position:absolute; bottom:-6px; right:-6px; background:#000; border:1px solid var(--arcane); border-radius:10px; font:700 12px var(--sc); padding:0 6px; font-style:normal; }
+  .cb-sys { position:absolute; top:22px; right:28px; display:flex; gap:10px; z-index:5; }
+  .floor { position:absolute; left:0; right:0; top:560px; bottom:0; background:linear-gradient(#1a120c,#070504); }
+  .floor::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,#ffffff06 0 1px,#0000 1px 120px); }
+  .arch { position:absolute; top:150px; width:360px; height:420px; border-radius:180px 180px 0 0; background:linear-gradient(#0e0a07,#18110c); box-shadow:inset 0 0 60px #000; }
+  .side-label { position:absolute; top:760px; font:700 14px var(--sc); color:var(--ash); letter-spacing:3px; }
+  .unit { position:absolute; width:180px; display:flex; flex-direction:column; align-items:center; z-index:3; }
+  .unit .sil { width:120px; height:170px; position:relative; }
+  .unit .sil svg { width:100%; height:100%; }
+  .unit .shadow { width:140px; height:26px; border-radius:50%; background:#000a; margin-top:-14px; }
+  .unit.sel .shadow { background:none; border:3px solid var(--torch-hi); box-shadow:0 0 20px #f0c06a88; }
+  .unit .hpbar { width:130px; height:12px; border-radius:6px; background:#000; border:1px solid #000; overflow:hidden; margin-top:8px; position:relative; }
+  .unit .hpbar i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(#e04a35,#8e1d14); }
+  .unit .hpbar .ghost { background:#ffcf6e; opacity:.85; }
+  .unit .nm { font:700 15px var(--sc); margin-top:4px; text-shadow:0 1px 4px #000; }
+  .unit .st { display:flex; gap:4px; margin-top:4px; }
+  .st i { width:24px; height:24px; border-radius:5px; display:grid; place-items:center; font:700 11px var(--sc); font-style:normal; border:1px solid #000; position:relative; }
+  .st i svg { width:15px; height:15px; fill:none; stroke:#fff; stroke-width:2; }
+  .st i em { position:absolute; bottom:-5px; right:-5px; font:700 10px var(--sc); font-style:normal; background:#000; border-radius:6px; padding:0 3px; }
+  .st .buff { background:#2f5a2a; } .st .debuff { background:#6a1d16; } .st .guard { background:#2b3f66; }
+  .intent { position:absolute; top:-78px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; }
+  .intent .orb { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; border:3px solid #000; position:relative;
+    box-shadow:0 0 0 2px var(--blood-hi), 0 0 18px #c8331f99; background:radial-gradient(#7a2016,#2a0a06); }
+  .intent .orb svg { width:32px; height:32px; stroke:#fff; fill:none; stroke-width:2; }
+  .intent .dmg { position:absolute; bottom:-12px; font:800 24px var(--title); color:#fff; text-shadow:0 0 6px #000, 0 2px 0 #000; }
+  .intent .tgt { margin-top:14px; font:700 12px var(--sc); color:#ffb3a8; background:#000b; padding:1px 8px; border-radius:8px; }
+  .intent.buff .orb { box-shadow:0 0 0 2px var(--ok), 0 0 18px #7fa35a99; background:radial-gradient(#3a5a24,#0e1808); }
+  .intent.heavy .orb { width:74px; height:74px; box-shadow:0 0 0 3px var(--torch-hi), 0 0 30px #f0c06acc; }
+  .incoming { position:absolute; left:50%; top:-64px; transform:translateX(-50%); display:flex; align-items:center; gap:6px; font:800 26px var(--title); color:#ff6a55; text-shadow:0 2px 6px #000; }
+  .incoming svg { width:26px; height:26px; stroke:#ff6a55; fill:none; stroke-width:2.2; }
+
+  .cb-hud { position:absolute; left:0; right:0; bottom:0; height:200px; z-index:6;
+    background:linear-gradient(#0000,#000d 30%); display:grid; grid-template-columns:420px 1fr 420px; align-items:end; padding:0 30px 26px; }
+  .me { display:flex; gap:16px; align-items:center; }
+  .me .portrait { width:118px; height:118px; }
+  .me .portrait svg { width:72px; height:72px; }
+  .me .bars .bar { width:250px; height:20px; }
+  .focus { display:flex; gap:6px; margin-top:4px; align-items:center; }
+  .focus i { width:18px; height:18px; transform:rotate(45deg); border:2px solid var(--torch); background:var(--torch-hi); box-shadow:0 0 8px #f0c06a; }
+  .focus i.off { background:#1a120c; box-shadow:none; border-color:var(--iron); }
+  .focus span { font:700 13px var(--sc); color:var(--ash); margin-left:8px; }
+  .abil { display:flex; justify-content:center; gap:14px; align-items:flex-end; }
+  .ab { width:96px; height:96px; border-radius:12px; border:2px solid var(--frame); background:radial-gradient(circle at 50% 30%,#3a2c20,#0f0b08);
+    position:relative; display:grid; place-items:center; box-shadow:0 6px 16px #000; }
+  .ab svg { width:52px; height:52px; stroke:var(--bone); fill:none; stroke-width:1.6; }
+  .ab kbd { position:absolute; top:-9px; left:-9px; width:24px; height:24px; border-radius:50%; background:#000; border:1px solid var(--iron); font:700 12px var(--sc); display:grid; place-items:center; color:var(--ash); }
+  .ab .cost { position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); display:flex; gap:3px; }
+  .ab .cost i { width:12px; height:12px; transform:rotate(45deg); background:var(--torch-hi); border:1px solid #000; }
+  .ab .val { position:absolute; top:-12px; right:-10px; font:800 20px var(--title); color:#fff; background:#000; border:1px solid var(--iron); border-radius:10px; padding:0 7px; }
+  .ab.pick { border-color:var(--torch-hi); transform:translateY(-10px); box-shadow:0 0 0 2px #000,0 0 26px #f0c06a99; }
+  .ab.cd { filter:grayscale(1) brightness(.55); }
+  .ab.cd::after { content:'2'; position:absolute; inset:0; display:grid; place-items:center; font:800 52px var(--title); color:#fff; filter:none; }
+  .ab.shine { border-color:#ffd76a; box-shadow:0 0 0 2px #000, 0 0 22px #ffd76acc, inset 0 0 18px #ffd76a55; }
+  .ab .sep { }
+  .abil .gap { width:20px; }
+  .ab.small { width:76px; height:76px; } .ab.small svg { width:40px; height:40px; }
+  .endturn { justify-self:end; width:150px; height:150px; border-radius:50%; border:4px solid var(--torch-hi);
+    background:radial-gradient(circle at 50% 35%,#c8331f,#5a0f0a 70%); display:grid; place-items:center; text-align:center;
+    font:800 30px/1 var(--title); color:#fff; text-shadow:0 2px 4px #000; box-shadow:0 0 0 6px #000, 0 0 34px #c8331f88; }
+  .tip { position:absolute; z-index:8; width:330px; background:#0c0907f2; border:2px solid var(--torch); padding:14px 16px; box-shadow:0 10px 30px #000; }
+  .tip h3 { font:800 26px var(--title); color:var(--torch-hi); display:flex; align-items:center; gap:10px; }
+  .tip .facts { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+  .tip .facts span { font:700 13px var(--sc); background:#2b211a; border:1px solid var(--iron); padding:2px 8px; border-radius:10px; }
+  .tip p { font-size:17px; line-height:1.35; }
+  .tip p b { color:#ff8a70; }
+  .tip .big { font:800 40px var(--title); color:#fff; }
+
+  /* ---------- HERO ---------- */
+  .hero-wrap { position:absolute; inset:150px 60px 130px; display:grid; grid-template-columns:420px 1fr 460px; gap:40px; }
+  .doll { position:relative; display:grid; place-items:center; }
+  .doll .fig { width:300px; height:520px; }
+  .slot { position:absolute; width:88px; height:88px; border:2px solid var(--frame); border-radius:10px; background:radial-gradient(circle at 50% 30%,#2b211a,#0b0806);
+    display:grid; place-items:center; box-shadow:0 4px 12px #000; }
+  .slot svg { width:46px; height:46px; stroke:var(--bone); fill:none; stroke-width:1.6; }
+  .slot.r-rare { border-color:#4f8fef; box-shadow:0 0 16px #4f8fef66; }
+  .slot.r-epic { border-color:#a86df0; box-shadow:0 0 16px #a86df066; }
+  .slot.empty svg { stroke:#4b443b; }
+  .slot .q { position:absolute; bottom:-8px; right:-8px; font:700 12px var(--sc); background:#000; border:1px solid var(--iron); border-radius:8px; padding:0 5px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-content:start; }
+  .stat { display:flex; align-items:center; gap:14px; background:linear-gradient(90deg,#1d1612,#0000); padding:10px 14px; border-left:3px solid var(--torch); }
+  .stat .si { width:48px; height:48px; border-radius:50%; background:#0c0907; border:2px solid var(--frame); display:grid; place-items:center; flex:none; }
+  .stat .si svg { width:26px; height:26px; stroke:var(--torch-hi); fill:none; stroke-width:1.8; }
+  .stat b { font:800 34px var(--title); line-height:1; }
+  .stat span { display:block; font:700 13px var(--sc); color:var(--ash); letter-spacing:1px; }
+  .panel-h { font:800 30px var(--title); color:var(--torch-hi); margin-bottom:14px; display:flex; align-items:center; gap:12px; }
+  .panel-h::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--torch),#0000); }
+  .skills { display:grid; grid-template-columns:repeat(4, 96px); gap:18px; margin-top:28px; }
+  .skills .ab { width:96px; height:96px; }
+  .skills .ab .lv { position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); font:700 12px var(--sc); background:#000; border:1px solid var(--torch); border-radius:8px; padding:0 7px; color:var(--torch-hi); }
+  .skills .ab.lock { border-style:dashed; } .skills .ab.lock svg { stroke:#4b443b; }
+  .rep { display:flex; flex-direction:column; gap:10px; }
+  .repline { display:flex; align-items:center; gap:12px; }
+  .repline .flag { width:34px; height:44px; clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%); }
+  .repline .meter { flex:1; height:12px; background:#000; border-radius:6px; overflow:hidden; border:1px solid #2a221b; }
+  .repline .meter i { display:block; height:100%; background:linear-gradient(90deg,var(--torch),var(--torch-hi)); }
+  .repline b { font:700 15px var(--sc); width:96px; }
+  .tabs-r { position:absolute; top:150px; left:60px; right:60px; display:flex; gap:8px; }
+  .hero-tabs { position:absolute; top:132px; left:50%; transform:translateX(-50%); display:flex; gap:40px; z-index:4; }
+  .hero-tabs div { display:flex; flex-direction:column; align-items:center; gap:4px; font:700 15px var(--sc); color:var(--ash); }
+  .hero-tabs div svg { width:30px; height:30px; stroke:var(--ash); fill:none; stroke-width:1.7; }
+  .hero-tabs div.on { color:var(--torch-hi); } .hero-tabs div.on svg { stroke:var(--torch-hi); }
+  .hero-tabs div.on::after { content:''; width:40px; height:3px; background:var(--blood-hi); }
+</style>
+</head>
+<body>
+<div class="switch">
+  <button data-s="combat" class="on">Combat</button>
+  <button data-s="city">City (Here)</button>
+  <button data-s="hero">Hero</button>
+  <button id="clean">Hide notes</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-sword" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-dodge" viewBox="0 0 24 24"><path d="M4 12c4-6 12-6 16 0M4 12c4 6 12 6 16 0M12 9v6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></symbol>
+    <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-12-2 3-3 5-3 7-1-1-2-2-2-4-2 2-4 5-4 9 0 4 3 7 7 7z"/></symbol>
+    <symbol id="i-heal" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 6-8 11-8 11zM12 9v6M9 12h6"/></symbol>
+    <symbol id="i-cry" viewBox="0 0 24 24"><path d="M3 10v4h4l6 5V5L7 10H3zM17 8c1.5 1 2 2.5 2 4s-.5 3-2 4M20 5c2 2 3 4.5 3 7s-1 5-3 7"/></symbol>
+    <symbol id="i-claw" viewBox="0 0 24 24"><path d="M5 3c2 5 2 11 0 18M11 3c2 5 2 11 0 18M17 3c2 5 2 11 0 18"/></symbol>
+    <symbol id="i-rift" viewBox="0 0 24 24"><path d="M12 2c3 4 3 6 0 10s-3 6 0 10M6 6c2 2 2 4 0 6M18 12c-2 2-2 4 0 6"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5 1 4 3.5 4 7"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1-2-1.5-3-1.5-2 0-3 1-3 2.3 0 3 6 1.5 6 4.5 0 1.3-1.3 2.2-3 2.2-1.3 0-2.5-.5-3.3-1.5M12 5.5v2M12 16.5v2"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6zM11 7 3 15l3 3 8-8"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+    <symbol id="i-chest" viewBox="0 0 24 24"><path d="M3 10h18v10H3zM3 10a9 5 0 0 1 18 0M10 13h4v3h-4z"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7.5 8-7.5s8 3 8 7.5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-helm" viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 16 0v5h-5v-4H9v4H4zM12 6v6"/></symbol>
+    <symbol id="i-chestp" viewBox="0 0 24 24"><path d="M6 4 3 7v6l3 1v6h12v-6l3-1V7l-3-3-3 2h-6z"/></symbol>
+    <symbol id="i-boot" viewBox="0 0 24 24"><path d="M7 3h6v10l6 3v4H5V3z"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="14" r="6"/><path d="m9 5 3-3 3 3-3 3z"/></symbol>
+    <symbol id="i-glove" viewBox="0 0 24 24"><path d="M7 21V9l-2-3 2-1 2 3V3h2v6-7h2v7-6h2v7-5h2v11c0 3-2 5-5 5H7z"/></symbol>
+    <symbol id="i-amulet" viewBox="0 0 24 24"><path d="M5 3c0 6 3 9 7 10 4-1 7-4 7-10M12 13v1"/><circle cx="12" cy="17.5" r="3.5"/></symbol>
+    <symbol id="i-str" viewBox="0 0 24 24"><path d="M5 15c0-5 3-9 7-9 2 0 3 1 3 3h-3v3h5c2 0 3 2 3 4 0 3-3 5-8 5s-7-2-7-6z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0V4zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 6-8 11-8 11z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-bleed" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></symbol>
+    <symbol id="i-hero" viewBox="0 0 60 90"><path fill="#140c08" stroke="#3a2a18" stroke-width="1.2" d="M30 4c7 0 11 5 11 12s-4 12-11 12-11-5-11-12S23 4 30 4zM14 32h32l6 26-8 2-3-14v40h-8V60h-6v30h-8V46l-3 14-8-2z"/></symbol>
+    <symbol id="i-beast" viewBox="0 0 80 90"><path fill="#1a0d10" stroke="#4a1d22" stroke-width="1.2" d="M20 30c0-14 10-24 22-24s20 8 20 20l10 6-8 4c0 8-2 14-6 18l4 34h-8l-4-28H34l-4 28h-8l2-36c-3-6-4-12-4-22zM40 20l4 4 4-4"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+
+<!-- =========================== COMBAT =========================== -->
+<section class="screen on" id="combat">
+  <div class="arch" style="left:120px"></div><div class="arch" style="left:780px;opacity:.7"></div><div class="arch" style="left:1440px"></div>
+  <div class="floor"></div>
+
+  <div class="cb-top">
+    <div class="modifier" title="Instability"><svg><use href="#i-rift"/></svg><i>3</i></div>
+    <div class="round">Round 1</div>
+    <div class="timer"><span>61</span></div>
+  </div>
+  <div class="cb-sys">
+    <div class="rbtn"><svg><use href="#i-log"/></svg></div>
+    <div class="rbtn"><svg><use href="#i-exit"/></svg></div>
+  </div>
+
+  <!-- heroes: back / mid / front columns -->
+  <div class="side-label" style="left:470px">YOUR PARTY</div>
+  <div class="side-label" style="left:1290px">ENEMIES</div>
+
+  <div class="unit sel" style="left:620px; top:420px">
+    <div class="incoming"><svg><use href="#i-sword"/></svg>−17</div>
+    <div class="sil"><svg viewBox="0 0 60 90"><use href="#i-hero"/></svg></div>
+    <div class="shadow"></div>
+    <div class="hpbar"><i style="width:100%"></i><i class="ghost" style="left:80%;width:20%"></i></div>
+    <div class="nm">Vistamoceou</div>
+    <div class="st"><i class="guard"><svg><use href="#i-shield"/></svg><em>5</em></i></div>
+  </div>
+  <div class="unit" style="left:400px; top:430px; opacity:.9">
+    <div class="sil"><svg viewBox="0 0 60 90"><use href="#i-hero"/></svg></div>
+    <div class="shadow"></div>
+    <div class="hpbar"><i style="width:64%"></i></div>
+    <div class="nm">Ally</div>
+    <div class="st"><i class="debuff"><svg><use href="#i-bleed"/></svg><em>2</em></i></div>
+  </div>
+
+  <div class="unit" style="left:1080px; top:420px">
+    <div class="intent"><div class="orb"><svg><use href="#i-claw"/></svg><span class="dmg">9</span></div><div class="tgt">→ YOU</div></div>
+    <div class="sil"><svg viewBox="0 0 80 90"><use href="#i-beast"/></svg></div>
+    <div class="shadow"></div>
+    <div class="hpbar"><i style="width:100%"></i></div>
+    <div class="nm">Phase Stalker</div>
+    <div class="st"><i class="buff"><svg><use href="#i-dodge"/></svg><em>1</em></i></div>
+  </div>
+  <div class="unit" style="left:1300px; top:420px">
+    <div class="intent heavy"><div class="orb"><svg><use href="#i-claw"/></svg><span class="dmg">8</span></div><div class="tgt">→ YOU</div></div>
+    <div class="sil"><svg viewBox="0 0 80 90"><use href="#i-beast"/></svg></div>
+    <div class="shadow"></div>
+    <div class="hpbar"><i style="width:100%"></i></div>
+    <div class="nm">Phase Stalker</div>
+  </div>
+  <div class="unit" style="left:1520px; top:430px; transform:scale(.9)">
+    <div class="intent buff"><div class="orb"><svg><use href="#i-star"/></svg></div><div class="tgt" style="color:#bfe3a0">BUFF ALLY</div></div>
+    <div class="sil"><svg viewBox="0 0 80 90"><use href="#i-beast"/></svg></div>
+    <div class="shadow"></div>
+    <div class="hpbar"><i style="width:100%"></i></div>
+    <div class="nm">Unmaker</div>
+  </div>
+
+  <!-- tooltip on hover of Slash -->
+  <div class="tip" style="left:520px; top:690px">
+    <h3><svg width="30" height="30" style="stroke:#f0c06a;fill:none;stroke-width:1.8"><use href="#i-sword"/></svg> Slash <span class="big" style="margin-left:auto">14–17</span></h3>
+    <div class="facts"><span>◆ 2 Focus</span><span>Front enemy</span><span>No cooldown</span></div>
+    <p>Hit the enemy in front. <b>+Bleed 2</b> on a critical hit.</p>
+  </div>
+
+  <div class="cb-hud">
+    <div class="me">
+      <div class="portrait"><svg viewBox="0 0 60 90"><use href="#i-hero"/></svg><div class="rep">0</div></div>
+      <div class="bars">
+        <div class="name">Vistamoceou</div>
+        <div class="bar hp"><i style="width:100%"></i><b>88 / 88</b></div>
+        <div class="bar mp"><i style="width:100%"></i><b>30 / 30</b></div>
+        <div class="focus"><i></i><i></i><i></i><i class="off"></i><i class="off"></i><span>+3 / round</span></div>
+      </div>
+    </div>
+    <div class="abil">
+      <div class="ab pick"><kbd>1</kbd><svg><use href="#i-sword"/></svg><span class="val">15</span><div class="cost"><i></i><i></i></div></div>
+      <div class="ab cd"><kbd>2</kbd><svg><use href="#i-shield"/></svg><div class="cost"><i></i><i></i></div></div>
+      <div class="ab"><kbd>3</kbd><svg><use href="#i-dodge"/></svg><div class="cost"><i></i></div></div>
+      <div class="ab shine"><kbd>4</kbd><svg><use href="#i-fire"/></svg><span class="val">22</span><div class="cost"><i></i><i></i><i></i></div></div>
+      <div class="ab"><kbd>5</kbd><svg><use href="#i-cry"/></svg><div class="cost"><i></i></div></div>
+      <div class="gap"></div>
+      <div class="ab small"><kbd>Q</kbd><svg><use href="#i-heal"/></svg></div>
+      <div class="ab small"><kbd>E</kbd><svg><use href="#i-swap"/></svg></div>
+    </div>
+    <div class="endturn">End<br>Turn</div>
+  </div>
+
+  <div class="note" data-n="1" style="left:1120px; top:250px">Each enemy shows ONE big intent: icon + real damage after your armour, and who it hits. Gold ring = heavy hit.</div>
+  <div class="note" data-n="2" style="left:330px; top:250px">Your hero shows the total incoming damage (−17). The yellow part of the HP bar is what you will lose.</div>
+  <div class="note" data-n="3" style="left:1140px; top:30px">Round, timer and room modifier as icons at the top centre. The modifier text only appears on hover.</div>
+  <div class="note" data-n="4" style="left:1080px; top:830px">Large skills with key, Focus cost (diamonds), damage number, a big cooldown number and gold for "shining".</div>
+  <div class="note" data-n="5" style="left:1180px; top:690px">The text lives in the tooltip (hover), not on the bar. Removed: the duplicate name/HP on the right, "Incoming 5" and the text labels.</div>
+  <div class="note" data-n="6" style="left:1500px; top:840px">A big round End Turn button, always in the same place.</div>
+</section>
+
+<!-- =========================== CITY =========================== -->
+<section class="screen" id="city">
+  <svg class="city-bg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="sky" cx="70%" cy="20%" r="80%"><stop offset="0" stop-color="#2c2a3a"/><stop offset=".6" stop-color="#120e12"/><stop offset="1" stop-color="#050403"/></radialGradient>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f0a040" stop-opacity=".55"/><stop offset="1" stop-color="#f0a040" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <circle cx="1480" cy="230" r="90" fill="#d9d2b8" opacity=".85"/>
+    <path d="M0 700 L200 560 L320 620 L420 470 L520 600 L640 520 L760 640 L1920 640 L1920 1080 L0 1080z" fill="#0d0a0b"/>
+    <path d="M700 640V330l60-80 60 80v-60l120-130 120 130v60l60-80 60 80v310z" fill="#0a0708" stroke="#1d1612"/>
+    <circle cx="960" cy="330" r="34" fill="#7a1a12"/>
+    <path d="M0 760h1920v320H0z" fill="#080605"/>
+    <path d="M600 760h720v-60H600z" fill="#0f0b09"/>
+    <path d="M880 760v-90a80 80 0 0 1 160 0v90z" fill="#1a1008"/>
+    <circle cx="960" cy="720" r="200" fill="url(#glow)"/>
+    <rect x="1250" y="560" width="200" height="200" fill="#0c0908"/><rect x="1290" y="610" width="30" height="40" fill="#d0912f"/><rect x="1370" y="610" width="30" height="40" fill="#d0912f"/>
+    <rect x="250" y="590" width="180" height="170" fill="#0c0908"/><rect x="300" y="630" width="26" height="36" fill="#d0912f"/>
+    <circle cx="340" cy="650" r="120" fill="url(#glow)" opacity=".5"/><circle cx="1340" cy="630" r="140" fill="url(#glow)" opacity=".5"/>
+  </svg>
+
+  <div class="hud-top">
+    <div class="portrait"><svg viewBox="0 0 60 90"><use href="#i-hero"/></svg><div class="rep">0</div></div>
+    <div class="bars">
+      <div class="name">Vistamoceou</div>
+      <div class="bar hp"><i style="width:100%"></i><b>88 / 88</b></div>
+      <div class="bar ap"><i style="width:100%"></i><b>120 AP</b></div>
+      <div class="gold"><span class="coin"></span>0</div>
+    </div>
+  </div>
+  <div class="sys">
+    <div class="rbtn"><svg><use href="#i-people"/></svg></div>
+    <div class="rbtn"><svg><use href="#i-full"/></svg></div>
+    <div class="rbtn"><svg><use href="#i-exit"/></svg></div>
+  </div>
+
+  <div class="banner">
+    <h1>West Capital</h1>
+    <div class="sub"><span class="flag"></span>Kingdom of the West</div>
+  </div>
+
+  <div class="tracker">
+    <div class="ic"><svg><use href="#i-rift"/></svg></div>
+    <div><b>Find a Rift</b><span>Travel to a purple mark on the map</span></div>
+  </div>
+
+  <!-- places on the scene -->
+  <div class="poi hot" style="left:290px; top:450px"><div class="m"><svg><use href="#i-people"/></svg><span class="pip">!</span></div><div class="label">People</div></div>
+  <div class="poi" style="left:540px; top:520px"><div class="m"><svg><use href="#i-coin"/></svg></div><div class="label">Market</div></div>
+  <div class="poi" style="left:910px; top:560px"><div class="m"><svg><use href="#i-flag"/></svg></div><div class="label">Town Square</div></div>
+  <div class="poi" style="left:1170px; top:470px"><div class="m"><svg><use href="#i-hammer"/></svg></div><div class="label">Workshops</div></div>
+  <div class="poi" style="left:1380px; top:420px"><div class="m"><svg><use href="#i-star"/></svg><span class="pip">2</span></div><div class="label">Missions</div></div>
+  <div class="poi" style="left:740px; top:340px; transform:scale(.85)"><div class="m"><svg><use href="#i-chest"/></svg></div><div class="label">Storage</div></div>
+  <div class="poi" style="left:1560px; top:560px; transform:scale(.85)"><div class="m"><svg><use href="#i-house"/></svg></div><div class="label">Houses</div></div>
+
+  <div class="chat-bubble">
+    <div class="rbtn"><svg><use href="#i-chat"/></svg></div>
+    <div class="last">It is quiet here…</div>
+  </div>
+
+  <div class="dock">
+    <div class="d"><kbd>C</kbd><svg><use href="#i-user"/></svg></div>
+    <div class="d"><kbd>M</kbd><svg><use href="#i-compass"/></svg></div>
+    <div class="d on"><kbd>H</kbd><svg><use href="#i-house"/></svg></div>
+    <div class="d"><kbd>B</kbd><svg><use href="#i-bag"/></svg></div>
+    <div class="d"><kbd>K</kbd><svg><use href="#i-hammer"/></svg></div>
+    <div class="d"><kbd>G</kbd><svg><use href="#i-flag"/></svg><span class="badge">1</span></div>
+  </div>
+
+  <div class="note" data-n="1" style="left:740px; top:150px">The place name as a big banner. Coordinates and the description move to a hover/info.</div>
+  <div class="note" data-n="2" style="left:270px; top:610px">Places become big medallions placed ON the scene (a new place = a new point), not a row of small boxes.</div>
+  <div class="note" data-n="3" style="left:1500px; top:240px">The objective is a short tracker (one line), not a panel with a paragraph.</div>
+  <div class="note" data-n="4" style="left:100px; top:880px">Chat collapses into a round button with the last message. It opens as a panel when you click.</div>
+  <div class="note" data-n="5" style="left:1260px; top:900px">Bottom bar = icon dock (with keys and badges), centred like an MMO. Names only on hover.</div>
+  <div class="note" data-n="6" style="left:1300px; top:110px">Removed: "1 online · tick 598" at the top. HP/AP as rounded game bars.</div>
+</section>
+
+<!-- =========================== HERO =========================== -->
+<section class="screen" id="hero">
+  <div class="hud-top">
+    <div class="portrait"><svg viewBox="0 0 60 90"><use href="#i-hero"/></svg><div class="rep">0</div></div>
+    <div class="bars">
+      <div class="name">Vistamoceou</div>
+      <div class="bar hp"><i style="width:100%"></i><b>88 / 88</b></div>
+      <div class="bar ap"><i style="width:100%"></i><b>120 AP</b></div>
+      <div class="gold"><span class="coin"></span>0</div>
+    </div>
+  </div>
+  <div class="sys">
+    <div class="rbtn"><svg><use href="#i-people"/></svg></div>
+    <div class="rbtn"><svg><use href="#i-full"/></svg></div>
+    <div class="rbtn"><svg><use href="#i-exit"/></svg></div>
+  </div>
+
+  <div class="hero-tabs">
+    <div class="on"><svg><use href="#i-user"/></svg>Hero</div>
+    <div><svg><use href="#i-book"/></svg>Skills</div>
+    <div><svg><use href="#i-bag"/></svg>Bag</div>
+    <div><svg><use href="#i-flag"/></svg>Renown</div>
+  </div>
+
+  <div class="hero-wrap" style="top:230px">
+    <!-- stats -->
+    <div>
+      <div class="panel-h">Attributes</div>
+      <div class="stats">
+        <div class="stat"><div class="si"><svg><use href="#i-str"/></svg></div><div><b>6</b><span>MIGHT</span></div></div>
+        <div class="stat"><div class="si"><svg><use href="#i-wind"/></svg></div><div><b>4</b><span>AGILITY</span></div></div>
+        <div class="stat"><div class="si"><svg><use href="#i-eye"/></svg></div><div><b>5</b><span>PRECISION</span></div></div>
+        <div class="stat"><div class="si"><svg><use href="#i-heart"/></svg></div><div><b>5</b><span>ENDURANCE</span></div></div>
+        <div class="stat"><div class="si"><svg><use href="#i-book"/></svg></div><div><b>3</b><span>INTELLECT</span></div></div>
+        <div class="stat"><div class="si"><svg><use href="#i-brain"/></svg></div><div><b>3</b><span>WILL</span></div></div>
+      </div>
+      <div class="panel-h" style="margin-top:34px">Renown</div>
+      <div class="rep">
+        <div class="repline"><span class="flag" style="background:#9b1d14"></span><b>West</b><div class="meter"><i style="width:35%"></i></div></div>
+        <div class="repline"><span class="flag" style="background:#2b3f66"></span><b>North</b><div class="meter"><i style="width:10%"></i></div></div>
+        <div class="repline"><span class="flag" style="background:#3a5a24"></span><b>Guild</b><div class="meter"><i style="width:60%"></i></div></div>
+      </div>
+    </div>
+
+    <!-- paper doll -->
+    <div class="doll">
+      <svg class="fig" viewBox="0 0 60 90"><use href="#i-hero"/></svg>
+      <div class="slot r-rare" style="left:calc(50% - 44px); top:0"><svg><use href="#i-helm"/></svg><span class="q">T2</span></div>
+      <div class="slot" style="left:calc(50% - 250px); top:110px"><svg><use href="#i-amulet"/></svg></div>
+      <div class="slot r-epic" style="left:calc(50% + 162px); top:110px"><svg><use href="#i-chestp"/></svg><span class="q">T3</span></div>
+      <div class="slot" style="left:calc(50% - 250px); top:240px"><svg><use href="#i-sword"/></svg><span class="q">T1</span></div>
+      <div class="slot empty" style="left:calc(50% + 162px); top:240px"><svg><use href="#i-shield"/></svg></div>
+      <div class="slot" style="left:calc(50% - 250px); top:370px"><svg><use href="#i-glove"/></svg></div>
+      <div class="slot empty" style="left:calc(50% + 162px); top:370px"><svg><use href="#i-ring"/></svg></div>
+      <div class="slot" style="left:calc(50% - 44px); bottom:0"><svg><use href="#i-boot"/></svg></div>
+    </div>
+
+    <!-- skills -->
+    <div>
+      <div class="panel-h">Skills in use</div>
+      <div class="skills">
+        <div class="ab"><svg><use href="#i-sword"/></svg><span class="lv">II</span></div>
+        <div class="ab"><svg><use href="#i-shield"/></svg><span class="lv">I</span></div>
+        <div class="ab shine"><svg><use href="#i-fire"/></svg><span class="lv">III</span></div>
+        <div class="ab"><svg><use href="#i-cry"/></svg><span class="lv">I</span></div>
+        <div class="ab lock"><svg><use href="#i-lock"/></svg></div>
+        <div class="ab lock"><svg><use href="#i-lock"/></svg></div>
+      </div>
+      <div class="panel-h" style="margin-top:40px">Learn more</div>
+      <div style="display:flex; gap:14px; align-items:center; font-size:18px; color:var(--ash)">
+        <div class="ab small" style="flex:none"><svg><use href="#i-book"/></svg></div>
+        <p>Skill books drop in Rifts. Trainers in <b style="color:var(--bone)">People</b> teach the rest.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="d on"><kbd>C</kbd><svg><use href="#i-user"/></svg></div>
+    <div class="d"><kbd>M</kbd><svg><use href="#i-compass"/></svg></div>
+    <div class="d"><kbd>H</kbd><svg><use href="#i-house"/></svg></div>
+    <div class="d"><kbd>B</kbd><svg><use href="#i-bag"/></svg></div>
+    <div class="d"><kbd>K</kbd><svg><use href="#i-hammer"/></svg></div>
+    <div class="d"><kbd>G</kbd><svg><use href="#i-flag"/></svg></div>
+  </div>
+
+  <div class="note" data-n="1" style="left:1130px; top:120px">Tabs with big icons: Hero / Skills / Bag / Renown.</div>
+  <div class="note" data-n="2" style="left:1060px; top:800px">Paper doll: the equipment around the hero, with rarity colour and tier. Click a slot to change it.</div>
+  <div class="note" data-n="3" style="left:60px; top:800px">Attributes as big icon + number. The explanation goes in the tooltip.</div>
+  <div class="note" data-n="4" style="left:1500px; top:720px">Skills as icons with a level (I–III), with gold for the ones that shine. Empty slots show a lock.</div>
+</section>
+</div>
+
+<script>
+  const fit = () => { const s = Math.min(innerWidth/1920, innerHeight/1080);
+    document.querySelectorAll('.screen').forEach(e => e.style.transform = `scale(${s})`); };
+  addEventListener('resize', fit); fit();
+  document.querySelectorAll('.switch [data-s]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.switch [data-s]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === b.dataset.s));
+  });
+  document.getElementById('clean').onclick = (e) => { document.body.classList.toggle('clean');
+    e.target.textContent = document.body.classList.contains('clean') ? 'Show notes' : 'Hide notes'; };
+</script>
+</body>
+</html>
