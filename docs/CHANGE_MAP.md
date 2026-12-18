@@ -96,11 +96,21 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Número de skills preparadas:** `MAX_PREPARED_SKILLS` (shared) + CHECK `character_skills_loadout_range` (schema + migração)
 - Testes: `character-system.test.ts`, `character-sheet.test.ts` (loadout), `e2e` (tab Abilities)
 - Futuro: execução em combate no motor M2
+- **Pedido #184 — combate 2** (desenho em `docs/SKILLS_REDESIGN.md`):
+  - **Recarga / uma vez por luta:** `AbilityDef.cooldown`/`oncePerFight` (`content/abilities.ts`, `WEAPON_POWER_COOLDOWN`), `cooldownLeft`/`canUseNow` e o tique em `startRound` (`combat/engine.ts`), `CombatantView.cooldowns`/`usedOnce` (`packages/shared/src/combat.ts`), editor admin (`AbilityEditor.tsx`, `customAbilityInputSchema`, `content/custom.ts`), barra (`AbilityBar.tsx`, `shared/ui/skill-facts.ts`), cartão (`AbilityCard.tsx`), orçamento (`balance.ts` `cooldownFactor`), `scripts/balance/normalize-abilities.ts`, `scripts/simulate-balance.ts`; testes `combat-2.test.ts`, `balance.test.ts`, `skill-facts.test.ts`, e2e `foundation.spec.ts` (Riposte).
+  - **"Brilha quando":** `Shine`/`ShineWhen` (`content/abilities.ts`), `combat/shine.ts`, `applyAbility` (engine), log `shine` (`combat-text.ts`), moldura dourada (`AbilityBar.tsx`, `combat.css`), cartão (`AbilityCard.tsx`).
+  - **Marcas e COMBO:** `StatusView.sourceId`, `isCombo`/`payCombo` (engine), `COMBAT_RULES.combo` (`combat/state.ts`), log `combo`.
+  - **Golpe pesado / dano real:** `IntentView.preview`/`heavy`, `previewHit`/`refreshIntentPreviews` (engine), `COMBAT_RULES.heavyIntentPct`, `IntentChips` (`UnitChips.tsx`), `incoming` (`CombatPage.tsx`).
+  - **Estados novos (12):** `STATUS_IDS` (shared), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`HARMFUL_STATUSES` (abilities.ts), `content/effects/<id>/`, `STATUS_COLORS` (`combat-scene.ts`), `EffectIcon.tsx`.
+  - **Catálogo (60) / grupo / origem:** `content/skills/<id>/skill.ts`, `skills/index.ts`, `SkillDef.group`/`origin` (`skills.ts`), `content/skill-catalogue.ts` (`skillsByOrigin`, `SKILL_REPLACEMENT`), tipos de dano (`elements.ts`), poderes (`ability-power.ts`); testes `skill-catalogue.test.ts`, `content-folders.test.ts`, `skill-levels.test.ts`.
+  - **Skills retiradas (17):** `content/skills/retired/` + `RETIRED_SKILLS` (resolvem em `getSkill`), migração `packages/db/migrations/0037_skills_redesign.sql` (+ `meta/_journal.json`, `0037_snapshot.json`); teste `apps/server/test/character-sheet.test.ts`.
+  - **Livros por reino:** `skillBooksFor` (`content/rifts.ts`), `rift/run.ts`; teste `book-drops.test.ts`.
+  - **Dificuldade dos tiers / limites de poder:** `RIFT_TIER_RULES.hpByTier/powerByTier` (tier 2), `POWER_LIMITS` (`ability-power.ts`); teste `quality.test.ts`.
 
 ## Ícones dos itens (pedidos #73, #75, #177)
 
 - **Guia: `docs/ICONS.md`**; `pnpm icons` (`scripts/icons.ts`) lista cada item/tipo de dano/efeito, se tem imagem e onde pôr o PNG
-- Padrões de nomes: `apps/web/src/shared/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
+- Padrões de nomes: `apps/web/src/shared/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`, `ROOM_ICON`, `PROFESSION_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
 - Ordem de procura do ícone de um item: `paintedIconFor` em `apps/web/src/features/items/ItemIcon.tsx` (`_item_icon_<id>.png` em qualquer pasta de `content/items/**` → `_weapon_icon_<tipo>.png` → variantes `content/items/_variants/<helm|boots|belt|mask|book>_<n>.webp` por `variant(defId)`, capacetes/botas por peso em `BY_WEIGHT`, espaço → variante em `SLOT_VARIANT` → mobília `FurnitureIcon` → `GLYPHS`); `ItemIcon` (instância) e `DefIcon` (definição) partilham `ItemPicture`
 - Moldura/fundo: `content/items/_item_frame.png`, `_item_tile.png`; estilos `.item-icon` em `styles/theme.css` (`::before` = cor da raridade, `::after` = moldura)
 - **Item novo:** nada a fazer para o ícone (segue o tipo); imagem própria = `content/items/<grupo>/<id>/_item_icon_<id>.png`
@@ -169,7 +179,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Header do jogo (pedido #84): `features/game/hud/HudTop.tsx` + `hud.css` (classes `tb-*`; NÃO usar `hud-*`, já usado no mapa do mundo), ligado em `GameShell.tsx`; fonte `Cormorant Garamond` (`main.tsx`, `--tb-face`); testids `self-name`, `connection-status` (escondido quando online), `top-reputation`, `top-gold`, `top-ap`, `world-tick`
 - Página do sítio (pedido #83; Professions saiu em #84): ações de `locationAt` viram estações (botões, testes e2e usam `getByRole('button')`); coisa nova num sítio = novo tipo em `Station` (`HomePage.tsx`)
 - Painel estilo PZ (pedido #81): `SkillsPanel.tsx` (tab Professions do `CharacterSheetPage.tsx`); `?p=<id>` abre a profissão em `ProfessionsPage.tsx`
-- **Profissão/atividade nova:** só dados em `content/professions.ts` (+ item novo em `MATERIALS`/`TOOLS` se precisar); mudar os 15 ids obriga a migração (como a 0016) e a `RENAMED_PROFESSIONS`
+- **Ícones das profissões (pedido #192):** pastas `game-core/src/content/professions/<id>/` (`_profession_icon_<id>.png`, README), `PROFESSION_ICON` (`shared/art.ts`), desenhos provisórios `PROFESSION_GLYPH` (`professions/profession-glyphs.ts`), `ProfessionIcon.tsx` (lista e cabeçalho em `ProfessionsPage.tsx`, cartões em `InspectPage.tsx`), CSS `.prof-icon`/`.prof-head`/`.rank-ladder` (`professions.css`); `scripts/icons.ts`, `docs/ICONS.md`; testes `content-folders.test.ts`, `apps/web/test/profession-glyphs.test.ts`
+- **Profissão/atividade nova:** só dados em `content/professions.ts` (+ pasta em `content/professions/<id>/` e desenho em `PROFESSION_GLYPH`) (+ item novo em `MATERIALS`/`TOOLS` se precisar); mudar os 15 ids obriga a migração (como a 0016) e a `RENAMED_PROFESSIONS`
 - **Tipo de ferramenta novo:** `ToolType`, `TOOL_TYPE_NAMES`, `TOOLS`, `STARTER_TOOLS`?, `BY_TOOL` (`ItemIcon.tsx`)
 - Testes: `game-core/test/professions.test.ts`, `game-core/test/world-systems.test.ts`, `apps/server/test/professions.test.ts` (+ `character-sheet`, `city`, `rifts` contam com as ferramentas na mochila), `e2e` ("professions")
 
@@ -195,14 +206,25 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - `RIFT_SIZE_RULES`, `riftLength`, `mapTemplateForTier` (`content/rifts.ts`, usado em `siteRift`); `MapTemplate.maxCampsitesPerPath`, `maxOnAnyPath`, `validateMap` (`rift/map.ts`); testes `rift-size.test.ts`, `rifts.test.ts` (servidor)
 
-## Mercado de jogadores (pedido #63, D120)
+## Mercado de jogadores (pedidos #63 e #189, D120)
 
 - Regras: `MARKET_RULES` (`economy.ts`); ação `market` no hub (`locations.ts`, `HomePage.tsx`)
-- BD: `market_listings` (migração 0021; TRUNCATE em `helpers.ts`/`worker.test.ts`); eventos `market.listed`, `market.sold`
+- BD: `market_listings` (migração 0021; `price` por unidade desde a 0038) e `market_orders` (pedido #189, migração 0038). Ambas têm TRUNCATE em `helpers.ts` e `worker.test.ts`. Eventos: `market.listed`, `market.sold`, `market.wanted`, `market.filled`. Documentado em `DATABASE.md`
 - Servidor: `apps/server/src/modules/market/` (`market.service.ts`, `market.routes.ts` em `/api/characters/:id/market…`), registado em `app.ts`
-- Contrato: `packages/shared/src/market.ts` (`MarketDto`, `MarketListingDto`, esquemas)
-- Web: `Market` em `market/MarketPage.tsx` (página `/market`, CSS `market.css`), `useMarket`/`useMarketAction` (`city/api.ts`)
-- Testes: `apps/server/test/market.test.ts`, e2e "city storage"
+- **Contrato:** `packages/shared/src/market.ts`:
+  - DTOs `MarketDto`, `MarketListingDto` (`unitPrice`), `MarketOrderDto` e `MarketSearchDto`;
+  - `MARKET_CATEGORIES`, `MARKET_SORTS` e `marketSearchSchema`;
+  - esquemas das ações.
+- **Pesquisa e pedidos de compra (pedido #189):**
+  - regras puras em `game-core/src/market.ts`: `marketCategoryOf`, `marketItemMatches` e `marketSort`;
+  - `MARKET_RULES.maxOrders` e `pageSize` (`economy.ts`);
+  - servidor: `search`, `order`, `cancelOrder` e `fill` (`market.service.ts`); `giveToStorage` (`bag.ts`) entrega na cidade.
+- **Web:** `market/MarketPage.tsx` (abas Buy, Wanted e Sell), `MarketFilters.tsx`, `market/api.ts` (`useMarket`, `useMarketSearch`, `useMarketAction`) e CSS `market.css` (`mk-*`).
+- **Nova categoria:** juntar a `MARKET_CATEGORIES`, `marketCategoryOf` e `CATEGORY_LABELS` (`MarketFilters.tsx`).
+- **Testes:**
+  - `apps/server/test/market.test.ts`;
+  - `game-core/test/market.test.ts`;
+  - e2e "city storage".
 
 ## Itens com nome e classes de armadura (pedido #62, D119)
 
@@ -264,6 +286,30 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - `source: 'thorns' | 'counter'` nas entradas `damage` (`packages/shared/src/combat.ts`) ← `hurt` em `engine.ts`; mostrado em `combat-timeline.ts`, `combat-text.ts`, `combat-scene.ts`
 - Thorns do equipamento como estado visível: `shownStatuses` (`UnitChips.tsx`), usado em `StatusChips` e no cartão (`CombatPage.tsx`)
 - Testes: `game-core/test/affixes.test.ts` ("thorns hurt whoever hits the wearer")
+
+## Mapa da Rift visível (pedido #186, ADR-061)
+
+- **O que o jogador vê:** `toMapDto` (`rift/run.ts`) envia o tipo de todas as
+  salas. `MapNodeDto.type` deixou de poder ser `null` (`shared/combat.ts`).
+- **Desenho:** `rifts/RiftMap.tsx`, com `RoomIcon`, `ROOM_GLYPH` e
+  `reachableRooms`. O CSS está em `rifts/rift-map.css` (o antigo
+  `rift-doors.css`), carregado em `app/styles.ts`.
+- **Ecrã:** `RunPage.tsx`. As salas usam testid `rift-map`, e as que se podem
+  escolher têm `map-room`.
+- **Ícones de sala:**
+  - ficheiros `content/rooms/<tipo>/_room_icon_<tipo>.png`;
+  - código: `ROOM_ICON` em `shared/art.ts` e `scripts/icons.ts`;
+  - documentação: `docs/ICONS.md` e `content/rooms/README.md`;
+  - o teste `content-folders.test.ts` exige uma pasta por `ROOM_TYPES`.
+- **Textos das salas:** `ROOM_TYPE_INFO` (`content/rooms.ts`), usados na
+  legenda e nas tooltips.
+- **Testes:**
+  - `rift.test.ts`: "players see the type of every room…";
+  - `apps/server/test/rifts.test.ts`;
+  - e2e `foundation.spec.ts` e `mobile.spec.ts`.
+- **Novo tipo de sala:** acrescentar a `ROOM_TYPES` e criar a pasta em
+  `content/rooms/`. Também é preciso pôr o tipo em `ROOM_GLYPH` e em `ORDER`
+  (`RiftMap.tsx`).
 
 ## Página dos Rifts (pedido #122)
 
@@ -380,13 +426,13 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Escolhas dos eventos das Rifts (pedidos #132, #157)
 
-- `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-doors.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
+- `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-map.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
 
 ## Estações de crafting (pedido #158, D165, A191)
 
 - Regras `STATION_RULES`, `PROFESSION_STATIONS`, `stationFee` e receitas das estações (fim de `content/professions.ts`); mobília em `content/furniture.ts` (`FurnitureDef.station` em `items.ts`); à venda em `FURNITURE_SHOP` (`housing.ts`)
 - Servidor `professions.service.ts`: `stationsHere` (capital + mobília colocada na casa dessa capital), `stationFeeFor`, `payStation` (em `startJob` e `perform`), devolução em `settleJob`; BD `profession_jobs.fee_paid` (migração 0033)
-- Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `station-bar` e custo no botão (`ProfessionsPage.tsx`)
+- Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `craft-station` (`professions.css`; era `station-bar`, nome que colidia com as estações da cidade, pedido #185) e custo no botão (`ProfessionsPage.tsx`)
 - **Profissão de crafting nova** = acrescentar a `PROFESSION_STATIONS`, uma estação em `furniture.ts`, a receita em `STATION_RECIPES` e à venda em `FURNITURE_SHOP`. Testes que fabricam usam `crafter()` (capital + ouro)
 
 ## Ícones dos tipos de dano e dos efeitos (pedido #177)
@@ -426,6 +472,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Dicas flutuantes = `Tooltip`/`useHover`** (`shared/ui/Tooltip.tsx`); arrastar e largar itens em `features/items/drag.tsx`
 - Rotas carregadas a pedido: `page(() => import(...), 'Nome')` em `app/router.tsx` (cada página é um ficheiro JS à parte). **Página nova:** rota com `lazy: page(...)`
 - **CSS sempre carregado no início, por ordem** (pedido #179): `apps/web/src/app/styles.ts` importa todos os `.css` (primeiro os das features, depois `global.css`, `theme.css`, `game-feel.css`, `filters.css`) e é o primeiro import de `main.tsx`. **CSS novo** = acrescentar a `styles.ts`; `apps/web/test/styles.test.ts` falha se faltar. Sem isto, o CSS de uma página chegava depois do `theme.css` e as classes partilhadas (ex.: `.item-icon` em `sheet.css`) faltavam noutras páginas
+- **Um seletor, um bloco** (pedido #193): dentro de cada `.css`, um seletor aparece uma vez por `@media`. **Mudar um estilo** = procurar o seletor no ficheiro e mudar esse bloco, em vez de acrescentar outro mais abaixo (foi assim que a grelha do armazém ficou deformada, pedido #192). Ficaram de propósito em dois blocos 26 seletores, em que juntar mudaria qual regra ganha (sobretudo em `combat.css`). **Componente apagado** = apagar também as suas classes no `.css`
 
 ## Drops das Rifts (pedidos #171, #172)
 
@@ -454,3 +501,27 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Estado **Pinned** (Reload & Pin): `STATUS_IDS` (shared), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`statusEffectText` (`content/abilities.ts`), `BUDGET_RULES.status.pinned` (`balance.ts`), `moveUnit`/`addStatus` (`engine.ts`), `EffectIcon.tsx`, `combat-scene.ts` (`STATUS_COLORS`), pasta `content/effects/pinned/`. Campo `gainFocus` do dano: `AbilityEffect` + `describeEffects` (`abilities.ts`), `abilityValue` (`balance.ts`), motor
 - Armas da espada/besta: `content/items.ts` (`training_sword`, `light_crossbow`), `content/ability-power.ts`, `shared/ui/AbilityIcon.tsx`, `content/elements.ts` (Cleave e Piercing Bolt ficam para itens do Admin)
 - Simulação: `scripts/simulate-balance.ts` (`SIM=themes`, `THEME`), `scripts/balance/fuzz-combat.ts`
+
+## Aspeto de jogo no PC (pedido #185)
+
+- **Regra:** as palavras vão para os tooltips (`title`, cartões) e o ecrã mostra ícones e números grandes. A arte já decidida não se toca: retratos (`CharacterToken`), herói e monstros em ossos (`avatar/`), ícones pintados (`docs/ICONS.md`)
+- **Barra de baixo = dock de ícones com tecla:** `BottomNav` em `features/game/GameShell.tsx`; teclas em `features/game/nav-hotkeys.ts` (`NAV_HOTKEYS`, `navHotkey`: C, M, H, K, G); CSS `.game-nav`, `.nav-item`, `.nav-key`, `.nav-label` (nome ao passar o rato) em `game.css`. Teste `apps/web/test/nav-hotkeys.test.ts`. **Destino novo na barra** = entrada em `items` + tecla livre em `NAV_HOTKEYS` (não usar dígitos nem R)
+- **HUD de cima:** `hud/HudTop.tsx`. As palavras "Health", "Action points" e "gold" e o "N online · tick" só existem para leitores de ecrã (`sr-only`). O e2e verifica o tick com `toBeAttached`
+- **Cidade (`HomePage.tsx` + `game.css`):**
+  - nome em faixa ao centro (`.place-plate`), com a descrição e as coordenadas no `title`;
+  - objetivo e atividade como uma só linha clicável (`.next-step`, `.is-activity`, com `hint` curto);
+  - estações como medalhões redondos em arco (`.station-bar`, `.station-art`);
+  - chat recolhido num botão com a última frase (`HexChat`, `.hex-chat-folded`; o e2e abre-o com o botão "Chat")
+- **Combate (`CombatPage.tsx` + bloco "Request #185" no fim de `combat.css`):**
+  - Log e Abandon passam a botões redondos (`tb-ring-btn`; o `aria-label` mantém os nomes);
+  - temporizador redondo;
+  - a regra do reino mostra só o nome (o texto fica no `title`);
+  - intenções em medalhão (`.intent-card`);
+  - dano a caminho em número grande (`.incoming`);
+  - habilidades grandes sem nome por baixo (o nome está no tooltip `AbilityCard`);
+  - "End turn" redondo;
+  - o cartão do lado direito não mostra o próprio herói;
+  - o log fechado não mostra nada
+- **Ficha:** a ajuda do saco passou a `.help-dot` "?" (`EquipmentTab.tsx`, CSS em `global.css`)
+- **Cabeçalho de página:** `shared/ui/PageHeader.tsx`. Grelha de três colunas: Back, título ao centro e ações. O `lead` aparece dentro de `.page-help` (um "?" com `.page-lead` em tooltip). CSS em `theme.css` ("Every in-game page introduces itself")
+- **Congelar (motor):** `addStatus` e o início de ronda em `combat/engine.ts`. Uma ronda Frozen dá `stun_immune`; durante essa proteção o Chill pára em `freezeAtChill − 1` (A199). Teste em `game-core/test/positions-statuses.test.ts` ("no freeze-lock")

@@ -143,6 +143,13 @@ function AbilityForm(props: {
           max={100}
           onChange={(manaCost) => set({ manaCost })}
         />
+        <Num
+          label="Cooldown (rounds)"
+          value={v.cooldown ?? 0}
+          min={0}
+          max={5}
+          onChange={(cooldown) => set({ cooldown })}
+        />
         <Select
           label="Targets"
           value={v.targeting.side}

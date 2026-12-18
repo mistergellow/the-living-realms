@@ -585,6 +585,7 @@ export const marketListings = pgTable(
     sellerCharacterId: uuid('seller_character_id')
       .notNull()
       .references(() => characters.id, { onDelete: 'cascade' }),
+    /** Request #189: gold per unit (a stack can be bought in part). */
     price: bigint('price', { mode: 'number' }).notNull(),
     itemDefId: text('item_def_id').notNull(),
     quality: smallint('quality').notNull().default(100),
@@ -602,6 +603,40 @@ export const marketListings = pgTable(
     index('market_listings_hex_idx').on(t.worldId, t.hexQ, t.hexR),
     index('market_listings_seller_idx').on(t.sellerCharacterId),
     check('market_listings_price_positive', sql`${t.price} > 0`),
+  ],
+);
+
+// Request #189: buy orders ("Wanted"). A player asks for an item in a city's
+// market at a unit price; the gold for what is still wanted is held here
+// (taken from the buyer when the order is placed, given back on cancel).
+// Sellers fill it from their bag; the items go to the buyer's storage there.
+export const marketOrders = pgTable(
+  'market_orders',
+  {
+    id: id(),
+    worldId: uuid('world_id')
+      .notNull()
+      .references(() => worlds.id, { onDelete: 'cascade' }),
+    hexQ: integer('hex_q').notNull(),
+    hexR: integer('hex_r').notNull(),
+    buyerCharacterId: uuid('buyer_character_id')
+      .notNull()
+      .references(() => characters.id, { onDelete: 'cascade' }),
+    itemDefId: text('item_def_id').notNull(),
+    /** Units still wanted (the order closes at 0). */
+    quantity: integer('quantity').notNull(),
+    /** Units asked for when the order was placed. */
+    quantityTotal: integer('quantity_total').notNull(),
+    unitPrice: bigint('unit_price', { mode: 'number' }).notNull(),
+    /** Lowest material grade accepted (null = any). */
+    minGrade: smallint('min_grade'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('market_orders_hex_idx').on(t.worldId, t.hexQ, t.hexR),
+    index('market_orders_buyer_idx').on(t.buyerCharacterId),
+    check('market_orders_price_positive', sql`${t.unitPrice} > 0`),
+    check('market_orders_quantity', sql`${t.quantity} >= 0 and ${t.quantity} <= ${t.quantityTotal}`),
   ],
 );
 

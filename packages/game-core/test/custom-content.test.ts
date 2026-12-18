@@ -89,6 +89,19 @@ describe('custom content (admin tools, request #41)', () => {
     expect(getItemDef('toString')).toBeUndefined();
   });
 
+  it('a custom ability keeps its cooldown (request #184); none = 0', () => {
+    setCustomContent({
+      items: [],
+      abilities: [
+        { ...ability({ cooldown: 3 }), id: 'custom_nova_1' },
+        { ...ability(), id: 'custom_nova_2' },
+      ],
+    });
+    expect(getAbility('custom_nova_1')?.cooldown).toBe(3);
+    expect(getAbility('custom_nova_2')?.cooldown ?? 0).toBe(0);
+    expect(() => ability({ cooldown: 6 })).toThrow();
+  });
+
   it('custom weapons grant custom abilities that work in combat', () => {
     setCustomContent({
       items: [{ ...item({ abilities: ['slash', 'custom_nova_1'] }), id: 'custom_blade_1' }],

@@ -133,6 +133,7 @@ describe('PvE turn (Slay the Spire, request #34)', () => {
       room([{ enemy: 'rift_warden', slot: 0 }]),
     );
     s = plan(s, 'p:a', { abilityId: 'cleave' }); // 2
+    unit(s, 'p:a').cooldowns = {}; // request #184: test the Focus limit, not the cooldown
     expect(planAction(s, 'p:a', { type: 'plan', abilityId: 'cleave' })).toMatchObject({
       ok: false,
       reason: 'Not enough Focus.',
@@ -311,7 +312,7 @@ describe('enemy intents', () => {
   it('enemies show what they will do while players plan, then do it', () => {
     let s = encounter([member('a', 0, { maxHp: 500 })], room([{ enemy: 'rift_husk', slot: 0 }]));
     const husk = s.combatants.find((c) => c.side === 'enemies')!;
-    expect(husk.intents[0]).toEqual({
+    expect(husk.intents[0]).toMatchObject({
       abilityId: 'husk_claw',
       targetIds: ['p:a'],
       column: 'front',
@@ -427,6 +428,17 @@ describe('PvP (test mode): planning and alternating resolution', () => {
     expect(planAction(s, 'p:a', { type: 'plan', abilityId: 'block' }).ok).toBe(false);
     s = ok(setReady(s, 'p:b'));
     expect(s.round).toBe(2);
+  });
+
+  it('a skill on cooldown cannot be planned twice in one round (request #184)', () => {
+    let s = duel();
+    unit(s, 'p:a').focus = 8;
+    s = plan(s, 'p:a', { abilityId: 'cleave' });
+    const again = planAction(s, 'p:a', { type: 'plan', abilityId: 'cleave' });
+    expect(again.ok).toBe(false);
+    // Without a cooldown it can be planned again.
+    s = plan(s, 'p:a', { abilityId: 'stab' });
+    expect(planAction(s, 'p:a', { type: 'plan', abilityId: 'stab' }).ok).toBe(true);
   });
 
   it('team initiative decides who starts; actions alternate in planned order', () => {

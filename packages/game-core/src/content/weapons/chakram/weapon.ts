@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'ice',
   attackStyle: 'Spinning, frost-rune rings',
   identity: 'Thrown at any enemy; ricochets through all of them',
-  baseDamage: { min: 7, max: 8 },
+  baseDamage: { min: 8, max: 10 },
   basicAttack: 'chakram_throw',
   basicAttackCost: 1,
   art: {

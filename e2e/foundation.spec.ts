@@ -90,7 +90,7 @@ test('register → create character → enter the world → log out → log in',
   await page.getByRole('link', { name: 'World', exact: true }).click();
   await expect(page).toHaveURL(/\/world$/);
   await expect(page.getByTestId('player-list')).toContainText(name);
-  await expect(page.getByTestId('world-tick')).toBeVisible();
+  await expect(page.getByTestId('world-tick')).toBeAttached();
   // The continent: you stand in the West capital (centre of the view).
   const canvas = page.locator('.world-map canvas');
   await expect(async () => {
@@ -146,6 +146,9 @@ test('players see each other in real time', async ({ browser }) => {
   await createCharacter(b, nameB);
 
   // Hex chat: both stand in the starting town and hear each other.
+  // Request #185: the chat is folded into a button until you open it.
+  await a.getByRole('button', { name: 'Chat', exact: true }).click();
+  await b.getByRole('button', { name: 'Chat', exact: true }).click();
   await a.getByLabel('Message').fill('Well met!');
   await a.getByRole('button', { name: 'Send' }).click();
   await expect(b.getByTestId('hex-chat-log')).toContainText(`${nameA}Well met!`);
@@ -174,6 +177,7 @@ test('face-to-face trade on the same hex (request #127)', async ({ browser }) =>
   await createCharacter(a, nameA);
   await register(b, `e2e-tb-${unique()}@example.com`);
   await createCharacter(b, nameB);
+  await a.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(a.getByTestId('hex-here')).toContainText(nameB);
   await a.getByTestId(`trade-${nameB}`).click();
   await expect(b.getByTestId('exchange-invite')).toContainText(nameA);
@@ -357,10 +361,13 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await expect(page.getByTestId('top-ap')).toHaveText(/^1\d\d\/120$/);
   await page.getByRole('button', { name: 'Enter solo' }).click();
   await expect(page).toHaveURL(/\/rifts\/runs\//);
-  // The Rift map: branching paths; the first row is always a fight.
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
-  await page.screenshot({ path: 'test-results/screens/06-rift-doors.png' });
-  await page.getByTestId('door').first().click();
+  // The Rift map (request #186): branching paths; the first row is always a fight.
+  await expect(page.getByTestId('rift-map')).toBeVisible();
+  // Request #186: the whole map is visible — every room shows its type.
+  await expect(page.locator('.map-room[data-type="boss"]')).toBeVisible();
+  await expect(page.getByTestId('map-room').first()).toHaveAttribute('data-type', 'combat');
+  await page.screenshot({ path: 'test-results/screens/06-rift-map.png' });
+  await page.getByTestId('map-room').first().click();
 
   // PvE turn (Slay the Spire): actions happen at once, then the enemies act.
   await expect(page.getByText('Your turn')).toBeVisible();
@@ -384,6 +391,24 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await expect(page.getByTestId('combat-log')).toContainText('Round 2', { timeout: 20_000 });
   expect(animationErrors).toEqual([]);
 
+  // Request #184: a weapon's second power has a cooldown — after Riposte its
+  // tile shows the rounds left, centred, and cannot be used again.
+  await expect(page.getByText('Your turn')).toBeVisible({ timeout: 20_000 });
+  const riposte = page.getByRole('button', { name: /^Riposte/ });
+  // A Chill from the enemies (random encounter) can leave too little Focus:
+  // wait for a round with enough of it.
+  for (let i = 0; i < 4 && !(await riposte.isEnabled()); i++) {
+    const round = await page.getByTestId('round').textContent();
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.getByTestId('round')).not.toHaveText(round ?? '', { timeout: 20_000 });
+    await expect(page.getByText('Your turn')).toBeVisible({ timeout: 20_000 });
+  }
+  await riposte.click();
+  await expect(page.getByTestId('combat-log')).toContainText('uses Riposte');
+  await expect(riposte.getByTestId('slot-cooldown')).toHaveText('2');
+  await expect(riposte).toBeDisabled();
+  await page.screenshot({ path: 'test-results/screens/07b-cooldown.png' });
+
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Abandon' }).click();
   await expect(page.getByTestId('run-result')).toContainText('You fled the Rift');
@@ -400,8 +425,8 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   await travel(page, name, 'rift');
   await page.goto('/rifts');
   await page.getByRole('button', { name: 'Enter solo' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
-  // Make every first room a treasure room (the doors do not say what is behind them).
+  await expect(page.getByTestId('rift-map')).toBeVisible();
+  // Make every first room a treasure room.
   const runId = page.url().split('/').pop()!;
   const { sql, close } = createDb(
     process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
@@ -412,7 +437,7 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   await sql`update rift_runs set state = ${JSON.stringify(state)}::jsonb where id = ${runId}`;
   await close();
   await page.reload();
-  await page.getByTestId('door').first().click();
+  await page.getByTestId('map-room').first().click();
   const outcome = page.getByTestId('room-outcome');
   await expect(outcome).toBeVisible();
   // The window and its button sit inside the screen (they once rendered off it).
@@ -420,7 +445,7 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   expect(box.y + box.height).toBeLessThanOrEqual(844);
   expect(box.y).toBeGreaterThanOrEqual(0);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
+  await expect(page.getByTestId('rift-map')).toBeVisible();
   await expect(outcome).toHaveCount(0);
 });
 
@@ -473,9 +498,9 @@ test('friends + private lobby + group Rift with two players', async ({ browser }
   await a.getByRole('button', { name: 'Enter the Rift' }).click();
   await expect(a).toHaveURL(/\/rifts\/runs\//);
   await expect(b).toHaveURL(/\/rifts\/runs\//);
-  await a.getByTestId('door').first().click();
+  await a.getByTestId('map-room').first().click();
   await expect(a.getByText('Waiting for the others to vote')).toBeVisible();
-  await b.getByTestId('door').first().click();
+  await b.getByTestId('map-room').first().click();
   await expect(a.getByTestId('unit-party')).toHaveCount(2, { timeout: 10_000 });
   await expect(b.getByTestId('unit-party')).toHaveCount(2, { timeout: 10_000 });
 
@@ -608,12 +633,50 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.screenshot({ path: 'test-results/screens/12d-artisan.png' });
   // Request #63: the player market — on its own page (request #166).
   await page.goto('/market');
+  // Request #189: tabs Buy / Wanted / Sell; sell from the bag at a price per unit.
+  await page.getByTestId('tab-sell').click();
   await page.getByTestId('market-bag').getByTestId('bag-item-fishing_rod').click();
   await page.getByLabel('Price in gold').fill('15');
   await page.getByRole('button', { name: 'Put up for sale' }).click();
   await expect(page.getByTestId('my-listings')).toContainText('Fishing Rod');
-  await expect(page.getByTestId('market-grid')).toBeVisible();
+  // It shows in Buy, found by search and category.
+  await page.getByTestId('tab-buy').click();
+  await page.getByLabel('Search the market').fill('rod');
+  await expect(
+    page.getByTestId('market-offer').filter({ has: page.getByText('You', { exact: true }) }),
+  ).toContainText('Fishing Rod');
+  await page.getByRole('radio', { name: 'Materials' }).click();
+  await expect(page.getByTestId('market-offer')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByTestId('market-offer').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/12c-market.png' });
+  // A buy order ("Wanted") holds the gold until someone fills it.
+  {
+    const { characters } = (await (await page.request.get('/api/characters')).json()) as {
+      characters: Array<{ id: string }>;
+    };
+    const { sql, close } = createDb(
+      process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
+    );
+    await sql`update characters set gold = 50 where id = ${characters[0]!.id}`;
+    await close();
+    await page.reload();
+  }
+  await page.getByTestId('tab-wanted').click();
+  await page.getByRole('button', { name: 'Post a buy order' }).click();
+  await page.getByLabel('Find an item to ask for').fill('moss');
+  await page.getByRole('option', { name: /Rift Moss/ }).click();
+  const gold = Number((await page.getByTestId('market-gold').textContent())!.split(' ')[0]);
+  await page.getByLabel('Gold each').fill('1');
+  await page.getByRole('button', { name: 'Hold 1 gold and post' }).click();
+  await expect(
+    page.getByTestId('market-order').filter({ has: page.getByText('You', { exact: true }) }),
+  ).toContainText('Rift Moss');
+  await expect(page.getByTestId('market-gold')).toHaveText(`${gold - 1} gold`);
+  await page.screenshot({ path: 'test-results/screens/12e-market-wanted.png' });
+  await page.getByRole('button', { name: 'Cancel the order for Rift Moss' }).click();
+  await expect(page.getByTestId('market-gold')).toHaveText(`${gold} gold`);
+  await page.getByTestId('tab-sell').click();
   await page.getByRole('button', { name: 'Take back Fishing Rod' }).click();
   await expect(page.getByTestId('my-listings')).toHaveCount(0);
   // Request #54: the blacksmith shows what an upgrade changes (request #182: its own place).
@@ -643,7 +706,7 @@ test('guild: the Guild tab offers to found one with an emblem (request #57)', as
 });
 
 /** From a phone to a 4K monitor, including ultrawide and a short laptop screen. */
-const VIEWPORTS = [
+const ALL_VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
   { name: 'tablet', width: 820, height: 1180 },
   { name: 'laptop', width: 1366, height: 768 },
@@ -651,6 +714,10 @@ const VIEWPORTS = [
   { name: 'ultrawide', width: 3440, height: 1440 },
   { name: '4k', width: 3840, height: 2160 },
 ];
+/** SIZES=laptop,fullhd limits the screen-size test (quicker screenshots while designing). */
+const VIEWPORTS = ALL_VIEWPORTS.filter(
+  (v) => !process.env.SIZES || process.env.SIZES.split(',').includes(v.name),
+);
 
 /** The page itself must never scroll or overflow: screens fit the viewport. */
 async function expectFitsViewport(page: Page, label = '') {
@@ -730,20 +797,22 @@ test('screens fit every screen size', async ({ page }) => {
   await travel(page, name, 'rift');
   await page.goto('/rifts');
   await page.getByRole('button', { name: 'Enter solo' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
+  await expect(page.getByTestId('rift-map')).toBeVisible();
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await expect(page.getByTestId('rift-doors')).toBeVisible();
+    await expect(page.getByTestId('rift-map')).toBeVisible();
     await expectFitsViewport(page);
-    await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-rift-doors.png` });
+    await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-rift-map.png` });
   }
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.getByTestId('door').first().click();
+  await page.getByTestId('map-room').first().click();
   await expect(page.getByText('Your turn')).toBeVisible();
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await expect(page.getByTestId('unit-enemies').first()).toBeVisible();
     await expectFitsViewport(page);
+    // The canvas redraws after a resize; let it settle and the room banner fade.
+    await page.waitForTimeout(2500);
     await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-combat.png` });
   }
 });

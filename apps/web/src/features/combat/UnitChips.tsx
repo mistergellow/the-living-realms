@@ -71,8 +71,13 @@ export function IntentChips({
         // Request #104 (C7): one readable card per action — big damage per hit,
         // the number of hits, the action's colour, and who it is aimed at.
         const statuses = a.effects.flatMap((e) => (e.kind === 'status' ? [e.status] : []));
-        const lo = dmg && dmg.kind === 'damage' ? Math.round(dmg.min * unit.power * boost) : 0;
-        const hi = dmg && dmg.kind === 'damage' ? Math.round(dmg.max * unit.power * boost) : 0;
+        // Request #184: the real damage (the engine's preview, after Dodge, armour,
+        // Weaken…) when there is one; the biggest hit if it lands on several.
+        const real = it.preview?.length ? Math.max(...it.preview.map((p) => p.amount)) : null;
+        const lo =
+          real ?? (dmg && dmg.kind === 'damage' ? Math.round(dmg.min * unit.power * boost) : 0);
+        const hi =
+          real ?? (dmg && dmg.kind === 'damage' ? Math.round(dmg.max * unit.power * boost) : 0);
         const aim = a.targeting.area === 'all' ? 'everyone' : names;
         return (
           <span
@@ -80,6 +85,7 @@ export function IntentChips({
             className="intent-card"
             data-kind={kind}
             data-repeats={repeats || undefined}
+            data-heavy={it.heavy || undefined}
             title={`${a.name}${it.count > 1 ? ` ×${it.count}` : ''}: ${describeEffects(a).join(', ')} → ${targets}${stronger}`}
           >
             <EffectIcon
@@ -89,7 +95,7 @@ export function IntentChips({
             {dmg ? (
               <span
                 className="ic-dmg"
-                aria-label={`${lo} to ${hi} damage${it.count > 1 ? `, ${it.count} times` : ''}`}
+                aria-label={`${lo === hi ? lo : `${lo} to ${hi}`} damage${it.count > 1 ? `, ${it.count} times` : ''}${it.heavy ? ', heavy hit' : ''}`}
               >
                 <b>{lo === hi ? lo : `${lo}–${hi}`}</b>
                 {it.count > 1 && <i>×{it.count}</i>}

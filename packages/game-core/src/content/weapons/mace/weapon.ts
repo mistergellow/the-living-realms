@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'impact',
   attackStyle: 'Blunt physical attack',
   identity: 'Heavy impact',
-  baseDamage: { min: 17, max: 21 },
+  baseDamage: { min: 26, max: 30 },
   basicAttack: 'crush',
   basicAttackCost: 3,
   art: {

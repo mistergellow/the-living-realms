@@ -1,5 +1,6 @@
 import type { ItemDefId } from './items.js';
-import { skillBookId, SKILLS } from './skills.js';
+import { skillBookId, SKILLS, type SkillOrigin } from './skills.js';
+import { skillsByOrigin } from './skill-catalogue.js';
 import type { EnemyId } from './enemies.js';
 import type { EventId } from './events.js';
 import type { HexCoord } from '@realms/shared';
@@ -221,6 +222,18 @@ export function bookDropPct(kind: 'elite' | 'boss', tier = 1): number {
 /** Every Skill Book, equally likely. */
 export const ALL_SKILL_BOOKS = (): ItemDefId[] =>
   Object.keys(SKILLS).map((id) => skillBookId(id) as ItemDefId);
+
+const BOOK_REALMS: readonly SkillOrigin[] = ['hollow', 'crystal', 'cult', 'drowned', 'heart'];
+
+/**
+ * Request #184: the books a Rift can drop — its realm's skills (any realm's
+ * when it has none). Trainer skills are taught, never found.
+ */
+export function skillBooksFor(themeId: string | undefined): ItemDefId[] {
+  const realm = BOOK_REALMS.find((r) => r === themeId);
+  const ids = realm ? skillsByOrigin(realm) : BOOK_REALMS.flatMap((r) => skillsByOrigin(r));
+  return ids.map((id) => skillBookId(id) as ItemDefId);
+}
 
 /**
  * Request #90: weight of a Campsite among the rooms of a path theme (the
@@ -526,8 +539,8 @@ export const RIFT_TIER_RULES = {
    * bonus effects), so their enemies grow faster than the linear rule above.
    * Multipliers on top of `baseHp`/`basePower`, by tier (1 … 5).
    */
-  hpByTier: [1, 1.15, 1.8, 3.5, 3.9] as readonly number[],
-  powerByTier: [1, 1.08, 1.4, 2.3, 2.45] as readonly number[],
+  hpByTier: [1, 1.35, 1.8, 3.5, 3.9] as readonly number[],
+  powerByTier: [1, 1.15, 1.4, 2.3, 2.45] as readonly number[],
   threatPerTier: 1,
   reputationPerTier: 0.5,
   names: ['Fringe Rift', 'Shallow Rift', 'Deep Rift', 'Abyssal Rift', 'Heart Rift'],

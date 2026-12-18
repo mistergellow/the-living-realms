@@ -1,26 +1,28 @@
 import { defineSkill, ALL_ALLIES } from '../define.js';
 
 /*
- * Sanctuary (two attributes) — everything about this skill in one place (request #79).
+ * Sanctuary — healing, from the cult realm (request #184).
  * Icon: drop `_skill_icon_sanctuary.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'sanctuary',
   name: 'Sanctuary',
-  description: 'Holy ground: Dodge and Regeneration for every ally.',
+  description: 'Every ally gains Dodge and heals a little for 2 rounds.',
+  group: 'healing',
+  origin: 'cult',
   focusCost: 3,
   manaCost: 6,
+  cooldown: 4,
   targeting: ALL_ALLIES,
   effects: [
     { kind: 'block', min: 8, max: 9 },
-    { kind: 'status', status: 'regen', turns: 2, value: 4 },
+    { kind: 'status', status: 'regen', turns: 2, value: 3 },
   ],
-  scaling: {
-    will: 0.5,
-    endurance: 0.5,
+  shines: {
+    when: { kind: 'heavyIntent', on: 'anyAlly' },
+    text: 'A heavy hit is coming at the party → ×1.5.',
+    multiplier: 1.5,
   },
-  requirements: {
-    will: 7,
-    endurance: 6,
-  },
+  scaling: { will: 0.5, endurance: 0.5 },
+  requirements: { will: 7, endurance: 6 },
 });

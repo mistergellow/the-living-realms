@@ -79,18 +79,6 @@ input {
   background: transparent;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* ---------- screen & scene ---------- */
 .screen {
   position: relative;
@@ -783,16 +771,6 @@ fieldset.field {
 .create-col.right {
   grid-area: right;
 }
-.preview {
-  grid-area: preview;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  text-align: center;
-  min-height: 0;
-}
 .preview .hero-name {
   font-family: var(--font-display);
   font-size: 1.6rem;
@@ -1182,6 +1160,14 @@ fieldset.field {
   flex-shrink: 0;
 }
 .preview {
+  grid-area: preview;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+  min-height: 0;
   overflow-y: auto;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1534,7 +1520,7 @@ fieldset.field {
   .prof-inspect {
     flex-wrap: wrap;
   }
-  .station-bar {
+  .craft-station {
     flex-wrap: wrap;
     overflow-x: visible;
   }
@@ -1582,4 +1568,18 @@ fieldset.field {
 .rank-badge[data-rank='S'] {
   background: linear-gradient(135deg, #ff7a66, #ffd66b);
   box-shadow: 0 0 0.5rem rgb(255 160 80 / 0.6);
+}
+
+/* Request #185: a round "?" whose tooltip holds the instructions. */
+.help-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--frame);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2b211a, #0c0907);
+  color: var(--gold-1);
+  font: 700 0.95rem var(--font-display);
+  cursor: help;
 }

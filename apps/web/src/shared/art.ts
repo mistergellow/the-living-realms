@@ -12,7 +12,9 @@
  *   weapons/<type>/_ability_icon_<ability id>.png          weapon attacks and powers
  *   skills/<skill id>/_skill_icon_<skill id>.png           skills
  *   damage-types/<type>/_damage_icon_<type>.png            slash, fire… (request #177)
+ *   rooms/<type>/_room_icon_<type>.png                      Rift map rooms (request #186)
  *   effects/<id>/_effect_icon_<id>.png                     statuses and intents (request #177)
+ *   professions/<id>/_profession_icon_<id>.png             professions (request #192)
  *
  * `import.meta.glob` only takes literals (pattern AND options), hence one
  * call per kind.
@@ -95,4 +97,21 @@ export const EFFECT_ICON = byName(
     { eager: true, query: '?url', import: 'default' },
   ),
   '_effect_icon_',
+);
+
+export const ROOM_ICON = byName(
+  import.meta.glob<string>('../../../../packages/game-core/src/content/rooms/*/_room_icon_*.png', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+  '_room_icon_',
+);
+
+export const PROFESSION_ICON = byName(
+  import.meta.glob<string>(
+    '../../../../packages/game-core/src/content/professions/*/_profession_icon_*.png',
+    { eager: true, query: '?url', import: 'default' },
+  ),
+  '_profession_icon_',
 );

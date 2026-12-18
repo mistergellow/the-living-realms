@@ -1,26 +1,29 @@
 import { defineSkill, NEAREST } from '../define.js';
 
 /*
- * Flurry (Agility) — everything about this skill in one place (request #79).
+ * Flurry — damage, from the hollow realm (request #184).
  * Icon: drop `_skill_icon_flurry.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'flurry',
   name: 'Flurry',
-  description:
-    "Three quick strikes at the nearest enemy, each 55% of your weapon's damage. Grows with your weapon.",
+  description: 'Three quick strikes at the nearest enemy, each 70% of your weapon.',
+  group: 'damage',
+  origin: 'hollow',
   focusCost: 3,
   manaCost: 0,
+  cooldown: 2,
   targeting: NEAREST,
   effects: [
-    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 55 },
-    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 55 },
-    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 55 },
+    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 69 },
+    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 69 },
+    { kind: 'damage', damageType: 'physical', min: 1, max: 1, weaponPct: 69 },
   ],
-  scaling: {
-    agility: 1,
+  shines: {
+    when: { kind: 'targetHas', status: 'bleed' },
+    text: 'The target Bleeds → Bleed +3.',
+    effects: [{ kind: 'status', status: 'bleed', turns: 3, value: 3 }],
   },
-  requirements: {
-    agility: 7,
-  },
+  scaling: { agility: 1 },
+  requirements: { agility: 7 },
 });

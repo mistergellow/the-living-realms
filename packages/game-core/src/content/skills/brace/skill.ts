@@ -1,20 +1,24 @@
 import { defineSkill, SELF } from '../define.js';
 
 /*
- * Brace (free) — everything about this skill in one place (request #79).
+ * Brace — defense, from trainers (request #184).
  * Icon: drop `_skill_icon_brace.png` (100×100) in this folder.
  */
 export default defineSkill({
   id: 'brace',
   name: 'Brace',
   description:
-    'Plant your feet: a lot of Dodge, and Riposte 3 (strike back at melee attackers) for a round.',
-  focusCost: 2,
+    'Plant your feet: Dodge, and if nothing hurts you this round half of it stays for the next.',
+  group: 'defense',
+  origin: 'trainer',
+  focusCost: 1,
   manaCost: 0,
+  cooldown: 0,
   targeting: SELF,
   effects: [
-    { kind: 'block', min: 12, max: 12 },
-    { kind: 'status', status: 'counter', turns: 1, value: 3 },
+    { kind: 'block', min: 3, max: 3 },
+    { kind: 'status', status: 'braced', turns: 2 },
   ],
+  shines: { when: { kind: 'inFront' }, text: 'In the front → Dodge ×1.5.', multiplier: 1.5 },
   scaling: {},
 });

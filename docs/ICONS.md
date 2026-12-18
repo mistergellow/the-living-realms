@@ -57,6 +57,23 @@ transparent background, 64×64 or larger. Shown next to the type's name on
 weapon and ability tooltips, ability cards, the combat readout, enemy
 weaknesses/resistances and armour that resists a type.
 
+## Rift rooms
+
+`rooms/<type>/_room_icon_<type>.png` for `combat`, `elite`, `campsite`,
+`event`, `loot`, `secret`, `boss` (request #186). Square PNG, transparent
+background, 128×128 or larger. Shown in the round room markers of the Rift
+map; until it exists, a drawn glyph in the room's colour.
+
+## Professions
+
+`professions/<id>/_profession_icon_<id>.png` for the 15 professions (`hunting`,
+`fishing`, `herbalism`, `woodcutting`, `mining`, `crafter`, `blacksmith`,
+`runecrafter`, `carpentry`, `leatherworking`, `tailoring`, `jewelcrafting`,
+`alchemy`, `cooking`, `scribing`; request #192). Square PNG, transparent
+background, 128×128 or larger. Shown in the round badge of the professions list,
+the profession's page and other players' profiles; until it exists, a drawn
+glyph (green for gathering, gold for crafting).
+
 ## Combat effects
 
 `effects/<id>/_effect_icon_<id>.png` (request #177) for every status (`bleed`,
@@ -78,4 +95,5 @@ with the face in the upper middle.
 `features/items/ItemIcon.tsx` (items), `shared/ui/DamageType.tsx` (damage
 types), `shared/ui/EffectIcon.tsx` (effects), `shared/ui/AbilityIcon.tsx`
 (abilities), `features/avatar/CharacterAvatar.tsx` (weapon in hand),
-`features/people/npc-art.ts` (portraits).
+`features/people/npc-art.ts` (portraits),
+`features/professions/ProfessionIcon.tsx` (professions).

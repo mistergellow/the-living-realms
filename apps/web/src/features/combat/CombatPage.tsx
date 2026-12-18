@@ -11,9 +11,11 @@ import {
   positionCheck,
   reservedBy,
   targetColumns,
+  shineActive,
   validTargets,
   type CombatState,
 } from '@realms/game-core';
+import { cooldownLabel } from '../../shared/ui/skill-facts';
 import {
   columnOfSlot,
   type CombatAction,
@@ -24,6 +26,7 @@ import {
 } from '@realms/shared';
 import { useCallback, useMemo, useState } from 'react';
 import { FormError } from '../../shared/ui/FormError';
+import { Icon } from '../../shared/ui/Icon';
 import { CharacterToken } from '../characters/CharacterToken';
 import { AbilityBar } from './AbilityBar';
 import { shownStatuses } from './UnitChips';
@@ -112,6 +115,13 @@ export function CombatScreen({
       if (e.kind !== 'enemy' || e.downed) continue;
       for (const it of e.intents) {
         if (!it.targetIds.includes(me.id)) continue;
+        // Request #184: the engine's preview is the real damage (after everything).
+        const real = it.preview?.find((p) => p.targetId === me.id);
+        if (real) {
+          lo += real.amount;
+          hi += real.amount;
+          continue;
+        }
         const d = getAbility(it.abilityId)?.effects.find((x) => x.kind === 'damage');
         if (!d || d.kind !== 'damage') continue;
         const boost = 1 + (it.boostPct ?? 0) / 100;
@@ -133,6 +143,23 @@ export function CombatScreen({
       else if (p.weak) out[id] = 'weak';
     }
     return out;
+  }, [state, me]);
+
+  // Request #184: skills on cooldown, and those that shine now (on any target they can take).
+  const { cooldowns, shining } = useMemo(() => {
+    const cd: Record<string, string> = {};
+    const shine: Record<string, boolean> = {};
+    if (!me) return { cooldowns: cd, shining: shine };
+    for (const id of me.abilityIds) {
+      const label = cooldownLabel(me, id);
+      if (label) cd[id] = label;
+      const a = getAbility(id);
+      if (!a?.shines) continue;
+      shine[id] =
+        shineActive(state, me, a) ||
+        validTargets(state, me, a).some((t) => shineActive(state, me, a, t));
+    }
+    return { cooldowns: cd, shining: shine };
   }, [state, me]);
 
   const { targetIds, swapSlots } = useMemo(() => {
@@ -221,7 +248,9 @@ export function CombatScreen({
               data-rule={combat.themeRule.id}
               title={combat.themeRule.text}
             >
-              <strong>{combat.themeRule.name}</strong> · {combat.themeRule.text}
+              {/* Request #185: the name in sight, the rule itself on hover. */}
+              <strong>{combat.themeRule.name}</strong>
+              <span className="sr-only"> · {combat.themeRule.text}</span>
             </span>
           )}
           {initiative && (
@@ -239,21 +268,31 @@ export function CombatScreen({
         </div>
         <div className="combat-tools">
           {secondsLeft !== null && combat.phase === 'planning' && (
-            <span className="timer" data-low={secondsLeft <= 10}>
-              {secondsLeft}s
+            <span
+              className="timer"
+              data-low={secondsLeft <= 10}
+              title="Seconds left to plan"
+              aria-label={`${secondsLeft} seconds left`}
+            >
+              {secondsLeft}
             </span>
           )}
+          {/* Request #185: round icon buttons, like the rest of the HUD. */}
           <button
-            className="btn btn-ghost btn-sm"
+            className="tb-ring-btn"
+            aria-label={pvp ? 'Plan & log' : 'Log'}
+            title={pvp ? 'Plan & log' : 'Combat log'}
             aria-expanded={logOpen}
             aria-controls="combat-log-panel"
             onClick={() => setLogOpen((o) => !o)}
           >
-            {pvp ? 'Plan & log' : 'Log'}
+            <Icon name="scroll" />
           </button>
           {run.status === 'active' && (
             <button
-              className="btn btn-ghost btn-sm btn-danger"
+              className="tb-ring-btn is-danger"
+              aria-label="Abandon"
+              title="Abandon the Rift"
               onClick={() => {
                 if (
                   confirm(
@@ -263,7 +302,7 @@ export function CombatScreen({
                   send({ type: 'abandon' });
               }}
             >
-              Abandon
+              <Icon name="exit" />
             </button>
           )}
         </div>
@@ -290,8 +329,7 @@ export function CombatScreen({
               <div className="panel stack end-card">
                 <h2>Room cleared</h2>
                 <p className="muted" style={{ margin: 0 }}>
-                  Your HP and Mana carry over. Fallen allies get back up with 1 HP. No drops here —
-                  the main rewards wait at the boss.
+                  Your HP and Mana carry over. Fallen allies get back up with 1 HP.
                 </p>
                 <button
                   className="btn btn-primary"
@@ -375,14 +413,14 @@ export function CombatScreen({
                 <strong className="hud-name">{me.name}</strong>
                 <div className="bar hp">
                   <span style={{ width: `${(me.hp / Math.max(1, me.maxHp)) * 100}%` }} />
-                  <em>
-                    HP {me.hp} / {me.maxHp}
+                  <em aria-label={`HP ${me.hp} of ${me.maxHp}`}>
+                    {me.hp} / {me.maxHp}
                   </em>
                 </div>
                 <div className="bar mana">
                   <span style={{ width: `${(me.mana / Math.max(1, me.maxMana)) * 100}%` }} />
-                  <em>
-                    Mana {me.mana} / {me.maxMana}
+                  <em aria-label={`Mana ${me.mana} of ${me.maxMana}`}>
+                    {me.mana} / {me.maxMana}
                   </em>
                 </div>
                 {incoming && run.status === 'active' && combat.phase === 'planning' && (
@@ -392,17 +430,20 @@ export function CombatScreen({
                     data-safe={incoming.hi === 0 || incoming.hi <= incoming.dodge}
                     title="Damage the enemies plan to deal you this round, before your armor. Your Dodge takes the first hits."
                   >
+                    {/* Request #185: one big number, like the enemies' intents. */}
                     {incoming.hi === 0 ? (
-                      'No attacks on you'
+                      'Safe'
                     ) : (
                       <>
-                        ⚔ Incoming{' '}
+                        <Icon name="sword" />
+                        <span className="sr-only">Incoming </span>
                         <b>
+                          −
                           {incoming.lo === incoming.hi
                             ? incoming.hi
                             : `${incoming.lo}–${incoming.hi}`}
                         </b>
-                        {incoming.dodge > 0 && ` · Dodge ${incoming.dodge}`}
+                        {incoming.dodge > 0 && <i>Dodge {incoming.dodge}</i>}
                       </>
                     )}
                   </span>
@@ -415,8 +456,9 @@ export function CombatScreen({
                     <i key={i} data-spent={i >= me.focus - reserved.focus} />
                   ))}
                   <em>
-                    Focus <strong data-testid="my-focus">{me.focus - reserved.focus}</strong>/
-                    {me.focus} · +{me.focusPerRound}/round
+                    <span className="sr-only">Focus </span>
+                    <strong data-testid="my-focus">{me.focus - reserved.focus}</strong>/{me.focus}
+                    <span className="focus-gain">+{me.focusPerRound}/round</span>
                   </em>
                 </div>
               </div>
@@ -462,6 +504,8 @@ export function CombatScreen({
           {me && (
             <AbilityBar
               position={position}
+              cooldowns={cooldowns}
+              shining={shining}
               abilityIds={me.abilityIds}
               levels={me.abilityLevels}
               focus={me.focus - reserved.focus}
@@ -477,7 +521,10 @@ export function CombatScreen({
         </section>
 
         <section className="hud-target" aria-label="Inspected unit">
-          <div className="unit-card-slot">{inspected && <UnitCard unit={inspected} />}</div>
+          <div className="unit-card-slot">
+            {/* Request #185: your own hero is already on the left. */}
+            {inspected && inspected.id !== myId && <UnitCard unit={inspected} />}
+          </div>
           {me && (
             <button
               className="btn btn-primary btn-lg end-turn"

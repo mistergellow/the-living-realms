@@ -98,12 +98,6 @@
   border: 1px solid color-mix(in srgb, var(--rarity) 60%, transparent);
   background: linear-gradient(160deg, color-mix(in srgb, var(--rarity) 16%, #14100d), #0a0806 80%);
 }
-.loot-roll-name {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-}
 .loot-roll-name svg {
   width: 1.3rem;
   height: 1.3rem;
@@ -114,9 +108,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.loot-roll-name small {
-  color: var(--text-muted);
 }
 .loot-roll-choices {
   display: flex;
@@ -242,11 +233,14 @@
   font-size: 0.95rem;
 }
 .loot-roll-name {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.1rem;
 }
 .loot-roll-name small {
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 @media (max-width: 36em) {

@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'pierce',
   attackStyle: 'Long charging thrusts',
   identity: 'Reaches the two nearest enemies; charges and marks',
-  baseDamage: { min: 7, max: 9 },
+  baseDamage: { min: 9, max: 11 },
   basicAttack: 'lance_thrust',
   basicAttackCost: 2,
   art: {

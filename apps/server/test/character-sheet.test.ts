@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { getAbility, readChance, skillLevelMultiplier, STARTER_TOOLS } from '@realms/game-core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -435,5 +437,46 @@ describe('dropping items (request #68)', () => {
     const other = await newCharacter();
     const theirs = await put(other.id, 'ring_of_vigor');
     expect((await drop(cookie, id, theirs)).statusCode).toBe(404);
+  });
+});
+
+/* Request #184: the skills redesign migration merges retired skills into their replacements. */
+describe('skills redesign migration (request #184)', () => {
+  const migration = readFileSync(
+    fileURLToPath(
+      new URL('../../../packages/db/migrations/0037_skills_redesign.sql', import.meta.url),
+    ),
+    'utf8',
+  );
+  // Like the migrator: one connection, one transaction (its temp tables live there).
+  const runMigration = () =>
+    t.dbHandle.sql.begin(async (tx) => {
+      for (const stmt of migration.split('--> statement-breakpoint'))
+        if (stmt.trim()) await tx.unsafe(stmt);
+    });
+
+  it('Heal (lv 3, slot 0) + First Aid (lv 5, slot 1) → one Mend Wounds at lv 5 in one slot; books renamed', async () => {
+    const { cookie, id } = await newCharacter();
+    await t.dbHandle.sql`delete from character_skills where character_id = ${id}`;
+    await t.dbHandle.sql`
+      insert into character_skills (character_id, skill_id, loadout_slot, level)
+      values (${id}, 'heal', 0, 3), (${id}, 'first_aid', 1, 5), (${id}, 'brace', 2, 2)`;
+    await t.dbHandle.sql`
+      insert into items (id, character_id, item_def_id, source)
+      values (gen_random_uuid(), ${id}, 'book_heal', 'drop')`;
+    await runMigration();
+    await runMigration(); // running it twice changes nothing
+    const rows = await t.dbHandle.sql`
+      select skill_id, level, loadout_slot from character_skills
+      where character_id = ${id} order by skill_id`;
+    expect(rows.map((r) => r.skill_id)).toEqual(['brace', 'mend_wounds']);
+    const mend = rows.find((r) => r.skill_id === 'mend_wounds')!;
+    expect(mend.level).toBe(5);
+    expect([0, 1]).toContain(mend.loadout_slot);
+    const books = await t.dbHandle.sql`
+      select item_def_id from items where character_id = ${id} and item_def_id like 'book_%'`;
+    expect(books.map((b) => b.item_def_id)).toEqual(['book_mend_wounds']);
+    const sheet = await sheetOf(cookie, id);
+    expect(sheet.learnedSkills.map((s) => s.id).sort()).toEqual(['brace', 'mend_wounds']);
   });
 });

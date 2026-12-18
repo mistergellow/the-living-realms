@@ -1,6 +1,6 @@
 import { Loading } from '../../shared/ui/Loading';
 import { useEffect } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { Screen } from '../../shared/ui/Screen';
@@ -14,6 +14,7 @@ import { TradeWindow } from '../exchange/TradeWindow';
 import './game.css';
 import { HudTop } from './hud/HudTop';
 import { VIEW_TRANSITIONS } from '../../lib/view-transitions';
+import { NAV_HOTKEYS, navHotkey, type NavPath } from './nav-hotkeys';
 
 const STATUS_LABEL = {
   idle: 'Idle',
@@ -125,13 +126,26 @@ function BottomNav({ characterId }: { characterId: string }) {
   const guild = useGuild(characterId);
   const invites = guild.data?.invites.length ?? 0;
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // Request #185: a key per place, like a game (letters on the buttons).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const to = navHotkey(e.key);
+      if (to) void navigate(to, { viewTransition: VIEW_TRANSITIONS });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate]);
   // Request #69: five places, named for what you do there. Request #144: the
   // Guild has its own entry; friends moved to the top-right corner (#145).
+  // Request #185: a centred dock of big icons; the name shows on hover.
   const items: Array<{
-    to: string;
+    to: NavPath;
     label: string;
     icon: IconName;
-    home?: boolean;
     badge?: number;
     testId?: string;
     also?: string[];
@@ -142,7 +156,6 @@ function BottomNav({ characterId }: { characterId: string }) {
       to: '/home',
       label: 'Here',
       icon: 'home',
-      home: true,
       also: ['/city', '/rifts', '/world-boss', '/people', '/market'],
     },
     { to: '/professions', label: 'Crafts', icon: 'gear' },
@@ -158,16 +171,19 @@ function BottomNav({ characterId }: { characterId: string }) {
           className={({ isActive }) =>
             [
               'nav-item',
-              it.home ? 'nav-home' : '',
               isActive || it.also?.some((p) => pathname.startsWith(p)) ? 'is-active' : '',
             ].join(' ')
           }
           data-testid={it.testId}
+          aria-keyshortcuts={NAV_HOTKEYS[it.to]}
         >
           <span className="nav-icon">
             <Icon name={it.icon} />
             {!!it.badge && <span className="badge-dot">{it.badge}</span>}
           </span>
+          <kbd className="nav-key" aria-hidden>
+            {NAV_HOTKEYS[it.to]}
+          </kbd>
           <span className="nav-label">{it.label}</span>
         </NavLink>
       ))}

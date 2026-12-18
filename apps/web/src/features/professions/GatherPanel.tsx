@@ -23,7 +23,7 @@ const pct = (n: number) => (n >= 10 || Number.isInteger(n) ? Math.round(n) : n.t
 /** Why the action cannot be done right now (request #64), or null. */
 function blockedReason(p: ProfessionDto, jobRunning: boolean): string | null {
   if (!p.availableHere)
-    return `Travel to a ${p.terrains?.join(' or ').toLowerCase()} hex to ${p.name.toLowerCase()}.`;
+    return `${p.name} needs a ${p.terrains?.join(' or ').toLowerCase()} hex. Travel to one on the world map.`;
   if (p.node && p.node.amount < 1) return 'This spot is exhausted for now. Try another hex.';
   if (p.tool && !p.tool.best) return `You need a ${p.tool.name} in your bag.`;
   if (jobRunning) return 'You are busy with a job.';

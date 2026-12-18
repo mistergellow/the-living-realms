@@ -893,7 +893,7 @@ panels keep their height and the page body scrolls once if needed.
 
 ## ADR-051 — Rift doors: the map stays on the server
 
-**Status:** accepted (request #69)
+**Status:** superseded by ADR-061 (request #186)
 
 **Decision.** The branching Rift map (ADR-032) is still generated and
 validated as before, but players no longer see it. `toMapDto` sends the
@@ -1064,3 +1064,48 @@ realms out (tuned by `SIM=themes`).
 registry; a new _kind_ of rule still needs engine code. Monsters keep their
 global ids, so old saved runs still load. `realms/kit.ts` must only import
 types from the registries to avoid import cycles.
+
+## ADR-060 — Combat 2: cooldowns, shines and combos; retired skills stay resolvable
+
+**Status:** accepted (request #184)
+
+**Decision.** Anti-spam is a rule of the engine, not of the content: every
+ability may carry a `cooldown` (0–5 rounds) or `oncePerFight`, tracked per
+player combatant (`cooldowns`, `usedOnce`; enemies are never limited); weapon
+second powers get cooldown 2. Situational value is data: `shines` (a
+`ShineWhen` condition, checked once or per target, with a multiplier and/or
+extra effects). Team play is a COMBO: a payoff on a status placed by another
+player hits +50 % and gives both 1 Focus (`StatusView.sourceId`). Enemy
+intents carry their real damage, worked out by running the ability on a
+clone of the state with expected rolls (`previewHit`), refreshed after every
+action. The 60 skills are folders; 17 retired ones live in
+`skills/retired/`, still resolve through `getSkill` (old runs and loadouts),
+and migration 0037 merges learned skills and renames books. The budget counts
+a cooldown as +12 % value per use per round.
+
+**Consequences.** New fields are optional, so saved runs from before still
+load. Previews cost one state clone per intent per action (the sim stays at
+~30 ms per run). The simulation bot now scores damage with the same preview.
+
+## ADR-061 — The whole Rift map is visible again
+
+**Status:** accepted (request #186; supersedes ADR-051)
+
+**Decision.** `toMapDto` sends the real type of every room. Hidden secret
+rooms are still never sent. `availableRooms` and `MAX_DOORS` are unchanged.
+`MapNodeDto.type` is no longer nullable.
+
+The web draws the map as a Slay-the-Spire board, entrance to boss and left to
+right (`RiftMap.tsx`):
+
+- the rooms you can enter now pulse and are the only buttons that act;
+- the path walked is gold;
+- rooms you can no longer reach fade.
+
+Room icons follow the same rule as other icons: a painted
+`content/rooms/<type>/_room_icon_<type>.png` file, or a drawn glyph until it
+exists.
+
+**Why.** A playtest showed only 3–4 real choices in 10 rooms, all of them
+blind. Seeing the map turns the route (an Elite now, a Campsite later) into a
+decision. The owner chose the whole map over showing only the next row.

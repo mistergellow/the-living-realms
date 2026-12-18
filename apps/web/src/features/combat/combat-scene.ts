@@ -88,6 +88,19 @@ const STATUS_COLORS: Record<StatusId, number> = {
   rage: 0xff5d3a,
   last_stand: 0xffd66b,
   opportunist: 0x7fe0c0,
+  // request #184
+  staggered: 0xe0b45a,
+  silenced: 0xa0a6c8,
+  challenged: 0xe46a4a,
+  ward: 0x9fc3ff,
+  lifeline: 0xff8fb0,
+  prism: 0xd7b8ff,
+  mirror: 0xcfe8ff,
+  coordinated: 0xf2d27a,
+  empowered: 0xff7a4a,
+  haste: 0x8ff0d0,
+  slowed: 0x8a93a8,
+  braced: 0xb8c2d0,
 };
 
 /** Request #76: from which upgrade weapons glow, and their colour by band. */

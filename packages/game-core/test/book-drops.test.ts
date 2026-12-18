@@ -6,6 +6,9 @@ import {
   NAMED_ITEMS,
   RIFTS,
   getItemDef,
+  skillBookId,
+  skillBooksFor,
+  skillsByOrigin,
   wanderingMerchant,
   type LootEntry,
 } from '../src/index.js';
@@ -49,5 +52,22 @@ describe('Skill Book drops (request #171)', () => {
         .reduce((n, l) => n + l.weight, 0);
       expect(mats / total).toBeGreaterThan(0.6);
     }
+  });
+});
+
+/* Request #184: books come from the realm of the Rift; trainer skills are never found. */
+describe('Skill Books by realm (request #184)', () => {
+  it('a Crystal Rift gives only Crystal books, never a trainer one', () => {
+    const crystal = skillBooksFor('crystal');
+    expect(crystal.length).toBeGreaterThanOrEqual(8);
+    expect(crystal.sort()).toEqual(skillsByOrigin('crystal').map(skillBookId).sort());
+    for (const r of ['hollow', 'cult', 'drowned', 'heart'])
+      for (const b of skillBooksFor(r)) expect(crystal).not.toContain(b);
+  });
+
+  it('a Rift without a realm gives any realm book; trainer books never drop', () => {
+    const any = skillBooksFor(undefined);
+    expect(any).toHaveLength(60 - skillsByOrigin('trainer').length);
+    for (const id of skillsByOrigin('trainer')) expect(any).not.toContain(skillBookId(id));
   });
 });

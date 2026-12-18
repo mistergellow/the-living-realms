@@ -17,13 +17,13 @@ export const ROOM_TYPE_INFO: Record<RoomType, RoomTypeInfo> = {
   combat: {
     type: 'combat',
     name: 'Combat',
-    description: 'Ordinary enemies. Costs HP and Mana. No drops.',
+    description: 'Ordinary enemies. Costs HP and Mana; sometimes drops materials.',
     hidden: false,
   },
   elite: {
     type: 'elite',
     name: 'Elite',
-    description: 'Much stronger enemies. Optional and dangerous. No drops.',
+    description: 'Much stronger enemies. Optional and dangerous; better drops and a chance of a Skill Book.',
     hidden: false,
   },
   campsite: {

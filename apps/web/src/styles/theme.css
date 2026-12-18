@@ -79,9 +79,6 @@
     radial-gradient(ellipse 30% 18% at 30% 70%, rgb(141 138 120 / 0.06), transparent 70%),
     radial-gradient(ellipse 35% 15% at 70% 60%, rgb(141 138 120 / 0.05), transparent 70%);
 }
-:root .scene-dim {
-  background: linear-gradient(180deg, rgb(5 4 3 / 0.88), rgb(5 4 3 / 0.62) 50%, rgb(5 4 3 / 0.92));
-}
 :root .vignette {
   background:
     var(--grain), radial-gradient(ellipse at 50% 45%, transparent 40%, rgb(0 0 0 / 0.85) 100%);
@@ -90,9 +87,6 @@
 :root .embers i {
   background: #ffb050;
   box-shadow: 0 0 0.4rem 0.1rem rgb(208 100 30 / 0.7);
-}
-:root .screen-body {
-  background: transparent;
 }
 
 /* ---------- panels ---------- */
@@ -150,8 +144,7 @@
 
 /* ---------- labels: true small caps instead of tracked capitals ---------- */
 :root .field label,
-:root .legend,
-:root .place-kind {
+:root .legend {
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 500;
@@ -251,6 +244,23 @@
   color: var(--bone);
   box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.9);
 }
+/* Request #192: a game drop-down, not the browser's (font, gilded chevron). */
+:root select {
+  appearance: none;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 1.8rem 0.3rem 0.55rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c9a96a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+}
+:root select:hover {
+  border-color: var(--frame);
+}
+:root select option {
+  background: #120e0a;
+  color: var(--bone);
+}
 :root input::placeholder,
 :root textarea::placeholder {
   color: var(--text-faint);
@@ -269,31 +279,6 @@
   color: #f0a08c;
   border-color: rgb(155 29 20 / 0.7);
   background: rgb(60 10 6 / 0.6);
-}
-
-/* ---------- HUD placeholder: top plates, hub actions, bottom navigation ---------- */
-/* Hub actions: the icon sits in a square iron socket. */
-:root .game-nav {
-  background: var(--grain), linear-gradient(180deg, rgb(16 12 9 / 0.95), rgb(5 4 3 / 0.99));
-  border-top: 2px solid #2c251e;
-  box-shadow:
-    0 -1px 0 var(--ink),
-    0 -0.6rem 1.6rem rgb(0 0 0 / 0.7);
-}
-:root .nav-item {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  color: var(--text-muted);
-}
-:root .nav-item:hover {
-  color: var(--bone);
-}
-:root .nav-item.is-active {
-  color: var(--torch-hi);
-}
-:root .nav-item.is-active::after {
-  background: var(--blood-hi);
-  box-shadow: 0 0 0.6rem var(--blood-hi);
 }
 
 /* ---------- skill icons: square iron-framed plates (Darkest Dungeon) ---------- */
@@ -372,10 +357,6 @@
 }
 
 /* ---------- item slots: dark wells with an iron rim ---------- */
-:root .bag-cell,
-:root .equip-slot > * {
-  border-color: #2c251e;
-}
 /*
  * Request #73: every item is a painted tile — the owner's dark tile tinted by
  * the item's rarity, the iron frame with rivets, and the item's art on top,
@@ -412,12 +393,9 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
   background: url('../../../../packages/game-core/src/content/items/_item_frame.png') center / 100%
     100%;
   pointer-events: none;
-}
-:root .item-icon::after {
   z-index: 1;
 }
 :root .item-icon > .item-art,
@@ -442,6 +420,7 @@
 /* The art may lean over the frame, never over the neighbouring cell. */
 :root .bag-cell,
 :root .equip-slot > * {
+  border-color: #2c251e;
   overflow: visible;
 }
 
@@ -450,6 +429,7 @@
  * share the height and scroll inside themselves when their content is long.
  */
 :root .screen-body {
+  background: transparent;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -617,66 +597,79 @@
  * Request #69 — layout and usability pass
  * ==================================================================== */
 
-/* Every in-game page introduces itself the same way (shared/ui/PageHeader). */
+/* Every in-game page introduces itself the same way (shared/ui/PageHeader).
+   Request #185: Back on the left, the title as a centred banner with a "?"
+   that holds the explanation, the page's own actions on the right. */
 .page-head {
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
+}
+.page-head > .back-button {
+  justify-self: start;
 }
 .page-head-text {
-  flex: 1;
-  min-width: min(100%, 18rem);
+  grid-column: 2;
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 2.6rem;
+  background: radial-gradient(ellipse at 50% 55%, rgb(0 0 0 / 0.55), transparent 70%);
+}
+.page-head-text::before,
+.page-head-text::after {
+  content: '';
+  width: 2.2rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-2), transparent);
+}
+.page-head-text::before {
+  order: -1;
+}
+:root .page-head .page-title {
+  font-size: clamp(2rem, 2.8vw, 2.9rem);
+  white-space: nowrap;
+}
+.page-help {
+  position: relative;
+  order: 1;
+}
+.page-head-text::after {
+  order: 2;
 }
 .page-lead {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 26rem;
+  translate: -50% 0;
   margin: 0;
-  max-width: 62ch;
-  font-size: 1.02rem;
-  line-height: 1.45;
-  color: var(--text-muted);
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--glass-border-hi);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 400 1rem/1.4 var(--font-body);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+}
+.page-help:is(:hover, :focus-visible, :focus-within) .page-lead {
+  opacity: 1;
+  visibility: visible;
 }
 .page-head-actions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
-/* Newcomer's next step on the hex screen. */
-.next-step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-  border-color: rgb(155 29 20 / 0.7) !important;
-}
-.next-step-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  font-family: var(--font-title);
-  font-size: 1.4rem;
-  color: var(--bone);
-  background: var(--blood);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    0 0 0 3px #4b3f31;
-}
-.next-step-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-.next-step-text strong {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-}
-
 /*
  * Pages that are a plain stack of panels: panels keep their natural height
  * (no squashed panels with a scrollbar each). If the stack is taller than the
@@ -735,9 +728,6 @@
     gap: 0.3rem;
     padding: 0.4rem 0.4rem 0;
   }
-  .next-step .muted {
-    display: none;
-  }
 }
 
 /* ======================================================================
@@ -750,6 +740,7 @@
   animation: none;
 }
 :root .scene-dim {
+  background: linear-gradient(180deg, rgb(5 4 3 / 0.88), rgb(5 4 3 / 0.62) 50%, rgb(5 4 3 / 0.92));
   transition: none;
 }
 /* A scrollbar that appears must not squeeze the page sideways. */

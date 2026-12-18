@@ -37,22 +37,27 @@ describe('skill levels (request #53)', () => {
       skillAtLevel(s, lvl).effects.reduce(
         (n, e) =>
           n +
-          (e.kind === 'damage' && e.weaponPct
-            ? e.weaponPct
-            : e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block'
-              ? e.min + e.max
-              : e.kind === 'status'
-                ? (e.value ?? 0) + e.turns
-                : 0),
+          (e.kind === 'damage' && e.fromBlock
+            ? 0 // request #184: grows with the Dodge it spends
+            : e.kind === 'damage' && e.weaponPct
+              ? e.weaponPct
+              : e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block'
+                ? e.min + e.max
+                : e.kind === 'status'
+                  ? (e.value ?? 0) + e.turns
+                  : 0),
         0,
       );
     // Whole numbers rounded down (request #59): never worse, clearly better over a few levels.
     for (const s of Object.values(SKILLS)) {
+      // Request #184: skills that only give Focus, move or revive have no numbers to grow.
+      if (power(21, s) === 0) continue;
       for (let l = 2; l <= SKILL_RULES.maxLevel; l++)
         expect(power(l, s), `${s.id} ${skillLevelLabel(l)}`).toBeGreaterThanOrEqual(
           power(l - 1, s),
         );
-      expect(power(10, s), s.id).toBeGreaterThan(power(1, s));
+      // Request #184: a pure status (Silence, Unravel) only grows from M1, when it lasts longer.
+      expect(power(21, s), s.id).toBeGreaterThan(power(1, s));
       expect(power(21, s), s.id).toBeGreaterThan(power(10, s));
     }
   });
@@ -74,7 +79,7 @@ describe('skill levels (request #53)', () => {
     expect(skillExtraTurns(10)).toBe(0);
     expect(skillExtraTurns(11)).toBe(1);
     expect(skillExtraTurns(21)).toBe(2);
-    const stun = skillAtLevel(SKILLS.pinning_shot, 21).effects.find(
+    const stun = skillAtLevel(SKILLS.thunder_strike, 21).effects.find(
       (e) => e.kind === 'status' && e.status === 'stun',
     )!;
     expect(stun).toMatchObject({ turns: 1 });

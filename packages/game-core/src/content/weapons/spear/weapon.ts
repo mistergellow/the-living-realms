@@ -22,7 +22,7 @@ export default defineWeapon({
   element: 'pierce',
   attackStyle: 'Physical thrust',
   identity: 'Reach and positional control',
-  baseDamage: { min: 8, max: 11 },
+  baseDamage: { min: 12, max: 15 },
   basicAttack: 'thrust',
   basicAttackCost: 2,
   art: {

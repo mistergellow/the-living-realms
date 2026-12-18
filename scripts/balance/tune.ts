@@ -79,7 +79,8 @@ function sim(): Record<string, number> {
 
 const normalize = () =>
   execFileSync('npx', ['tsx', join(root, 'scripts/balance/normalize-abilities.ts')], {
-    env: { ...process.env, WRITE: '1' },
+    // Its TARGET is a budget ratio, not this script's win rate.
+    env: { ...process.env, TARGET: undefined, WRITE: '1' },
     encoding: 'utf8',
   });
 

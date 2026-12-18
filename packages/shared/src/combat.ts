@@ -67,6 +67,19 @@ export const STATUS_IDS = [
   'rage',
   'last_stand',
   'opportunist',
+  // request #184: Combat 2
+  'staggered',
+  'silenced',
+  'challenged',
+  'ward',
+  'lifeline',
+  'prism',
+  'mirror',
+  'coordinated',
+  'empowered',
+  'haste',
+  'slowed',
+  'braced',
 ] as const;
 export type StatusId = (typeof STATUS_IDS)[number];
 
@@ -80,6 +93,8 @@ export interface StatusView {
    * explosion damage when it runs out.
    */
   value: number;
+  /** Request #184: the unit that put it (for the team COMBO). */
+  sourceId?: string;
 }
 
 /** What an enemy plans to do this round (shown to players, Slay-the-Spire style). */
@@ -100,6 +115,13 @@ export interface IntentView {
   flavour?: EscalationFlavour;
   /** Request #183: extra damage of this intent from repeats, in % (0 when the flavour is not damage). */
   boostPct?: number;
+  /**
+   * Request #184: the damage it will really do to each target now (armor,
+   * resistances, Dodge, Weaken… counted; average roll, no critical hit).
+   */
+  preview?: Array<{ targetId: string; amount: number }>;
+  /** Request #184: a heavy hit — at least `heavyIntentPct` % of a target's max HP. */
+  heavy?: boolean;
 }
 
 /**
@@ -171,6 +193,16 @@ export interface CombatantView {
   abilityExtraTurns?: Record<string, number>;
   /** Request #80: skill level (1 … 21) per ability id, for the icon colour. */
   abilityLevels?: Record<string, number>;
+  /** Request #184: rounds left before each ability can be used again (absent = ready). */
+  cooldowns?: Record<string, number>;
+  /** Request #184: once-per-fight abilities already used. */
+  usedOnce?: string[];
+  /** Request #184: actions this unit took this round. */
+  actionsThisRound?: number;
+  /** Request #184: the round in which it last lost HP to a hit (Braced). */
+  hitRound?: number;
+  /** Request #184 (Coordinated): players already paid for their first hit on it this round. */
+  coordinatedPaid?: string[];
   /** Enemies only: planned actions for this round (D36). */
   intents: IntentView[];
   /**
@@ -213,6 +245,10 @@ export type CombatLogEntry =
   /** A planned action did not happen (actor down/stunned, not enough Focus, no target). */
   | { t: 'skipped'; actorId: string; abilityId: string; reason: string }
   | { t: 'ability'; actorId: string; abilityId: string; targetIds: string[] }
+  /** Request #184: a payoff on a mark another player put — more damage, Focus for both. */
+  | { t: 'combo'; actorId: string; sourceId: string; status: StatusId }
+  /** Request #184: the ability shone (its moment: stronger or more effects). */
+  | { t: 'shine'; actorId: string; abilityId: string }
   | {
       t: 'damage';
       targetId: string;
@@ -327,12 +363,8 @@ export interface MapNodeDto {
   row: number;
   /** Horizontal lane (for drawing). */
   col: number;
-  /**
-   * Request #69: what the room is — null until the party has entered it (the
-   * boss room and found secret rooms are always known). Players pick a door
-   * (left / middle / right) without knowing what waits behind it.
-   */
-  type: RoomType | null;
+  /** What the room is. Request #186: the whole map is visible (D129 reverted). */
+  type: RoomType;
   visited: boolean;
   current: boolean;
   /** Can be chosen as the next room right now. */

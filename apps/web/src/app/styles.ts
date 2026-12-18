@@ -26,7 +26,7 @@ import '../features/professions/professions.css';
 import '../features/characters/sheet/hero.css';
 import '../features/combat/combat.css';
 import '../features/rifts/rifts.css';
-import '../features/rifts/rift-doors.css';
+import '../features/rifts/rift-map.css';
 import '../features/housing/housing.css';
 import '../features/guild/guild.css';
 import '../features/exchange/exchange.css';

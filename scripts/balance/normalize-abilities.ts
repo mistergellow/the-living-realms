@@ -23,6 +23,7 @@ import {
   SKILLS,
   WEAPON_TYPES,
   abilityValue,
+  cooldownFactor,
   precisionDamageFactor,
   abilityCost,
   type AbilityDef,
@@ -48,6 +49,10 @@ const SPREADS: Record<string, number[]> = JSON.parse(
 function scaled(id: string, effects: readonly AbilityEffect[], k: number): AbilityEffect[] {
   const r = (n: number) => Math.max(1, Math.round(n * k));
   return effects.map((e, i) => {
+    // Request #184: weapon bursts scale their % of the weapon, not min/max.
+    if (e.kind === 'damage' && e.weaponPct)
+      return { ...e, weaponPct: Math.max(1, Math.round(e.weaponPct * k)) };
+    if (e.kind === 'damage' && e.fromBlock) return e;
     if (e.kind === 'damage' || e.kind === 'heal' || e.kind === 'block') {
       const avg = ((e.min + e.max) / 2) * k;
       const spread = SPREADS[id]?.[i] ?? (e.max - e.min) / Math.max(1, e.max + e.min);
@@ -84,7 +89,9 @@ function factorFor(a: AbilityDef): number {
     TARGET *
     (TUNE[a.id] ?? (a.source === 'skill' ? SKILL_POWER : 1)) *
     precisionDamageFactor(a) *
-    abilityCost(a);
+    abilityCost(a) *
+    // Request #184: a cooldown earns more value per use.
+    cooldownFactor(a);
   let lo = 0.05;
   let hi = 8;
   for (let i = 0; i < 40; i++) {

@@ -3,18 +3,17 @@
   display: grid;
   grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: start;
 }
 .prof-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   max-height: 100%;
   overflow-y: auto;
 }
 .prof-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: 0.15rem 0.5rem;
   width: 100%;
   padding: 0.35rem 0.5rem;
@@ -36,7 +35,7 @@
   color: var(--accent);
 }
 .prof-xp {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   height: 0.25rem;
   background: rgb(0 0 0 / 0.5);
   border-radius: 0.2rem;
@@ -92,9 +91,6 @@
   font-size: 0.78rem;
 }
 @media (max-width: 56.25em) {
-  .professions {
-    grid-template-columns: 1fr;
-  }
   .prof-list {
     max-height: 12rem;
   }
@@ -108,33 +104,109 @@
 .prof-inspect input {
   max-width: 14rem;
 }
+/* Request #192: the ranks as pips on a track, the names under them. */
 .rank-ladder {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 0.2rem;
-  margin: 0;
+  margin: 0.2rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   text-align: center;
 }
+.rank-ladder::before {
+  content: '';
+  position: absolute;
+  top: 0.42rem;
+  left: 8.33%;
+  right: 8.33%;
+  height: 2px;
+  background: rgb(232 189 95 / 0.18);
+}
 .rank-ladder li {
-  padding: 0.15rem 0.1rem;
-  border: 1px solid var(--frame);
-  border-radius: var(--radius-sm);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
   color: var(--text-muted, #8a8172);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.rank-ladder li::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.15rem;
+  transform: rotate(45deg);
+  border: 1px solid var(--frame);
+  background: #15110c;
+}
+.rank-ladder li[data-reached='true']::before {
+  border-color: var(--accent);
+  background: rgb(232 189 95 / 0.55);
+}
+.rank-ladder li[data-current='true']::before {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-top: 0.05rem;
+  background: var(--accent);
+  box-shadow: 0 0 0.6rem rgb(232 189 95 / 0.6);
 }
 .rank-ladder li[data-reached='true'] {
   color: var(--text);
-  background: rgb(232 189 95 / 0.12);
 }
 .rank-ladder li[data-current='true'] {
-  border-color: var(--accent);
   color: var(--accent);
+  font-family: var(--font-display);
 }
+.rank-ladder[data-compact='true'] li > span {
+  display: none;
+}
+
+/* Request #192: profession icons (painted, or a drawn glyph). */
+.prof-icon {
+  --size: 2.2rem;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border: 1px solid var(--frame);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2a2117, #0d0a07);
+  color: #e8bd5f;
+}
+.prof-icon[data-category='gathering'] {
+  color: #a9d37f;
+}
+.prof-icon[data-size='sm'] {
+  --size: 1.6rem;
+}
+.prof-icon[data-size='lg'] {
+  --size: 3.6rem;
+  border-color: var(--accent);
+  box-shadow: 0 0 1rem rgb(0 0 0 / 0.6);
+}
+.prof-icon svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prof-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.prof-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
 .prof-bar {
   height: 0.35rem;
   background: rgb(0 0 0 / 0.5);
@@ -145,20 +217,6 @@
   display: block;
   height: 100%;
   background: var(--accent);
-}
-.prof-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: var(--space-2);
-}
-.prof-facts > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: var(--space-2);
-  border: 1px solid var(--frame);
-  border-radius: var(--radius-sm);
-  background: rgb(0 0 0 / 0.25);
 }
 .prof-facts [data-ok='false'] strong {
   color: var(--danger);
@@ -215,6 +273,7 @@
 }
 @media (max-width: 56.25em) {
   .professions {
+    grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
   }
 }
@@ -624,11 +683,14 @@
 
 /* Request #117: a calmer professions page — facts as one line, recipes as icons. */
 .prof-facts {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 1.2rem;
 }
 .prof-facts > div {
+  flex-direction: column;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: baseline;
   gap: 0.35rem;
@@ -833,7 +895,7 @@
 }
 
 /* Request #158: the station a craft needs. */
-.station-bar {
+.craft-station {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -843,15 +905,15 @@
   border-left: 3px solid #e0a43a;
   font-size: 0.9rem;
 }
-.station-bar .item-icon {
+.craft-station .item-icon {
   flex: none;
   width: 2.2rem;
   height: 2.2rem;
 }
-.station-bar[data-where='home'] {
+.craft-station[data-where='home'] {
   border-left-color: #7fcf79;
 }
-.station-bar[data-where='none'] {
+.craft-station[data-where='none'] {
   border-left-color: #d6503c;
   background: rgb(120 20 10 / 0.18);
 }
@@ -917,4 +979,14 @@
   height: 100%;
   background: linear-gradient(90deg, #c62828, #e0a43a 50%, #7fcf79);
   background-size: 11rem 100%;
+}
+
+/* Request #192: another player's profile as a grid of small cards. */
+.panel.prof-profile {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  align-content: start;
+}
+.prof-profile > .panel-title {
+  grid-column: 1 / -1;
 }

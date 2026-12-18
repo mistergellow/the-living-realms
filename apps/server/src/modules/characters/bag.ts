@@ -200,3 +200,39 @@ export async function giveItem(
     .returning({ id: items.id, specials: items.specials });
   return { id: row!.id, inStorage: full, specials: row!.specials, city };
 }
+
+/**
+ * Request #189: put units of an item in a hero's storage in `city` (a buy
+ * order delivers there). Stackables join a stack of the same grade; storage
+ * has no hard limit here, like loot overflow.
+ */
+export async function giveToStorage(
+  tx: DbOrTx,
+  characterId: string,
+  city: string,
+  defId: string,
+  opts: { qty: number; source: string; grade: number | null },
+): Promise<void> {
+  const [stack] = await tx
+    .select({ id: items.id })
+    .from(items)
+    .where(and(inStore(characterId, city), eq(items.itemDefId, defId), sameGrade(opts.grade)))
+    .limit(1);
+  if (stack) {
+    await tx
+      .update(items)
+      .set({ quantity: sql`${items.quantity} + ${opts.qty}` })
+      .where(eq(items.id, stack.id));
+    return;
+  }
+  await tx.insert(items).values({
+    characterId,
+    itemDefId: defId,
+    quantity: opts.qty,
+    source: opts.source,
+    grade: opts.grade,
+    inStorage: true,
+    storageCity: city,
+    slot: await firstFreeSlot(tx, characterId, 'storage', city),
+  });
+}

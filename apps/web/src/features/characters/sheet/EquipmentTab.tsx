@@ -314,9 +314,15 @@ export function EquipmentTab({
               </>
             ) : (
               <>
-                <span className="muted small">
-                  Click to select · Shift + click for a row · drag to move or equip · double-click
-                  to equip or use · right click for more
+                {/* Request #185: the controls on hover, not as a line of text. */}
+                <span
+                  className="help-dot"
+                  tabIndex={0}
+                  role="note"
+                  aria-label="How to use the bag"
+                  title="Click to select · Shift + click for a row · drag to move or equip · double-click to equip or use · right click for more"
+                >
+                  ?
                 </span>
                 <button
                   className="btn btn-sm btn-ghost"

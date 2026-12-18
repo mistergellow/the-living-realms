@@ -1,4 +1,3 @@
-import type { DerivedStatsDto, PlanActionInput } from '@realms/shared';
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
@@ -11,72 +10,26 @@ import {
   effectsAtLevel,
   COMBAT_RULES,
   computeStats,
-  createEncounter,
   getAbility,
   planAction,
   positionCheck,
   rankOf,
   setReady,
   type CombatState,
-  type EngineResult,
-  type PartyMemberInput,
-  type RiftRoomDef,
 } from '../src/index.js';
 
 /* Request #97: C2 (positions and movement) and C4 (statuses with their own rules). */
 
-const appearance = { version: 1, color: '#c0392b', emblem: 'circle' } as const;
-const attributes = { might: 9, agility: 6, precision: 5, endurance: 9, intellect: 5, will: 5 };
-const baseStats = computeStats(attributes).stats;
-const member = (
-  id: string,
-  slot: number,
-  abilityIds: string[],
-  over: Partial<DerivedStatsDto> = {},
-): PartyMemberInput => {
-  const stats = { ...baseStats, critChance: 0, ...over };
-  return {
-    characterId: id,
-    name: id,
-    appearance,
-    attributes,
-    stats,
-    abilityIds,
-    hp: stats.maxHp,
-    mana: stats.maxMana,
-    slot,
-  };
-};
-const room = (enemies: RiftRoomDef['enemies']): RiftRoomDef => ({ name: 'Test', enemies });
-const fight = (party: PartyMemberInput[], enemies: RiftRoomDef['enemies']) => {
-  const s = createEncounter({
-    party,
-    room: room(enemies),
-    roomIndex: 0,
-    isLastRoom: false,
-    seed: 7,
-  });
-  for (const c of s.combatants) {
-    c.stats = { ...c.stats, critChance: 0 };
-    c.focus = 8;
-    if (c.side === 'enemies') {
-      c.intents = [];
-      c.hp = c.maxHp = 500;
-    }
-  }
-  return s;
-};
-const ok = (r: EngineResult) => {
-  if (!r.ok) throw new Error(r.reason);
-  return r.state;
-};
-const plan = (s: CombatState, id: string, a: Omit<PlanActionInput, 'type'>) =>
-  ok(planAction(s, id, { type: 'plan', ...a }));
-const unit = (s: CombatState, id: string) => s.combatants.find((c) => c.id === id)!;
-const foes = (s: CombatState) => s.combatants.filter((c) => c.side === 'enemies');
-const lastDamageTo = (s: CombatState, id: string) =>
-  [...s.log].reverse().find((l) => l.t === 'damage' && l.targetId === id) as
-    { amount: number; crit: boolean } | undefined;
+import {
+  attributes,
+  fight,
+  foes,
+  lastDamageTo,
+  member,
+  ok,
+  plan,
+  unit,
+} from './helpers/combat-fixture.js';
 
 describe('C2 — positions', () => {
   it('rank counts only the heroes standing: alone you are always in front', () => {
@@ -116,6 +69,7 @@ describe('C2 — positions', () => {
     s = plan(s, 'p:a', { abilityId: 'stagger', targetColumn: 'front' });
     expect(unit(s, archer!).slot).toBe(1);
     unit(s, archer!).isBoss = true;
+    unit(s, 'p:a').cooldowns = {}; // request #184: test the boss rule, not the cooldown
     s = plan(s, 'p:a', { abilityId: 'skewer', targetColumn: 'second' });
     expect(unit(s, archer!).slot).toBe(1);
   });
@@ -164,12 +118,41 @@ describe('C4 — statuses with their own rules', () => {
     unit(s, 'p:a').mana = 99;
     for (let i = 0; i < COMBAT_RULES.freezeAtChill; i++) {
       unit(s, 'p:a').focus = 8;
+      unit(s, 'p:a').cooldowns = {};
       s = plan(s, 'p:a', { abilityId: 'frost_nova' });
     }
     const husk = foes(s)[0]!;
     expect(husk.statuses.some((x) => x.id === 'frozen')).toBe(true);
     s = ok(setReady(s, 'p:a'));
     expect(unit(s, husk.id).stunned).toBe(true);
+  });
+
+  it('after a Frozen round the unit is Steadfast and cannot freeze again at once (no freeze-lock)', () => {
+    let s = fight(
+      [member('a', 0, ['frost_nova'], { maxMana: 99 })],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    unit(s, 'p:a').mana = 99;
+    const freeze = () => {
+      for (let i = 0; i < COMBAT_RULES.freezeAtChill; i++) {
+        unit(s, 'p:a').focus = 8;
+        unit(s, 'p:a').cooldowns = {};
+        s = plan(s, 'p:a', { abilityId: 'frost_nova' });
+      }
+    };
+    freeze();
+    const husk = foes(s)[0]!;
+    s = ok(setReady(s, 'p:a'));
+    expect(unit(s, husk.id).stunned).toBe(true);
+    expect(unit(s, husk.id).statuses.some((x) => x.id === 'stun_immune')).toBe(true);
+    // Chilled again right away: it stays Chilled but does not freeze solid.
+    unit(s, husk.id).statuses = unit(s, husk.id).statuses.filter((x) => x.id !== 'frozen');
+    freeze();
+    freeze();
+    expect(unit(s, husk.id).statuses.some((x) => x.id === 'frozen')).toBe(false);
+    // …and the Chill stops just short of freezing, so it cannot starve all Focus.
+    const chill = unit(s, husk.id).statuses.find((x) => x.id === 'chill');
+    expect(chill?.value).toBe(COMBAT_RULES.freezeAtChill - 1);
   });
 
   it('Mark makes the next hit a critical hit and is used up', () => {
@@ -400,6 +383,7 @@ describe('request #139 — skills that build and pay off', () => {
     s = plan(s, 'p:a', { abilityId: 'last_stand' });
     const a = unit(s, 'p:a');
     expect(a.statuses.find((x) => x.id === 'rage')?.turns).toBeGreaterThanOrEqual(99);
-    expect(a.statuses.some((x) => x.id === 'last_stand')).toBe(true);
+    // Request #184: Last Stand now holds you up at 1 health for the round (a Lifeline on yourself).
+    expect(a.statuses.some((x) => x.id === 'lifeline')).toBe(true);
   });
 });

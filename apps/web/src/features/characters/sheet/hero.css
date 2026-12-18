@@ -226,17 +226,10 @@
 .hero-stat-group {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-}
-.hero-stat-title {
-  grid-column: 1 / -1;
-}
-.hero-stat-group {
-  display: flex;
-  flex-direction: column;
   gap: 0.2rem;
 }
 .hero-stat-title {
+  grid-column: 1 / -1;
   font-family: var(--font-title, var(--font-display));
   font-size: 0.68rem;
   letter-spacing: 0.14em;

@@ -2,6 +2,7 @@ import { useParams } from 'react-router';
 import { Page } from '../../shared/ui/Page';
 import { FormError } from '../../shared/ui/FormError';
 import { useProfessionProfile } from './api';
+import { ProfessionIcon } from './ProfessionIcon';
 import { plural, PROFESSION_SECTIONS, RankLadder } from './ProfessionsPage';
 import './professions.css';
 
@@ -21,18 +22,19 @@ export function InspectPage() {
       {p && (
         <div className="prof-cols">
           {PROFESSION_SECTIONS.map((s) => (
-            <section key={s.category} className="panel stack">
+            <section key={s.category} className="panel stack prof-profile">
               <div className="panel-title">{s.title}</div>
               {p.professions
                 .filter((x) => x.category === s.category)
                 .map((x) => (
                   <article key={x.id} className="prof-card" data-testid={`profile-${x.id}`}>
                     <div className="row">
+                      <ProfessionIcon id={x.id} category={x.category} />
                       <strong>{x.name}</strong>
                       <span className="spacer" />
                       <span className="prof-level">{x.rankName}</span>
                     </div>
-                    <RankLadder rank={x.rank} />
+                    <RankLadder rank={x.rank} compact />
                     <div className="prof-bar">
                       <i style={{ width: `${Math.round(x.progress * 100)}%` }} />
                     </div>

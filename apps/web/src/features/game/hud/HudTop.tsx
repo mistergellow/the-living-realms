@@ -126,7 +126,7 @@ function ApBar() {
             {shown ?? '—'}
             {ap && <span className="tb-ap-max">/{ap.max}</span>}
           </strong>
-          <em>Action points</em>
+          <em className="sr-only">Action points</em>
         </span>
       </div>
       <Floater f={float} unit=" AP" />
@@ -180,7 +180,7 @@ function HpBar({ health }: { health: HealthDto | undefined }) {
             {shown ?? '—'}
             {health && <span className="tb-ap-max">/{health.max}</span>}
           </strong>
-          <em>Health</em>
+          <em className="sr-only">Health</em>
         </span>
       </div>
       <Floater f={float} unit=" HP" />
@@ -395,14 +395,15 @@ export function HudTop(props: {
             <Icon name="coin" />
             <strong data-testid="top-gold">{gold.shown ?? '—'}</strong>
             <Floater f={gold.float} />
-            <em>gold</em>
+            <em className="sr-only">gold</em>
           </span>
         </div>
       </div>
 
       <span className="spacer" />
 
-      <span className="tb-world" title={props.worldName}>
+      {/* Request #185: the player count and tick are for screen readers only. */}
+      <span className="tb-world sr-only" title={props.worldName}>
         {props.online} online
         {props.tick !== null && <span data-testid="world-tick"> · tick {props.tick}</span>}
       </span>

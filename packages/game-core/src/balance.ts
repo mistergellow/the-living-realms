@@ -42,6 +42,21 @@ export const BUDGET_RULES = {
     intangible: 12,
     ritual: 6,
     fuse: 4,
+    // request #184
+    staggered: 9,
+    silenced: 8,
+    lifeline: 10,
+    prism: 7,
+    coordinated: 8,
+    haste: 8,
+    slowed: 5,
+    braced: 5,
+    /** Percent statuses, per percent per turn. */
+    challengedPerPct: 0.15,
+    wardPerPct: 0.12,
+    empoweredPerPct: 0.3,
+    /** Mirror: per hit it makes miss. */
+    mirrorPerHit: 6,
     /** Strength: per point per turn. */
     strengthPerPoint: 1.3,
     /** Thorns / regen: per point per turn. */
@@ -78,6 +93,20 @@ export const BUDGET_RULES = {
   ragePerPoint: 2,
   lastStandPerPct: 0.6,
   opportunistPerPoint: 6,
+  /**
+   * Request #184: a skill on cooldown cannot be used every round, so it gives
+   * this much more value per point of cost for each round of cooldown. Once
+   * per fight counts as `oncePerFightRounds` of cooldown.
+   */
+  cooldownPct: 12,
+  oncePerFightRounds: 5,
+  /** Request #184: values of the new effects. */
+  neighbour: 1.8,
+  fromBlockAssumed: 10,
+  missingHpAssumed: 25,
+  revivePerPct: 0.8,
+  selfDamagePerPoint: 0.6,
+  selfDamagePerPct: 0.5,
 } as const;
 
 /**
@@ -148,6 +177,14 @@ function statusValue(raw: Extract<AbilityEffect, { kind: 'status' }>): number {
       return v * e.turns * S.thornsPerPoint;
     case 'regen':
       return v * e.turns * S.regenPerPoint;
+    case 'challenged':
+      return v * e.turns * S.challengedPerPct;
+    case 'ward':
+      return v * e.turns * S.wardPerPct;
+    case 'empowered':
+      return v * e.turns * S.empoweredPerPct;
+    case 'mirror':
+      return v * S.mirrorPerHit;
     default:
       return (S as Record<string, number>)[e.status] ?? 4;
   }
@@ -162,7 +199,11 @@ export function abilityValue(a: AbilityDef): number {
     switch (e.kind) {
       case 'damage': {
         // Request #139: weapon bursts against a typical weapon hit.
-        const base = e.weaponPct ? (BUDGET_RULES.referenceWeaponHit * e.weaponPct) / 100 : avg(e);
+        const base = e.fromBlock
+          ? BUDGET_RULES.fromBlockAssumed
+          : e.weaponPct
+            ? (BUDGET_RULES.referenceWeaponHit * e.weaponPct) / 100
+            : avg(e);
         let d = base * n * reach;
         if (e.consume) {
           const c = e.consume;
@@ -176,17 +217,36 @@ export function abilityValue(a: AbilityDef): number {
         if (e.bonusVs) d *= BUDGET_RULES.bonusVs;
         if (e.bonusVsBlock) d *= BUDGET_RULES.bonusVsBlock;
         if (e.gainFocus) d += e.gainFocus * BUDGET_RULES.perFocus;
+        if (e.healLowestAllyPct)
+          d += ((base * e.healLowestAllyPct) / 100) * BUDGET_RULES.healPerPoint * n;
         v += d;
         break;
       }
       case 'status':
-        v += statusValue(e) * n;
+        v += statusValue(e) * n * (e.neighbour ? BUDGET_RULES.neighbour : 1);
         break;
       case 'block':
-        v += avg(e) * BUDGET_RULES.blockPerPoint * n;
+        v += avg(e) * BUDGET_RULES.blockPerPoint * n * (e.neighbour ? BUDGET_RULES.neighbour : 1);
         break;
-      case 'heal':
-        v += avg(e) * BUDGET_RULES.healPerPoint * n;
+      case 'heal': {
+        const missing = ((e.missingPct ?? 0) * BUDGET_RULES.missingHpAssumed) / 100;
+        v +=
+          (avg(e) + missing) *
+          BUDGET_RULES.healPerPoint *
+          n *
+          (e.neighbour ? BUDGET_RULES.neighbour : 1);
+        break;
+      }
+      case 'focus':
+        v += e.amount * BUDGET_RULES.perFocus * n;
+        break;
+      case 'revive':
+        v += e.pct * BUDGET_RULES.revivePerPct;
+        break;
+      case 'selfDamage':
+        v -=
+          (e.amount ?? 0) * BUDGET_RULES.selfDamagePerPoint +
+          (e.pct ?? 0) * BUDGET_RULES.selfDamagePerPct;
         break;
       case 'swap':
         v += BUDGET_RULES.swap;
@@ -209,5 +269,13 @@ export function abilityValue(a: AbilityDef): number {
 export const abilityCost = (a: AbilityDef) =>
   a.focusCost * BUDGET_RULES.perFocus + a.manaCost * BUDGET_RULES.perMana;
 
-/** Value given per value paid: 1 = exactly on budget. */
-export const budgetRatio = (a: AbilityDef) => abilityValue(a) / Math.max(1, abilityCost(a));
+/** Request #184: how much more value per cost a cooldown earns (1 = none). */
+export const cooldownFactor = (a: AbilityDef) =>
+  1 +
+  ((a.oncePerFight ? BUDGET_RULES.oncePerFightRounds : (a.cooldown ?? 0)) *
+    BUDGET_RULES.cooldownPct) /
+    100;
+
+/** Value given per value paid (cooldown counted): 1 = exactly on budget. */
+export const budgetRatio = (a: AbilityDef) =>
+  abilityValue(a) / Math.max(1, abilityCost(a)) / cooldownFactor(a);

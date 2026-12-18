@@ -14,6 +14,12 @@ import {
   abilityMultipliers,
   asBaseAttributes,
   availableAbilities,
+  abilityValue,
+  canUseNow,
+  previewHit,
+  getSkill,
+  SKILLS,
+  shineActive,
   rollItemAffixes,
   Rng,
   availableRooms,
@@ -31,8 +37,6 @@ import {
   RIFT_THEMES,
   themedRift,
   type RiftDef,
-  abilityElement,
-  elementFactor,
   positionCheck,
   POSITION_RULES,
   reservedBy,
@@ -190,6 +194,16 @@ const ARMOR_SETS: Record<GearProfile['armor'], Array<[string, 'head' | 'body' | 
   ],
 };
 let gearSeed = 1;
+/** Request #184 (SIM=skills): picks the prepared skills of a hero (null = none). */
+let SKILL_PICKS: ((attributes: Attributes, index: number) => string[]) | null = null;
+let SKILL_PICKS_LOG: string[][] | null = null;
+/** Request #184 (SIM=skills): per skill, rounds it was ready / used, runs prepared / won. */
+const SKILL_STATS = new Map<string, { ready: number; used: number; runs: number; wins: number }>();
+const skillStat = (id: string) => {
+  let st = SKILL_STATS.get(id);
+  if (!st) SKILL_STATS.set(id, (st = { ready: 0, used: 0, runs: 0, wins: 0 }));
+  return st;
+};
 /** Request #154 (A190): the gear a hero is expected to have at each tier (1 … 5). */
 const EXPECTED_GEAR = [
   { level: 0, affixes: 0 },
@@ -222,7 +236,11 @@ function party(names: string[]): Array<Omit<RunMember, 'conditions' | 'left'>> {
       ...(build.off ? [piece('o', build.off, 'offHand', false)] : []),
     ];
     const { stats, attributes } = computeStats(build.attributes, items);
-    const abilityIds = availableAbilities(items).map((a) => a.ability.id);
+    const abilityIds = [
+      ...availableAbilities(items).map((a) => a.ability.id),
+      // Request #184 (SIM=skills): the skills this hero prepared.
+      ...(SKILL_PICKS?.(build.attributes, i) ?? []),
+    ];
     const backline = [
       'aimed_shot',
       'staff_strike',
@@ -257,33 +275,70 @@ const has = (t: Combatant, id: string) => t.statuses.some((s) => s.id === id);
 let dragging = false;
 let biggest = 0;
 
+const ONE_TARGET = { side: 'ally', reach: 'any', area: 'single' } as const;
+
+/** Request #184: the damage the enemies' intents will really deal to a unit. */
+const incomingTo = (state: CombatState, id: string) =>
+  state.combatants
+    .filter((e) => e.side === 'enemies' && !e.downed)
+    .flatMap((e) => e.intents.flatMap((it) => it.preview ?? []))
+    .filter((p) => p.targetId === id)
+    .reduce((n, p) => n + p.amount, 0);
+
 function score(
   a: AbilityDef,
   targets: Combatant[],
   canBlock: boolean,
-  threatened: boolean,
+  incoming: number,
+  state: CombatState,
+  me: Combatant,
 ): number {
   let v = 0;
-  for (const t of targets)
-    for (const e of a.effects) {
-      if (e.kind === 'damage') {
-        const mark = has(t, 'mark') ? 1.25 : 1;
-        const synergy = e.bonusVs && has(t, e.bonusVs.status) ? e.bonusVs.multiplier : 1;
-        const finisher = t.hp < avg(e) * 2 ? 1.5 : 1;
-        // A long fight: go for the strongest foe (e.g. the boss that keeps summoning).
-        const focusBig = dragging && t.maxHp >= biggest ? 2 : 1;
-        // Request #99 (C3): weaknesses and resistances.
-        const el = elementFactor(t.family, abilityElement(a.id)).factor;
-        v += (avg(e) * mark * synergy * finisher * focusBig * el) / (t.block > 0 ? 2 : 1);
-      }
-      if (e.kind === 'status' && !has(t, e.status) && t.hp >= t.maxHp * 0.35)
-        // Request #97: statuses with no number (Vulnerable, Shock, Guard…) count as a small edge.
-        v += e.status === 'mark' || e.status === 'weaken' || !e.value ? 3 : e.value * e.turns * 0.7;
-      if (e.kind === 'heal' && t.hp < t.maxHp * 0.5) v += avg(e) * 3;
-      if (e.kind === 'block' && canBlock && threatened)
-        v += avg(e) * (t.hp < t.maxHp * 0.6 ? 1.6 : 0.9);
+  // Request #184: a shine that does not depend on the target is checked once.
+  for (const t of targets) {
+    const shine = a.shines && shineActive(state, me, a, t) ? a.shines : undefined;
+    const mult = shine?.multiplier ?? 1;
+    let tv = 0;
+    // Request #184: damage from the engine's own preview (weapon %, shines,
+    // payoffs, COMBO, weaknesses, Dodge…), not from a guess.
+    let dmg = 0;
+    if (t.side === 'enemies' && a.effects.some((e) => e.kind === 'damage')) {
+      dmg = previewHit(state, me, a, t);
+      const finisher = dmg >= t.hp ? 1.5 : 1;
+      // A long fight: go for the strongest foe (e.g. the boss that keeps summoning).
+      const focusBig = dragging && t.maxHp >= biggest ? 2 : 1;
+      dmg *= finisher * focusBig;
     }
-  return v / a.focusCost;
+    for (const e of a.effects) {
+      if (e.kind === 'status' && !has(t, e.status) && t.hp >= t.maxHp * 0.35) {
+        // Request #184: stopping a heavy hit is worth what it would have dealt.
+        const stops = ['stun', 'staggered', 'silenced', 'frozen'].includes(e.status);
+        const hits =
+          t.intents?.reduce(
+            (n, it) => n + (it.preview ?? []).reduce((m, p) => m + p.amount, 0),
+            0,
+          ) ?? 0;
+        // Other statuses: what the budget says they are worth on one target.
+        tv +=
+          stops && t.side === 'enemies'
+            ? Math.max(3, hits * 0.6)
+            : abilityValue({ ...a, targeting: ONE_TARGET, effects: [e] }) * 0.7;
+      }
+      if (e.kind === 'heal' && t.hp < t.maxHp * 0.5)
+        tv += (avg(e) + ((e.missingPct ?? 0) * (t.maxHp - t.hp)) / 100) * 3;
+      const coming = t.id === me.id ? incoming : incomingTo(state, t.id);
+      if (e.kind === 'block' && canBlock && coming > t.block)
+        tv += Math.min(avg(e), coming - t.block) * (t.hp < t.maxHp * 0.6 ? 1.6 : 0.9);
+      if (e.kind === 'focus' && t.id !== me.id) tv += e.amount * 5;
+      // Request #184: Shield Slam spends the Dodge that was keeping you safe.
+      if (e.kind === 'damage' && e.fromBlock) tv -= Math.min(me.block, incoming) * 2.5;
+      if (e.kind === 'revive' && t.downed) tv += 60;
+      if (e.kind === 'selfDamage')
+        tv -= (e.amount ?? (me.maxHp * (e.pct ?? 0)) / 100) * (me.hp < me.maxHp * 0.4 ? 3 : 0.5);
+    }
+    v += dmg + tv * mult + (shine?.effects ? 6 : 0);
+  }
+  return v / Math.max(1, a.focusCost);
 }
 
 /** Greedy planner: each player plans the best actions per Focus, then confirms. */
@@ -300,18 +355,29 @@ function planRound(run: RunState): RunState {
   for (const m of s.party) {
     const id = `p:${m.characterId}`;
     let blocks = 0;
+    const used = new Set<string>();
+    if (SKILL_PICKS) {
+      const me = c().combatants.find((u) => u.id === id);
+      if (me && !me.downed && !me.stunned)
+        for (const abilityId of me.abilityIds) {
+          const a = getSkill(abilityId);
+          if (a && canUseNow(me, a).ok && a.focusCost <= me.focus && a.manaCost <= me.mana)
+            skillStat(a.id).ready++;
+        }
+    }
     for (let guard = 0; guard < 10; guard++) {
       const me = c().combatants.find((u) => u.id === id);
       if (!me || me.downed || me.stunned || c().phase !== 'planning') break;
       const left = me.focus - reservedBy(c(), id).focus;
       const mana = me.mana - reservedBy(c(), id).mana;
-      const threatened = c().combatants.some(
-        (e) => e.side === 'enemies' && e.intents.some((it) => it.targetIds.includes(id)),
-      );
+      // Request #184: the real damage coming (intent previews), not just "threatened".
+      const incoming = incomingTo(c(), id);
       let best: { value: number; action: PlanActionInput; block: boolean } | null = null;
       for (const abilityId of me.abilityIds) {
         const a = getAbility(abilityId)!;
         if (a.id === 'swap_position' || a.focusCost > left || a.manaCost > mana) continue;
+        // Request #184: cooldowns and once-per-fight.
+        if (!canUseNow(me, a).ok) continue;
         // Request #97 (C2): only what can be used from here; ranged is weak from the front.
         const pos = positionCheck(c(), me, a);
         if (!pos.ok) continue;
@@ -323,7 +389,7 @@ function planRound(run: RunState): RunState {
               ? [{ targets: validTargets(c(), me, a) }]
               : validTargets(c(), me, a).map((t) => ({ targets: [t], targetId: t.id }));
         for (const o of options) {
-          const value = score(a, o.targets, blocks < 2, threatened) * posFactor;
+          const value = score(a, o.targets, blocks < 2, incoming, c(), me) * posFactor;
           if (value > 0 && (!best || value > best.value))
             best = {
               value,
@@ -337,7 +403,10 @@ function planRound(run: RunState): RunState {
       if (!r.ok) break;
       s = r.state;
       if (best.block) blocks++;
+      if (SKILL_PICKS && best.action.type === 'plan' && getSkill(best.action.abilityId))
+        used.add(best.action.abilityId);
     }
+    for (const u of used) skillStat(u).used++;
   }
   for (const m of s.party) {
     if (s.phase !== 'combat' || c().phase !== 'planning') break;
@@ -437,7 +506,106 @@ function simulate(names: string[], runs = RUNS) {
   };
 }
 
-if (process.env.SIM === 'gear') {
+if (process.env.SIM === 'skills') {
+  // Request #184: every hero prepares 8 random skills its BASE attributes allow
+  // (seeded). Per skill: how often it is used when ready (target 2–25 %) and
+  // the win rate with it prepared against without (target within ±8 points).
+  rotate = true;
+  const runs = Number(process.env.RUNS ?? 2000);
+  const tier = Number(process.env.TIER ?? 1);
+  if (tier !== 1)
+    TIER1.splice(0, TIER1.length, ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)));
+  const live = Object.values(SKILLS) as Array<{ id: string; requirements?: Partial<Attributes> }>;
+  let pickSeed = 1;
+  SKILL_PICKS = (attributes) => {
+    const ok = live.filter((sk) =>
+      Object.entries(sk.requirements ?? {}).every(
+        ([k, v]) => attributes[k as keyof Attributes] >= (v ?? 0),
+      ),
+    );
+    // NOSKILLS=1: the same runs without skills, to compare.
+    if (process.env.NOSKILLS) return [];
+    const rng = new Rng(pickSeed++ * 7919);
+    const pool = [...ok];
+    const out: string[] = [];
+    while (out.length < 8 && pool.length) out.push(pool.splice(rng.int(pool.length), 1)[0]!.id);
+    SKILL_PICKS_LOG?.push(out);
+    return out;
+  };
+  const names = (process.env.ONLY?.split(',') ?? Object.keys(BUILDS)).filter((b) => BUILDS[b]);
+  // Win counts by build, overall and with each skill (skills follow attributes,
+  // so they are compared inside the same build).
+  const byBuild = new Map<string, { runs: number; wins: number }>();
+  const withSkill = new Map<string, { runs: number; wins: number }>();
+  const key = (b: string, id: string) => `${b}|${id}`;
+  const bump = (m: Map<string, { runs: number; wins: number }>, k: string, won: boolean) => {
+    const v = m.get(k) ?? { runs: 0, wins: 0 };
+    v.runs++;
+    if (won) v.wins++;
+    m.set(k, v);
+  };
+  let wins = 0;
+  // GROUP=3: parties of three random builds (the skills meant for allies).
+  const size = Number(process.env.GROUP ?? 1);
+  for (let seed = 1; seed <= runs; seed++) {
+    const team = Array.from({ length: size }, (_, i) => names[(seed * (i + 7)) % names.length]!);
+    const picked: string[][] = [];
+    SKILL_PICKS_LOG = picked;
+    const r = playRun(team, seed);
+    if (r.won) wins++;
+    const build = size === 1 ? team[0]! : 'group';
+    bump(byBuild, build, r.won);
+    for (const id of new Set(picked.flat())) {
+      skillStat(id).runs++;
+      if (r.won) skillStat(id).wins++;
+      bump(withSkill, key(build, id), r.won);
+    }
+  }
+  /** Win rate with the skill minus without it, inside each build, weighted by runs with it. */
+  const delta = (id: string) => {
+    let n = 0;
+    let d = 0;
+    for (const [b, all] of byBuild) {
+      const w = withSkill.get(key(b, id));
+      if (!w || w.runs === all.runs) continue;
+      d += w.runs * (w.wins / w.runs - (all.wins - w.wins) / (all.runs - w.runs));
+      n += w.runs;
+    }
+    return n ? d / n : 0;
+  };
+  console.log(
+    `skills, tier ${tier}, ${runs} ${size === 1 ? 'solo' : `group of ${size}`} runs: win ${Math.round((wins / runs) * 100)}%`,
+  );
+  console.log(
+    'skill'.padEnd(20),
+    'cd'.padStart(4),
+    'used when ready'.padStart(16),
+    'prepared'.padStart(9),
+    'win with'.padStart(9),
+    'delta'.padStart(6),
+  );
+  const rows = [...SKILL_STATS.entries()].map(([id, st]) => ({
+    id,
+    st,
+    cd: getSkill(id)?.oncePerFight ? 'once' : String(getSkill(id)?.cooldown ?? 0),
+    pick: st.used / Math.max(1, st.ready),
+    win: st.wins / Math.max(1, st.runs),
+    delta: delta(id),
+  }));
+  for (const r of rows.sort((a, b) => b.delta - a.delta)) {
+    // The 25 % ceiling only matters without a cooldown (a cooldown already stops spam).
+    const flag =
+      r.pick < 0.02 || (r.cd === '0' && r.pick > 0.25) || Math.abs(r.delta) > 0.08 ? ' !' : '';
+    console.log(
+      r.id.padEnd(20),
+      r.cd.padStart(4),
+      `${(r.pick * 100).toFixed(1)}%`.padStart(16),
+      String(r.st.runs).padStart(9),
+      `${Math.round(r.win * 100)}%`.padStart(9),
+      `${r.delta >= 0 ? '+' : ''}${Math.round(r.delta * 100)}`.padStart(6) + flag,
+    );
+  }
+} else if (process.env.SIM === 'gear') {
   // Request #154: weapons × armour × upgrades/bonuses × tiers. Solo = the
   // average of a spread of builds; group = sword+shield, bow, tome.
   rotate = true; // every theme of the tier, in turn
@@ -470,11 +638,7 @@ if (process.env.SIM === 'gear') {
     GEAR = g;
     const cells: string[] = [];
     for (const tier of tiers) {
-      TIER1.splice(
-        0,
-        TIER1.length,
-        ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
-      );
+      TIER1.splice(0, TIER1.length, ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)));
       const wins = sample.map((b) => simulate([b], runs).win);
       const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
       const grp = Math.round(simulate(['sword+shield', 'bow', 'tome+talisman'], runs).win * 100);
@@ -500,11 +664,7 @@ if (process.env.SIM === 'gear') {
   for (const tier of (process.env.TIERS ?? '1,2,3,4,5').split(',').map(Number)) {
     const e = EXPECTED_GEAR[tier - 1]!;
     GEAR = { label: `T${tier}`, armor: 'medium', level: e.level, affixes: e.affixes };
-    TIER1.splice(
-      0,
-      TIER1.length,
-      ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
-    );
+    TIER1.splice(0, TIER1.length, ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)));
     const wins = sample.map((b) => simulate([b], runs).win);
     const solo = Math.round((wins.reduce((a, b) => a + b, 0) / wins.length) * 100);
     const duo = simulate(['sword+shield', 'bow'], runs);
@@ -561,11 +721,7 @@ if (process.env.SIM === 'gear') {
   const only = process.env.ONLY?.split(',');
   const tier = Number(process.env.TIER ?? 1);
   if (tier !== 1)
-    TIER1.splice(
-      0,
-      TIER1.length,
-      ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)),
-    );
+    TIER1.splice(0, TIER1.length, ...Object.values(RIFT_THEMES).map((t) => themedRift(t, tier)));
   const solo = Object.keys(BUILDS)
     .filter((b) => !only || only.includes(b))
     .map((b) => {
