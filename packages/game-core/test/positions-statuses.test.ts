@@ -127,6 +127,34 @@ describe('C4 — statuses with their own rules', () => {
     expect(unit(s, husk.id).stunned).toBe(true);
   });
 
+  it('after a Frozen round the unit is Steadfast and cannot freeze again at once (no freeze-lock)', () => {
+    let s = fight(
+      [member('a', 0, ['frost_nova'], { maxMana: 99 })],
+      [{ enemy: 'rift_husk', slot: 0 }],
+    );
+    unit(s, 'p:a').mana = 99;
+    const freeze = () => {
+      for (let i = 0; i < COMBAT_RULES.freezeAtChill; i++) {
+        unit(s, 'p:a').focus = 8;
+        unit(s, 'p:a').cooldowns = {};
+        s = plan(s, 'p:a', { abilityId: 'frost_nova' });
+      }
+    };
+    freeze();
+    const husk = foes(s)[0]!;
+    s = ok(setReady(s, 'p:a'));
+    expect(unit(s, husk.id).stunned).toBe(true);
+    expect(unit(s, husk.id).statuses.some((x) => x.id === 'stun_immune')).toBe(true);
+    // Chilled again right away: it stays Chilled but does not freeze solid.
+    unit(s, husk.id).statuses = unit(s, husk.id).statuses.filter((x) => x.id !== 'frozen');
+    freeze();
+    freeze();
+    expect(unit(s, husk.id).statuses.some((x) => x.id === 'frozen')).toBe(false);
+    // …and the Chill stops just short of freezing, so it cannot starve all Focus.
+    const chill = unit(s, husk.id).statuses.find((x) => x.id === 'chill');
+    expect(chill?.value).toBe(COMBAT_RULES.freezeAtChill - 1);
+  });
+
   it('Mark makes the next hit a critical hit and is used up', () => {
     let s = fight([member('a', 0, ['slash'])], [{ enemy: 'rift_husk', slot: 0 }]);
     const husk = foes(s)[0]!;

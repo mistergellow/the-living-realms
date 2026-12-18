@@ -385,6 +385,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A196 | Reinos, regras e armas (pedido #183)                             | Regras: Decay (Hollow) −1 de Dodge dos heróis a cada 2 rondas; Refraction (Crystal) cada golpe dá +1 de armadura ao alvo, até 6; Sacrifice (Cult) cada inimigo que cai dá +1 Strength aos outros; Tide (Drowned) a cada 5 rondas uma onda de 5 × força média dos inimigos e +1 Chill; Instability (Heart) a cada 3 rondas os heróis trocam de lugar. Escaladas: Hollow dano (+20 %/repetição), Crystal +3 Dodge, Cult +1 Strength, Drowned +1 Chill nos alvos, Heart +1 alvo (e o Rift Heart acelera +10 % por fase). Identidades: Husk horda +1 por Husk vivo; Hound ataca o herói mais ferido; Abomination devora Husks (cura 20 %, +2 Strength); Shard Spitter explode 5 na coluna da frente ao morrer; Fanatic mártir +2 Strength; Siren silenciada quando lhe batem. Força dos reinos (vida/força): Hollow 0,85, Crystal 1,1, Cult 0,75, Drowned 0,45/0,5, Heart 0,6/0,65 — simulação tier 1 a solo: 42 / 48 / 33 / 35 / 43 %. Armas: Espada **Riposte** (2 Focus: Dodge 4–5 e Riposte 8 durante 1 ronda; substitui Cleave), Besta **Reload & Pin** (2 Focus: 4–6, +1 Focus, Pinned 2 rondas = não muda de posição e perde/não ganha Intangible; substitui Piercing Bolt); poderes 1,1 e 1,2 | `content/realms/*/realm.ts` e `monsters.ts`, `COMBAT_RULES.escalationFlavours` (`combat/state.ts`), `ABILITY_POWER` (`content/ability-power.ts`)          |
 | A197 | Skills e combate 2 (pedido #184)                                 | **8 lugares** de skills mantêm-se; recarga 0–5 rondas; **60 skills, 12 por grupo** (catálogo do `docs/SKILLS_REDESIGN.md` §4); COMBO +50 % e +1 Focus; golpe pesado ≥ 25 % da vida do alvo; treinadores 200 ouro × nº de skills de treinador já aprendidas, sem reputação mínima                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A198 | Força dos heróis com skills (pedido #184)                        | Com 8 skills, solo tier 1 sobe de ~53 % para ~70–85 % e um trio ganha o tier 5 em ~83–88 % (17 % sem skills). Os tiers continuam afinados **sem skills**. Decidir quanto mais forte deve ser um herói com skills e se os tiers 3–5 contam com elas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| A199 | Congelar não pode prender um herói (pedido #185)                 | Provisório. Uma ronda Frozen dá "Steadfast" (`stun_immune`), como o Stun. Enquanto dura, o Chill acumula só até 2 (um abaixo de congelar). Antes, três Chill por ronda (Drowned Thrall) congelavam o herói em todas as rondas até morrer. Confirmar se esta é a regra pretendida |
 
 ---
 
@@ -4094,4 +4095,67 @@ isso seguimos a proposta: maquetas primeiro, código depois.
     teclas;
   - herói em "paper doll" com atributos em ícone + número.
 
-**Estado:** à espera da opinião do dono sobre as maquetas.
+**Passo 2 — aplicar ao jogo (2026-12-18).** O dono aceitou as maquetas, com
+uma condição: não estragar decisões artísticas já tomadas (ícones próprios,
+personagens em ossos com a armadura e os itens visíveis no corpo). Disse
+também que "algumas coisas ainda têm muito aspeto de browser". As maquetas
+usavam silhuetas provisórias; no jogo ficam os retratos, os riggings e os
+ícones pintados. Só mudou a "moldura" à volta.
+
+- Barra de baixo: passou a dock de ícones grandes, com tecla (C, M, H, K, G)
+  e nome ao passar o rato.
+- HUD de cima: sem "1 online · tick" e sem as palavras "Health", "Action
+  points" e "gold" (só para leitores de ecrã).
+- Cidade:
+  - a cena ocupa o ecrã inteiro, sem caixa à volta;
+  - nome em faixa ao centro, com a descrição no tooltip;
+  - objetivo e atividade numa linha clicável;
+  - estações em medalhões redondos em arco;
+  - chat recolhido num botão com a última frase.
+- Combate:
+  - Log e Abandon como botões redondos;
+  - temporizador redondo;
+  - regra do reino só com o nome;
+  - intenções em medalhão com número grande;
+  - dano a caminho em "−N" grande;
+  - habilidades maiores, sem nomes nem efeitos por baixo (estão no tooltip);
+  - "End turn" redondo;
+  - sem o próprio herói repetido à direita;
+  - log fechado invisível.
+- Ficha: a ajuda do saco passou a um "?" com tooltip.
+- Unificação: `station-bar` era usado para duas coisas (estações da cidade
+  e estação de um craft). O dos ofícios passou a `craft-station`.
+- Bug encontrado pela bateria de testes: congelamento permanente. O Drowned
+  Thrall aplica Chill três vezes por ronda, e o herói voltava a congelar todas
+  as rondas até morrer (o teste com 999 HP morreu na ronda 117).
+  - Correção: o Frozen passa a dar a mesma ronda de "Steadfast" que o Stun já
+    dava, e durante essa ronda o Chill pára um abaixo de congelar (A199,
+    provisório).
+  - Os testes de Rift do servidor, que falhavam ao acaso, passam agora 5 em 5.
+  - O teste "confirming the plan resolves the round" aceita que um Stun salte
+    uma ronda.
+- Verificação:
+  - `pnpm lint` 0 e `pnpm typecheck` 0;
+  - `pnpm test`: game-core 343, db 2, server 149, web 36, worker 3;
+  - e2e: 16 passaram, mais o de Rift numa segunda corrida (na primeira falhou
+    por causa do Chill, já corrigido); o de telemóvel continua a falhar
+    (mobile ignorado).
+
+**Ficheiros:**
+- `apps/web/src/features/game/{GameShell.tsx,HomePage.tsx,game.css,nav-hotkeys.ts}`
+- `apps/web/src/features/game/hud/HudTop.tsx`
+- `apps/web/src/features/combat/{CombatPage.tsx,combat.css}`
+- `apps/web/src/features/characters/sheet/EquipmentTab.tsx`
+- `apps/web/src/features/professions/{ProfessionsPage.tsx,professions.css}`
+- `apps/web/src/styles/{global.css,theme.css}`
+- `apps/web/test/nav-hotkeys.test.ts`
+- `packages/game-core/src/combat/engine.ts`
+- `packages/game-core/test/positions-statuses.test.ts`
+- `apps/server/test/rifts.test.ts`
+- `e2e/foundation.spec.ts`
+
+**Estado:** em curso. Falta:
+- passar o mesmo tratamento aos outros ecrãs (mapa do mundo, Rifts e portas,
+  People, mercado, ofícios, guilda);
+- fazer a revisão e unificação do código (há muito CSS repetido entre
+  `game.css`, `theme.css` e `global.css`).

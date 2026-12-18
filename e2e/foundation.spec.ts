@@ -90,7 +90,7 @@ test('register → create character → enter the world → log out → log in',
   await page.getByRole('link', { name: 'World', exact: true }).click();
   await expect(page).toHaveURL(/\/world$/);
   await expect(page.getByTestId('player-list')).toContainText(name);
-  await expect(page.getByTestId('world-tick')).toBeVisible();
+  await expect(page.getByTestId('world-tick')).toBeAttached();
   // The continent: you stand in the West capital (centre of the view).
   const canvas = page.locator('.world-map canvas');
   await expect(async () => {
@@ -146,6 +146,9 @@ test('players see each other in real time', async ({ browser }) => {
   await createCharacter(b, nameB);
 
   // Hex chat: both stand in the starting town and hear each other.
+  // Request #185: the chat is folded into a button until you open it.
+  await a.getByRole('button', { name: 'Chat', exact: true }).click();
+  await b.getByRole('button', { name: 'Chat', exact: true }).click();
   await a.getByLabel('Message').fill('Well met!');
   await a.getByRole('button', { name: 'Send' }).click();
   await expect(b.getByTestId('hex-chat-log')).toContainText(`${nameA}Well met!`);
@@ -174,6 +177,7 @@ test('face-to-face trade on the same hex (request #127)', async ({ browser }) =>
   await createCharacter(a, nameA);
   await register(b, `e2e-tb-${unique()}@example.com`);
   await createCharacter(b, nameB);
+  await a.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(a.getByTestId('hex-here')).toContainText(nameB);
   await a.getByTestId(`trade-${nameB}`).click();
   await expect(b.getByTestId('exchange-invite')).toContainText(nameA);
@@ -758,6 +762,8 @@ test('screens fit every screen size', async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await expect(page.getByTestId('unit-enemies').first()).toBeVisible();
     await expectFitsViewport(page);
+    // The canvas redraws after a resize; let it settle and the room banner fade.
+    await page.waitForTimeout(2500);
     await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-combat.png` });
   }
 });

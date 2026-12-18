@@ -150,8 +150,7 @@
 
 /* ---------- labels: true small caps instead of tracked capitals ---------- */
 :root .field label,
-:root .legend,
-:root .place-kind {
+:root .legend {
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 500;
@@ -269,31 +268,6 @@
   color: #f0a08c;
   border-color: rgb(155 29 20 / 0.7);
   background: rgb(60 10 6 / 0.6);
-}
-
-/* ---------- HUD placeholder: top plates, hub actions, bottom navigation ---------- */
-/* Hub actions: the icon sits in a square iron socket. */
-:root .game-nav {
-  background: var(--grain), linear-gradient(180deg, rgb(16 12 9 / 0.95), rgb(5 4 3 / 0.99));
-  border-top: 2px solid #2c251e;
-  box-shadow:
-    0 -1px 0 var(--ink),
-    0 -0.6rem 1.6rem rgb(0 0 0 / 0.7);
-}
-:root .nav-item {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  color: var(--text-muted);
-}
-:root .nav-item:hover {
-  color: var(--bone);
-}
-:root .nav-item.is-active {
-  color: var(--torch-hi);
-}
-:root .nav-item.is-active::after {
-  background: var(--blood-hi);
-  box-shadow: 0 0 0.6rem var(--blood-hi);
 }
 
 /* ---------- skill icons: square iron-framed plates (Darkest Dungeon) ---------- */
@@ -643,40 +617,6 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* Newcomer's next step on the hex screen. */
-.next-step {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-  border-color: rgb(155 29 20 / 0.7) !important;
-}
-.next-step-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  font-family: var(--font-title);
-  font-size: 1.4rem;
-  color: var(--bone);
-  background: var(--blood);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    0 0 0 3px #4b3f31;
-}
-.next-step-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-.next-step-text strong {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-}
-
 /*
  * Pages that are a plain stack of panels: panels keep their natural height
  * (no squashed panels with a scrollbar each). If the stack is taller than the
@@ -734,9 +674,6 @@
     flex-wrap: nowrap;
     gap: 0.3rem;
     padding: 0.4rem 0.4rem 0;
-  }
-  .next-step .muted {
-    display: none;
   }
 }
 

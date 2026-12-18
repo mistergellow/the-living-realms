@@ -1534,7 +1534,7 @@ fieldset.field {
   .prof-inspect {
     flex-wrap: wrap;
   }
-  .station-bar {
+  .craft-station {
     flex-wrap: wrap;
     overflow-x: visible;
   }
@@ -1582,4 +1582,18 @@ fieldset.field {
 .rank-badge[data-rank='S'] {
   background: linear-gradient(135deg, #ff7a66, #ffd66b);
   box-shadow: 0 0 0.5rem rgb(255 160 80 / 0.6);
+}
+
+/* Request #185: a round "?" whose tooltip holds the instructions. */
+.help-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--frame);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2b211a, #0c0907);
+  color: var(--gold-1);
+  font: 700 0.95rem var(--font-display);
+  cursor: help;
 }

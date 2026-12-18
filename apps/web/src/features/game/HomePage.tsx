@@ -202,13 +202,17 @@ export function HomePage() {
           <LocationScene scene={place.scene} rift={place.kind === 'rift'} />
         </div>
         <PlaceCast key={placeKey} characterId={characterId} hex={position} />
-        <header className="place-plate">
+        {/* Request #185: the name as a banner; the description and the
+            coordinates only on hover. */}
+        <header
+          className="place-plate"
+          title={`${place.description} (${position.q}, ${position.r})`}
+        >
           <h1 data-testid="place-name">{place.name}</h1>
           <span className="place-kind">
             {KIND_LABEL[place.kind]}
-            {place.region ? `, ${place.region}` : ''} ({position.q}, {position.r})
+            {place.region ? ` · ${place.region}` : ''}
           </span>
-          <p className="place-desc">{place.description}</p>
         </header>
 
         <div className="place-alerts">
@@ -250,9 +254,9 @@ export function HomePage() {
             />
           ))}
         </nav>
-      </div>
 
-      <HexChat hex={position} />
+        <HexChat hex={position} />
+      </div>
     </div>
   );
 }
@@ -359,13 +363,17 @@ function HexChat({ hex }: { hex: HexCoord }) {
     [players, hex.q, hex.r],
   );
   const [text, setText] = useState('');
+  // Request #185: the chat folds into a button (with the last line) so the
+  // scene has the screen; it opens over the scene.
+  const [open, setOpen] = useState(false);
   const logRef = useRef<HTMLOListElement>(null);
   const invite = useExchangeAction(selfId);
+  const last = chat.at(-1);
 
   useEffect(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [chat.length]);
+  }, [chat.length, open]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -375,10 +383,42 @@ function HexChat({ hex }: { hex: HexCoord }) {
     setText('');
   };
 
+  if (!open) {
+    return (
+      <div className="hex-chat-folded">
+        <button
+          type="button"
+          className="tb-ring-btn hex-chat-toggle"
+          aria-label="Chat"
+          aria-expanded={false}
+          title="Chat with everyone on this hex"
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="chat" />
+          {here.length > 1 && <span className="badge-dot">{here.length - 1}</span>}
+        </button>
+        {last && (
+          <span className="hex-chat-last" key={last.id}>
+            <span className="who">{last.name}</span> {last.text}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <section className="panel hex-chat" aria-label="Hex chat">
       <div className="panel-title">
         <span>Chat on this hex</span>
+        <button
+          type="button"
+          className="place-panel-close"
+          aria-label="Close chat"
+          aria-expanded
+          onClick={() => setOpen(false)}
+        >
+          ×
+        </button>
       </div>
       <div className="hex-chat-here" data-testid="hex-here">
         <Icon name="friends" />
@@ -465,19 +505,24 @@ function ActivityCard({ characterId }: { characterId: string }) {
   } else {
     return null;
   }
+  // Request #185: the same one-line tracker as the next step.
   return (
-    <section className="panel activity-card" aria-label="Current activity" data-testid="activity">
-      <div className="activity-title">{title}</div>
-      <div className="activity-row">
-        <span className="activity-icon" aria-hidden>
-          <Icon name="portal" />
-        </span>
-        <span className="activity-body">{body}</span>
-        <Link viewTransition={VIEW_TRANSITIONS} className="btn btn-primary btn-sm" to={action.to}>
-          {action.label}
-        </Link>
-      </div>
-    </section>
+    <Link
+      viewTransition={VIEW_TRANSITIONS}
+      className="next-step is-activity"
+      aria-label={`${title}. ${action.label}`}
+      data-testid="activity"
+      to={action.to}
+    >
+      <span className="next-step-mark" aria-hidden>
+        <Icon name="portal" />
+      </span>
+      <span className="next-step-text">
+        <strong>{title}</strong>
+        <span>{body}</span>
+      </span>
+      <span className="next-step-go">{action.label}</span>
+    </Link>
   );
 }
 
@@ -494,6 +539,7 @@ function NextStep({ characterId, atRift }: { characterId: string; atRift: boolea
     s.attributePoints > 0
       ? {
           title: `Spend your ${s.attributePoints} attribute points`,
+          hint: 'Open your hero',
           body: 'Make your hero stronger before the first fight. Might hits harder, Endurance keeps you standing.',
           to: '/hero',
           label: 'Open your hero',
@@ -501,28 +547,35 @@ function NextStep({ characterId, atRift }: { characterId: string; atRift: boolea
       : atRift
         ? {
             title: 'Enter the Rift',
+            hint: 'Alone or with a party',
             body: 'You stand at a Rift. Go in alone or gather a party, and pick your doors wisely.',
             to: '/rifts',
             label: 'Enter',
           }
         : {
             title: 'Find a Rift',
+            hint: 'Travel to a purple mark on the map',
             body: 'Rifts are where heroes earn gold, gear and reputation. Open the world map and travel to a Tier 1 Rift (purple marks).',
             to: '/world',
             label: 'Open the map',
           };
+  // Request #185: an objective tracker, one line; the whole thing is the link.
   return (
-    <section className="panel next-step" aria-label="Next step" data-testid="next-step">
+    <Link
+      viewTransition={VIEW_TRANSITIONS}
+      className="next-step"
+      aria-label={`Next step: ${step.title}. ${step.label}`}
+      title={step.body}
+      data-testid="next-step"
+      to={step.to}
+    >
       <span className="next-step-mark" aria-hidden>
-        !
+        <Icon name={s.attributePoints > 0 ? 'hero' : atRift ? 'portal' : 'compass'} />
       </span>
       <span className="next-step-text">
         <strong>{step.title}</strong>
-        <span className="muted">{step.body}</span>
+        <span>{step.hint}</span>
       </span>
-      <Link viewTransition={VIEW_TRANSITIONS} className="btn btn-primary btn-sm" to={step.to}>
-        {step.label}
-      </Link>
-    </section>
+    </Link>
   );
 }

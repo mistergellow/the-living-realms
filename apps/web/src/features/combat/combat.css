@@ -1451,3 +1451,342 @@
   font-size: 1.25em;
   color: #ffd2cc;
 }
+
+/* ======================================================================
+ * Request #185 — a game HUD, not a web page: big icons and numbers, the
+ * words in the tooltips. The painted icons and the rigs stay as they are.
+ * ==================================================================== */
+
+/* Top: the round in the middle, round icon buttons on the right. */
+.combat-where .muted {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+.realm-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.8rem;
+  border: 1px solid var(--arcane);
+  background: radial-gradient(circle at 50% 30%, rgb(61 42 90 / 0.9), rgb(20 13 32 / 0.9));
+  box-shadow: 0 0 0.8rem rgb(126 107 184 / 0.35);
+  font: 700 0.9rem var(--font-display);
+  cursor: help;
+}
+.realm-rule strong {
+  color: #d8c8ff;
+}
+.combat-tools {
+  gap: 0.6rem;
+}
+.timer {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 3px solid var(--torch);
+  border-radius: 50%;
+  background: radial-gradient(circle, #1a120c, #070504);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0.8rem rgb(208 145 47 / 0.35);
+  font: 800 1.15rem var(--font-display);
+  cursor: help;
+}
+.timer[data-low='true'] {
+  border-color: var(--blood-hi);
+}
+:root .tb-ring-btn.is-danger {
+  border-color: rgb(200 51 31 / 0.7);
+  color: #f0a08c;
+}
+
+/* Enemy intents: one round, glowing medallion per action (the painted
+   effect icon), a big number on it and the target under it. */
+.intent-card {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.intent-card .fx-icon {
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--ic);
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 16px color-mix(in srgb, var(--ic) 70%, transparent);
+}
+.intent-card[data-heavy] {
+  background: none;
+}
+.intent-card[data-heavy] .fx-icon {
+  width: 62px;
+  height: 62px;
+  box-shadow:
+    0 0 0 2px #000,
+    0 0 0 4px var(--torch-hi),
+    0 0 24px rgb(240 192 106 / 0.8);
+}
+.intent-card .ic-dmg {
+  margin-top: -0.75rem;
+  z-index: 1;
+}
+.intent-card .ic-dmg b {
+  font: 800 1.55rem/1 var(--font-title);
+  text-shadow:
+    0 0 4px #000,
+    0 2px 0 #000,
+    0 0 10px #000;
+}
+.intent-card .ic-dmg i {
+  font-size: 0.95rem;
+  text-shadow: 0 0 4px #000;
+}
+.intent-card .ic-name {
+  margin-top: 0.15rem;
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.7);
+  font: 700 0.72rem var(--font-display);
+}
+.intent-card .ic-target {
+  margin-top: 0.15rem;
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.7);
+  color: #ffb3a8;
+  font: 700 0.72rem var(--font-display);
+}
+.intent-card > .fx-sm {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.6rem;
+}
+.intent-card .intent-up {
+  position: absolute;
+  top: -0.3rem;
+  left: -0.5rem;
+}
+.intents {
+  gap: 0.6rem;
+  align-items: flex-end;
+}
+
+/* The bottom HUD: lighter, the battlefield shows through at the edges. */
+.combat-hud {
+  align-items: end;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 2.2fr) minmax(18rem, 1fr);
+  padding-top: 1.2rem;
+  background:
+    var(--grain),
+    linear-gradient(180deg, rgb(5 4 3 / 0), rgb(5 4 3 / 0.88) 28%, #050403 100%);
+  border-top: 0;
+  box-shadow: none;
+}
+.hud-portrait {
+  padding: 0;
+  border: 3px solid var(--torch);
+  border-radius: 50%;
+  overflow: hidden;
+  background: none;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 1.4rem rgb(208 145 47 / 0.35);
+}
+.hud-portrait > * {
+  border-radius: 50% !important;
+}
+.hud-name {
+  font-size: 1.5rem;
+  text-shadow: 0 2px 6px #000;
+}
+.me-bars .bar {
+  height: 1.25rem;
+  border-radius: 0.65rem;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.me-bars .bar > span {
+  border-radius: 0.65rem;
+}
+.me-bars .bar > em {
+  padding: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.25rem;
+}
+/* Focus: glowing diamonds. */
+.focus-pips {
+  gap: 0.4rem;
+  margin-top: 0.1rem;
+}
+.focus-pips i {
+  width: 0.85rem;
+  height: 0.85rem;
+  rotate: 45deg;
+  border: 2px solid var(--torch);
+}
+.focus-pips em {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.15rem;
+  margin-left: 0.5rem;
+  font: 700 0.95rem var(--font-display);
+  color: var(--bone);
+}
+.focus-gain {
+  margin-left: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+/* Incoming damage: a big red number with a sword. */
+.incoming {
+  align-self: flex-start;
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ff6a55;
+  font: 800 1.5rem/1 var(--font-title);
+  text-shadow: 0 2px 6px #000;
+}
+.incoming .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.incoming b {
+  font-size: inherit;
+  color: inherit;
+}
+.incoming i {
+  margin-left: 0.3rem;
+  color: #9fc0ff;
+  font: 700 0.85rem var(--font-display);
+}
+.incoming[data-safe='true'] {
+  background: none;
+  color: #9fd59a;
+  font-size: 1.1rem;
+}
+
+/* Skills: big framed icons; the name and effects live in the tooltip. */
+.action-slots {
+  gap: 0.85rem;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
+.ability-slot {
+  width: auto;
+}
+.slot-frame {
+  width: 5.2rem;
+  height: 5.2rem;
+  border-radius: 0.6rem;
+  overflow: visible;
+  border-width: 2px;
+  border-color: var(--frame);
+}
+.slot-frame > .ability-icon {
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+.ability-slot[aria-pressed='true'] {
+  translate: 0 -0.5rem;
+}
+.ability-slot .slot-name,
+.ability-slot .slot-fx {
+  display: none;
+}
+.slot-key {
+  top: -0.6rem;
+  left: -0.6rem;
+  right: auto;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 1px solid var(--iron-hi);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--text-muted);
+  font: 700 0.75rem var(--font-display);
+  text-shadow: none;
+}
+.slot-focus,
+.slot-mana {
+  bottom: -0.55rem;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  font: 800 0.8rem/1.3rem var(--font-display);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.7);
+}
+.slot-focus {
+  left: 50%;
+  translate: -50% 0;
+}
+.ability-slot:has(.slot-mana) .slot-focus {
+  left: 35%;
+}
+.slot-mana {
+  left: 65%;
+  right: auto;
+  translate: -50% 0;
+}
+.slot-cooldown {
+  border-radius: 0.45rem;
+  font: 800 2.6rem/1 var(--font-title);
+}
+.hud-turn {
+  min-height: 1.6rem;
+}
+
+/* End turn: a big round seal, always in the same place. */
+.end-turn {
+  width: 8.5rem;
+  height: 8.5rem;
+  padding: 0;
+  border: 4px solid var(--torch-hi) !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 50% 35%, var(--blood-hi), #5a0f0a 72%) !important;
+  box-shadow:
+    0 0 0 5px var(--ink),
+    0 0 2rem rgb(200 51 31 / 0.55) !important;
+  color: #fff !important;
+  font: 800 1.7rem/1 var(--font-title) !important;
+  text-shadow: 0 2px 4px #000;
+  white-space: normal;
+}
+.end-turn:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 5px var(--ink),
+    0 0 2.8rem rgb(240 120 80 / 0.8) !important;
+}
+.end-turn:disabled {
+  filter: grayscale(0.7) brightness(0.6);
+}
+/* The inspected unit: a dark plate beside the seal. */
+.hud-target {
+  align-items: center;
+}
+.unit-card {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--iron);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.75), transparent);
+}
+.unit-card[data-side='enemies'] {
+  border-left-color: var(--blood-hi);
+}
+
+/* Request #185: the log is the scroll button; closed, nothing shows. */
+.combat-log-panel:not([data-open='true']) {
+  visibility: hidden;
+}

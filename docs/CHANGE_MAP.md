@@ -396,7 +396,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - Regras `STATION_RULES`, `PROFESSION_STATIONS`, `stationFee` e receitas das estações (fim de `content/professions.ts`); mobília em `content/furniture.ts` (`FurnitureDef.station` em `items.ts`); à venda em `FURNITURE_SHOP` (`housing.ts`)
 - Servidor `professions.service.ts`: `stationsHere` (capital + mobília colocada na casa dessa capital), `stationFeeFor`, `payStation` (em `startJob` e `perform`), devolução em `settleJob`; BD `profession_jobs.fee_paid` (migração 0033)
-- Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `station-bar` e custo no botão (`ProfessionsPage.tsx`)
+- Contrato `ProfessionDto.station`, `ActivityDto.fee`; web `craft-station` (`professions.css`; era `station-bar`, nome que colidia com as estações da cidade, pedido #185) e custo no botão (`ProfessionsPage.tsx`)
 - **Profissão de crafting nova** = acrescentar a `PROFESSION_STATIONS`, uma estação em `furniture.ts`, a receita em `STATION_RECIPES` e à venda em `FURNITURE_SHOP`. Testes que fabricam usam `crafter()` (capital + ouro)
 
 ## Ícones dos tipos de dano e dos efeitos (pedido #177)
@@ -464,3 +464,26 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Estado **Pinned** (Reload & Pin): `STATUS_IDS` (shared), `STATUS_NAMES`/`STATUS_DESCRIPTIONS`/`statusEffectText` (`content/abilities.ts`), `BUDGET_RULES.status.pinned` (`balance.ts`), `moveUnit`/`addStatus` (`engine.ts`), `EffectIcon.tsx`, `combat-scene.ts` (`STATUS_COLORS`), pasta `content/effects/pinned/`. Campo `gainFocus` do dano: `AbilityEffect` + `describeEffects` (`abilities.ts`), `abilityValue` (`balance.ts`), motor
 - Armas da espada/besta: `content/items.ts` (`training_sword`, `light_crossbow`), `content/ability-power.ts`, `shared/ui/AbilityIcon.tsx`, `content/elements.ts` (Cleave e Piercing Bolt ficam para itens do Admin)
 - Simulação: `scripts/simulate-balance.ts` (`SIM=themes`, `THEME`), `scripts/balance/fuzz-combat.ts`
+
+## Aspeto de jogo no PC (pedido #185)
+
+- **Regra:** as palavras vão para os tooltips (`title`, cartões) e o ecrã mostra ícones e números grandes. A arte já decidida não se toca: retratos (`CharacterToken`), herói e monstros em ossos (`avatar/`), ícones pintados (`docs/ICONS.md`)
+- **Barra de baixo = dock de ícones com tecla:** `BottomNav` em `features/game/GameShell.tsx`; teclas em `features/game/nav-hotkeys.ts` (`NAV_HOTKEYS`, `navHotkey`: C, M, H, K, G); CSS `.game-nav`, `.nav-item`, `.nav-key`, `.nav-label` (nome ao passar o rato) em `game.css`. Teste `apps/web/test/nav-hotkeys.test.ts`. **Destino novo na barra** = entrada em `items` + tecla livre em `NAV_HOTKEYS` (não usar dígitos nem R)
+- **HUD de cima:** `hud/HudTop.tsx`. As palavras "Health", "Action points" e "gold" e o "N online · tick" só existem para leitores de ecrã (`sr-only`). O e2e verifica o tick com `toBeAttached`
+- **Cidade (`HomePage.tsx` + `game.css`):**
+  - nome em faixa ao centro (`.place-plate`), com a descrição e as coordenadas no `title`;
+  - objetivo e atividade como uma só linha clicável (`.next-step`, `.is-activity`, com `hint` curto);
+  - estações como medalhões redondos em arco (`.station-bar`, `.station-art`);
+  - chat recolhido num botão com a última frase (`HexChat`, `.hex-chat-folded`; o e2e abre-o com o botão "Chat")
+- **Combate (`CombatPage.tsx` + bloco "Request #185" no fim de `combat.css`):**
+  - Log e Abandon passam a botões redondos (`tb-ring-btn`; o `aria-label` mantém os nomes);
+  - temporizador redondo;
+  - a regra do reino mostra só o nome (o texto fica no `title`);
+  - intenções em medalhão (`.intent-card`);
+  - dano a caminho em número grande (`.incoming`);
+  - habilidades grandes sem nome por baixo (o nome está no tooltip `AbilityCard`);
+  - "End turn" redondo;
+  - o cartão do lado direito não mostra o próprio herói;
+  - o log fechado não mostra nada
+- **Ficha:** a ajuda do saco passou a `.help-dot` "?" (`EquipmentTab.tsx`, CSS em `global.css`)
+- **Congelar (motor):** `addStatus` e o início de ronda em `combat/engine.ts`. Uma ronda Frozen dá `stun_immune`; durante essa proteção o Chill pára em `freezeAtChill − 1` (A199). Teste em `game-core/test/positions-statuses.test.ts` ("no freeze-lock")

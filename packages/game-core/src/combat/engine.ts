@@ -350,9 +350,11 @@ function startRound(state: CombatState): void {
     if (u.stunned) {
       pushLog(state, { t: 'stunned', targetId: u.id });
       // Request #97 (C4): after a Stun, a round in which it cannot be stunned again.
-      if (hasStatus(u, 'stun')) {
+      // Request #185: a Frozen round too — otherwise three Chills a round freeze a
+      // hero for good (freeze-lock).
+      if (hasStatus(u, 'stun') || frozen) {
         removeStatus(u, 'stun');
-        u.statuses.push({ id: 'stun_immune', turns: 2, value: 0 });
+        if (!hasStatus(u, 'stun_immune')) u.statuses.push({ id: 'stun_immune', turns: 2, value: 0 });
       }
     }
     // Request #67: Chill — less Focus this round. Request #184: Haste — more.
@@ -748,7 +750,16 @@ function addStatus(
   pushLog(state, { t: 'status', targetId: target.id, status, turns });
   // Request #97 (C4): 3 Chill freezes the unit solid.
   const chill = statusOf(target, 'chill');
-  if (status === 'chill' && chill && chill.value >= COMBAT_RULES.freezeAtChill) {
+  // Request #185: not while Steadfast after a Stun or a Frozen round — the Chill
+  // then stops one short of freezing (it would otherwise take all the Focus).
+  if (status === 'chill' && chill && hasStatus(target, 'stun_immune'))
+    chill.value = Math.min(chill.value, COMBAT_RULES.freezeAtChill - 1);
+  if (
+    status === 'chill' &&
+    chill &&
+    chill.value >= COMBAT_RULES.freezeAtChill &&
+    !hasStatus(target, 'stun_immune')
+  ) {
     removeStatus(target, 'chill');
     target.statuses.push({
       id: 'frozen',

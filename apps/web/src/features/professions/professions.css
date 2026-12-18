@@ -833,7 +833,7 @@
 }
 
 /* Request #158: the station a craft needs. */
-.station-bar {
+.craft-station {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -843,15 +843,15 @@
   border-left: 3px solid #e0a43a;
   font-size: 0.9rem;
 }
-.station-bar .item-icon {
+.craft-station .item-icon {
   flex: none;
   width: 2.2rem;
   height: 2.2rem;
 }
-.station-bar[data-where='home'] {
+.craft-station[data-where='home'] {
   border-left-color: #7fcf79;
 }
-.station-bar[data-where='none'] {
+.craft-station[data-where='none'] {
   border-left-color: #d6503c;
   background: rgb(120 20 10 / 0.18);
 }

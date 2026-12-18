@@ -586,7 +586,7 @@ function ProfessionDetail({
           {/* Request #158: crafting happens at a station — the city's (paid) or yours at home. */}
           {p.station && (
             <div
-              className="station-bar"
+              className="craft-station"
               data-where={p.station.where ?? 'none'}
               data-testid="station"
             >

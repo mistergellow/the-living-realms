@@ -237,7 +237,9 @@ describe('Rifts', () => {
     expect(planned.combat!.plan).toHaveLength(0);
     expect(planned.combat!.log.some((l) => l.t === 'block')).toBe(true);
     const next = (await act(h, run.id, { type: 'ready' })).json() as RunDto;
-    expect(next.combat!.round).toBe(2);
+    // At least one round passes; an enemy Stun or Freeze on the hero skips the
+    // next round on its own (request #185: this made the test fail at random).
+    expect(next.combat!.round).toBeGreaterThanOrEqual(2);
     expect(next.combat!.log.some((l) => l.t === 'resolve')).toBe(true);
     expect(next.combat!.log.some((l) => l.t === 'ability' && l.actorId.startsWith('e:'))).toBe(
       true,
