@@ -79,9 +79,6 @@
     radial-gradient(ellipse 30% 18% at 30% 70%, rgb(141 138 120 / 0.06), transparent 70%),
     radial-gradient(ellipse 35% 15% at 70% 60%, rgb(141 138 120 / 0.05), transparent 70%);
 }
-:root .scene-dim {
-  background: linear-gradient(180deg, rgb(5 4 3 / 0.88), rgb(5 4 3 / 0.62) 50%, rgb(5 4 3 / 0.92));
-}
 :root .vignette {
   background:
     var(--grain), radial-gradient(ellipse at 50% 45%, transparent 40%, rgb(0 0 0 / 0.85) 100%);
@@ -90,9 +87,6 @@
 :root .embers i {
   background: #ffb050;
   box-shadow: 0 0 0.4rem 0.1rem rgb(208 100 30 / 0.7);
-}
-:root .screen-body {
-  background: transparent;
 }
 
 /* ---------- panels ---------- */
@@ -363,10 +357,6 @@
 }
 
 /* ---------- item slots: dark wells with an iron rim ---------- */
-:root .bag-cell,
-:root .equip-slot > * {
-  border-color: #2c251e;
-}
 /*
  * Request #73: every item is a painted tile — the owner's dark tile tinted by
  * the item's rarity, the iron frame with rivets, and the item's art on top,
@@ -403,12 +393,9 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 2;
   background: url('../../../../packages/game-core/src/content/items/_item_frame.png') center / 100%
     100%;
   pointer-events: none;
-}
-:root .item-icon::after {
   z-index: 1;
 }
 :root .item-icon > .item-art,
@@ -433,6 +420,7 @@
 /* The art may lean over the frame, never over the neighbouring cell. */
 :root .bag-cell,
 :root .equip-slot > * {
+  border-color: #2c251e;
   overflow: visible;
 }
 
@@ -441,6 +429,7 @@
  * share the height and scroll inside themselves when their content is long.
  */
 :root .screen-body {
+  background: transparent;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -751,6 +740,7 @@
   animation: none;
 }
 :root .scene-dim {
+  background: linear-gradient(180deg, rgb(5 4 3 / 0.88), rgb(5 4 3 / 0.62) 50%, rgb(5 4 3 / 0.92));
   transition: none;
 }
 /* A scrollbar that appears must not squeeze the page sideways. */

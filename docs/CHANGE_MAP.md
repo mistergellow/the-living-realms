@@ -472,6 +472,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - **Dicas flutuantes = `Tooltip`/`useHover`** (`shared/ui/Tooltip.tsx`); arrastar e largar itens em `features/items/drag.tsx`
 - Rotas carregadas a pedido: `page(() => import(...), 'Nome')` em `app/router.tsx` (cada página é um ficheiro JS à parte). **Página nova:** rota com `lazy: page(...)`
 - **CSS sempre carregado no início, por ordem** (pedido #179): `apps/web/src/app/styles.ts` importa todos os `.css` (primeiro os das features, depois `global.css`, `theme.css`, `game-feel.css`, `filters.css`) e é o primeiro import de `main.tsx`. **CSS novo** = acrescentar a `styles.ts`; `apps/web/test/styles.test.ts` falha se faltar. Sem isto, o CSS de uma página chegava depois do `theme.css` e as classes partilhadas (ex.: `.item-icon` em `sheet.css`) faltavam noutras páginas
+- **Um seletor, um bloco** (pedido #193): dentro de cada `.css`, um seletor aparece uma vez por `@media`. **Mudar um estilo** = procurar o seletor no ficheiro e mudar esse bloco, em vez de acrescentar outro mais abaixo (foi assim que a grelha do armazém ficou deformada, pedido #192). Ficaram de propósito em dois blocos 26 seletores, em que juntar mudaria qual regra ganha (sobretudo em `combat.css`). **Componente apagado** = apagar também as suas classes no `.css`
 
 ## Drops das Rifts (pedidos #171, #172)
 

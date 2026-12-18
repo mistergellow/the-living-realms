@@ -285,10 +285,6 @@
 .room-panel > * {
   pointer-events: auto;
 }
-.room-panel h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
 @media (max-width: 56.25em) {
   .explore-body {
     grid-template-columns: 1fr;

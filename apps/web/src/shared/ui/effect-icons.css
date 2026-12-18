@@ -18,10 +18,6 @@
     inset 0 0 6px color-mix(in srgb, var(--fx) 35%, transparent);
   cursor: help;
 }
-.fx-md {
-  width: 26px;
-  height: 26px;
-}
 .fx-sm {
   width: 20px;
   height: 20px;
@@ -172,8 +168,4 @@
 }
 .fx-tip.fx-tip-floating[data-below] {
   transform: translate(-50%, 0);
-}
-.fx-hover:hover > .fx-tip,
-.fx-hover:focus-within > .fx-tip {
-  display: none;
 }

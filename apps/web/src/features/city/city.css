@@ -83,7 +83,6 @@
 }
 .storage-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-3);
   min-height: 0;
   flex: 1;
@@ -96,11 +95,6 @@
 }
 .storage-pane > .btn {
   align-self: flex-end;
-}
-@media (max-width: 56.25em) {
-  .storage-cols {
-    grid-template-columns: 1fr;
-  }
 }
 .bag-cell[data-selected='true'] {
   border-color: var(--gold-1, #f3dc9a);
@@ -136,41 +130,11 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
 }
-
-/* Request #105: NPC craftsmen. */
-.npc-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-}
 .npc-artisan,
 [data-testid='npc-orders'],
 .city-healer {
   flex: none;
 }
-
-/* Request #107: craftsmen as icon grids; tap one to see what it takes. */
-.npc-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.npc-recipe {
-  position: relative;
-  width: 3.25rem;
-  height: 3.25rem;
-  padding: 0;
-  border: 1px solid #3a3027;
-  border-radius: 0.35rem;
-  background: #120e0b;
-  cursor: pointer;
-}
-.npc-recipe[aria-selected='true'] {
-  border-color: #e0b85a;
-  box-shadow: 0 0 0 2px rgb(224 184 90 / 0.4);
-}
-.npc-recipe .item-icon,
 .npc-input .item-icon,
 .npc-order .item-icon {
   width: 100%;
@@ -183,14 +147,6 @@
   font-size: 0.7rem;
   color: #fff;
   text-shadow: 0 1px 2px #000;
-}
-.npc-detail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid #2c251e;
 }
 .npc-inputs {
   display: inline-flex;
@@ -215,30 +171,9 @@
 .npc-input[data-missing='true'] b {
   color: #ff8f8f;
 }
-.npc-facts {
-  display: inline-flex;
-  gap: 0.75rem;
-  font-size: 0.85rem;
-}
-.npc-orders {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-.npc-order {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
 .npc-order > .item-icon {
   width: 2.4rem;
   height: 2.4rem;
-}
-.npc-facts > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  white-space: nowrap;
 }
 
 /* Request #109: the people on a hex. */
@@ -246,11 +181,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-}
-.npc-facts svg {
-  width: 0.95em;
-  height: 0.95em;
-  vertical-align: -0.1em;
 }
 
 /* Request #110: contracts and points of interest. */
@@ -335,14 +265,6 @@
   border-radius: 50%;
   background: #120e0b;
   border: 1px solid #9c7c46;
-}
-.npc-head {
-  align-items: center;
-}
-.npc-orders {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
-  gap: 0.6rem;
 }
 .npc-order {
   display: flex;
@@ -477,11 +399,6 @@
 }
 
 /* Request #131: grids that fit (no scrolling); the storage has pages. */
-.pane-fit {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
 .storage-pages {
   display: flex;
   gap: 0.3rem;
@@ -508,6 +425,9 @@
 }
 /* Cells as big as fit in the box (width AND height), never bigger than 4.4rem. */
 .pane-fit {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   container-type: size;
 }
 .pane-fit .bag-grid {
@@ -523,53 +443,10 @@
   justify-content: center;
   align-content: start;
 }
-
-/* Request #131: craftsmen list on the left, the chosen one on the right. */
-.artisans-layout {
-  display: grid;
-  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: start;
-}
-@media (max-width: 56em) {
-  .artisans-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.artisan-list {
-  display: grid;
-  gap: 0.25rem;
-}
-.artisan-pick {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: rgb(0 0 0 / 0.3);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-.artisan-pick .npc-portrait {
-  width: 2rem;
-  height: 2rem;
-  font-size: 0.85rem;
-}
-.artisan-pick span {
-  display: grid;
-  line-height: 1.15;
-}
-.artisan-pick small {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-.artisan-pick[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: rgb(208 145 47 / 0.12);
-}
 .npc-orders {
+  flex-wrap: wrap;
+  display: grid;
+  gap: 0.6rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 
@@ -621,21 +498,6 @@
 }
 .storage-elsewhere {
   margin: 0 0 0.3rem;
-}
-.upgrade-mat {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.85rem;
-}
-.upgrade-mat .item-icon,
-.upgrade-mat svg {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-.upgrade-mat .mat-min {
-  color: var(--rarity, var(--accent));
-  font-weight: 700;
 }
 .mat-warn-inline {
   color: #f0c77a;

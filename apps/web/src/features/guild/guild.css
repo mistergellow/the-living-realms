@@ -20,12 +20,6 @@
   height: 58%;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
 }
-.guild-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
 .guild-head .icon {
   width: 1em;
   height: 1em;
@@ -45,11 +39,6 @@
 }
 .emblem-choice[aria-checked='true'] {
   border-color: var(--accent);
-}
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
 }
 .guild .swatch {
   width: 1.8rem;
@@ -72,6 +61,9 @@
 
 /* Request #147: a tidy guild screen. */
 .guild-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 .guild-title {
@@ -112,12 +104,6 @@
 .guild-head-actions {
   display: flex;
   gap: 0.3rem;
-}
-.guild-tab {
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
 }
 .guild-pane {
   min-height: 0;

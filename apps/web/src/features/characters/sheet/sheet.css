@@ -12,18 +12,9 @@
   flex-direction: column;
   gap: var(--hud-gap);
 }
-.bag {
-  grid-area: bag;
-}
-.doll-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
 /* one equipment slot: square cell + caption */
 .equip-slot {
-  --cell: 4.4rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -139,11 +130,6 @@
 }
 
 /* the bag */
-.bag {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 .bag[data-accept='true'] {
   border-color: var(--accent);
 }
@@ -207,12 +193,6 @@ button.bag-cell:focus-visible {
 }
 
 /* attributes + combat stats side by side */
-.allocate {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
 
 /* drag ghost + tooltips */
 .drag-ghost {
@@ -260,8 +240,6 @@ button.bag-cell:focus-visible {
 }
 .tip-name {
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  color: var(--accent-strong);
 }
 .tip-name[data-kind='material'],
 .tip-name[data-kind='consumable'] {
@@ -307,21 +285,7 @@ button.bag-cell:focus-visible {
   text-transform: none;
   color: var(--text-faint);
 }
-.tip-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-.tip-chip {
-  font-size: 0.75rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 0.6rem;
-  border: 1px solid var(--border-strong);
-  background: rgb(255 255 255 / 0.05);
-}
 .tip-desc {
-  margin: 0;
-  color: var(--text-muted);
   font-size: 0.8rem;
 }
 .tip-quality {
@@ -336,8 +300,6 @@ button.bag-cell:focus-visible {
 }
 .tip-warn {
   margin: 0;
-  color: var(--danger);
-  font-size: 0.78rem;
   font-weight: 600;
 }
 
@@ -495,7 +457,6 @@ button.bag-cell:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr);
   gap: var(--hud-gap);
-  align-items: start;
 }
 .library {
   display: flex;
@@ -847,12 +808,6 @@ button.bag-cell:focus-visible {
 .bag-cell[data-extra='true'] {
   border-color: rgb(226 96 76 / 0.5);
 }
-.grid-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
 .split-backdrop {
   position: fixed;
   inset: 0;
@@ -917,16 +872,6 @@ button.bag-cell:focus-visible {
 .equip-slot {
   --cell: 3.5rem;
 }
-.bag {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.bag .bag-grid {
-  grid-template-columns: repeat(var(--cols), minmax(0, 4.4rem));
-  justify-content: center;
-}
 .sk-main {
   flex: 1;
   min-height: 0;
@@ -941,16 +886,19 @@ button.bag-cell:focus-visible {
   min-height: 0;
 }
 /* Item grids keep item-sized cells on wide panes (request #59). */
-.bag .bag-grid {
-  grid-template-columns: repeat(var(--cols), minmax(0, 4.4rem));
-  justify-content: center;
-}
 
 /* Request #64: the paperdoll and stats take the room; the 20-slot bag is a compact column. */
 .bag {
+  grid-area: bag;
+  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   width: 100%;
 }
 .bag .bag-grid {
+  justify-content: center;
   grid-template-columns: repeat(5, minmax(0, 4.6rem));
 }
 @media (max-width: 70em) {
@@ -1000,9 +948,6 @@ button.bag-cell:focus-visible {
 .sel-bar > .muted {
   flex: 1;
   min-width: 0;
-}
-.sel-bar[data-active='true'] {
-  background: rgb(208 145 47 / 0.08);
 }
 /* While dragging, the slots that take the item light up; the others fade. */
 .equip-slot[data-accept='false'] {
@@ -1140,10 +1085,6 @@ button.bag-cell:focus-visible {
 
 /* Request #131: no scrolling — the attribute picker on the sheet is compact
    (two columns, the explanations live in the attribute tooltips). */
-.allocate {
-  gap: 0.35rem;
-  margin-bottom: 0.4rem;
-}
 .allocate .field-hint {
   display: none;
 }

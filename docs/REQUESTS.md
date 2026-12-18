@@ -519,3 +519,22 @@ de mercado decente com search e tal. Filtros de valores, etc etc."
 **Ficheiros alterados:** `city.css`, `market.css`, `theme.css`, `professions/` (`ProfessionIcon.tsx`, `profession-glyphs.ts`, `ProfessionsPage.tsx`, `InspectPage.tsx`, `GatherPanel.tsx`, `professions.css`), `shared/art.ts`, `game-core/src/content/professions/*` (pastas), `scripts/icons.ts`, `docs/ICONS.md`, `docs/CHANGE_MAP.md`; testes `content-folders.test.ts`, `apps/web/test/profession-glyphs.test.ts`.
 
 **Estado:** feito. O mapa do mundo ficou como estava (os painéis já estavam no estilo do jogo).
+
+### #193 — 2026-12-18 — Juntar o CSS duplicado
+
+**Pedido:** "Juntar o CSS".
+
+**Feito** (só limpeza: o jogo deve ficar exatamente igual):
+- Retiradas 46 regras sem efeito: estilos de 13 classes que nenhum componente usa (artesãos antigos, `npc-*`, `price-tag`, `guild-tab`…) e blocos que ficaram vazios.
+- Retiradas 151 declarações que eram sempre anuladas por uma regra posterior do mesmo seletor.
+- Juntados 43 seletores repetidos num só bloco, dentro de cada ficheiro. Ficaram separados 26 casos em que juntar podia mudar qual regra ganha.
+- Total: 14 ficheiros de estilo, cerca de 440 linhas a menos.
+
+**Como foi verificado:**
+- O estilo calculado de todos os elementos de 20 ecrãs (início, mapa, herói, profissões, pessoas, mercado, armazém, cidade, guilda, casa, Rifts…) foi gravado antes e depois, e é igual; entre duas execuções iguais variam só a hora e um id interno.
+- A Rift e o combate também foram comparados; as diferenças são só de conteúdo aleatório (mapa e resultado dos golpes).
+- Lint, tipos, testes e os 18 testes no browser passam.
+
+**Ficheiros alterados:** os `.css` de `apps/web/src` (sheet, city, attributes, professions, hero, combat, rifts, rift-map, guild, global, theme, effect-icons…), `docs/CHANGE_MAP.md`.
+
+**Estado:** feito.
