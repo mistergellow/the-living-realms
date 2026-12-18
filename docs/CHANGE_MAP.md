@@ -486,4 +486,5 @@ dados (db + migração) → servidor → worker → web → testes → documenta
   - o cartão do lado direito não mostra o próprio herói;
   - o log fechado não mostra nada
 - **Ficha:** a ajuda do saco passou a `.help-dot` "?" (`EquipmentTab.tsx`, CSS em `global.css`)
+- **Cabeçalho de página:** `shared/ui/PageHeader.tsx`. Grelha de três colunas: Back, título ao centro e ações. O `lead` aparece dentro de `.page-help` (um "?" com `.page-lead` em tooltip). CSS em `theme.css` ("Every in-game page introduces itself")
 - **Congelar (motor):** `addStatus` e o início de ronda em `combat/engine.ts`. Uma ronda Frozen dá `stun_immune`; durante essa proteção o Chill pára em `freezeAtChill − 1` (A199). Teste em `game-core/test/positions-statuses.test.ts` ("no freeze-lock")

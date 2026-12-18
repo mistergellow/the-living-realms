@@ -5,6 +5,8 @@ import { BackButton } from './BackButton';
  * The head of every in-game page (request #69): the place's name in the
  * title face, one plain sentence on what you do here, and the page's own
  * actions on the right. Keeps every screen introducing itself the same way.
+ * Request #185: the title is a centred banner; the sentence waits behind a
+ * "?" (hover or focus) instead of a paragraph across the screen.
  */
 export function PageHeader({
   title,
@@ -27,9 +29,16 @@ export function PageHeader({
         <h1 className="page-title" data-testid={testId}>
           {title}
         </h1>
-        {lead && <p className="page-lead">{lead}</p>}
+        {lead && (
+          <span className="help-dot page-help" tabIndex={0} aria-label="About this place">
+            ?
+            <span className="page-lead" role="tooltip">
+              {lead}
+            </span>
+          </span>
+        )}
       </div>
-      {actions && <div className="page-head-actions">{actions}</div>}
+      <div className="page-head-actions">{actions}</div>
     </header>
   );
 }

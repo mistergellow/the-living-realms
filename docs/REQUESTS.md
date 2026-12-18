@@ -4154,8 +4154,35 @@ usavam silhuetas provisórias; no jogo ficam os retratos, os riggings e os
 - `apps/server/test/rifts.test.ts`
 - `e2e/foundation.spec.ts`
 
+**Passo 3 (pedido #186).** O cabeçalho comum de todas as páginas
+(`PageHeader`) mudou:
+- o título fica numa faixa ao centro, com Back à esquerda e as ações à
+  direita;
+- o parágrafo de explicação passou para trás de um "?" (aparece ao passar o
+  rato ou com o foco).
+
+Assim mudam de uma só vez as páginas Rifts, People, mercado, ofícios, guilda,
+armazém, casa e outras.
+
+O e2e de Rift esperava sempre Focus para o Riposte na ronda 2. Um Chill do
+Unmaker (inimigo aleatório) deixava só 1, por isso agora o teste espera por
+uma ronda com Focus suficiente.
+
 **Estado:** em curso. Falta:
-- passar o mesmo tratamento aos outros ecrãs (mapa do mundo, Rifts e portas,
-  People, mercado, ofícios, guilda);
+- o conteúdo de alguns ecrãs (lista de ofícios em texto, painéis do mapa do
+  mundo);
 - fazer a revisão e unificação do código (há muito CSS repetido entre
   `game.css`, `theme.css` e `global.css`).
+
+### #186 — 2026-12-18 — "Avança"; explorar o jogo e ver onde falha o game loop
+
+**Pedido:** "Está bom. Avança. Depois explora aí o jogo e vê onde falha. O
+loop do Slay the Spire é fixe. Este parece que tem pouco game loop."
+
+**Decisões:**
+- continuar o #185 noutros ecrãs (cabeçalho comum, ver o passo 3 do #185);
+- jogar o jogo como jogador e comparar o ciclo com o do Slay the Spire;
+- escrever o diagnóstico e propostas, sem decidir game design sozinho
+  (regra 4).
+
+**Estado:** em curso.

@@ -392,6 +392,14 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   // tile shows the rounds left, centred, and cannot be used again.
   await expect(page.getByText('Your turn')).toBeVisible({ timeout: 20_000 });
   const riposte = page.getByRole('button', { name: /^Riposte/ });
+  // A Chill from the enemies (random encounter) can leave too little Focus:
+  // wait for a round with enough of it.
+  for (let i = 0; i < 4 && !(await riposte.isEnabled()); i++) {
+    const round = await page.getByTestId('round').textContent();
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.getByTestId('round')).not.toHaveText(round ?? '', { timeout: 20_000 });
+    await expect(page.getByText('Your turn')).toBeVisible({ timeout: 20_000 });
+  }
   await riposte.click();
   await expect(page.getByTestId('combat-log')).toContainText('uses Riposte');
   await expect(riposte.getByTestId('slot-cooldown')).toHaveText('2');

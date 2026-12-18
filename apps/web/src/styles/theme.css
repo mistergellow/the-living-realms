@@ -591,28 +591,75 @@
  * Request #69 — layout and usability pass
  * ==================================================================== */
 
-/* Every in-game page introduces itself the same way (shared/ui/PageHeader). */
+/* Every in-game page introduces itself the same way (shared/ui/PageHeader).
+   Request #185: Back on the left, the title as a centred banner with a "?"
+   that holds the explanation, the page's own actions on the right. */
 .page-head {
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-4);
-  flex-wrap: wrap;
+}
+.page-head > .back-button {
+  justify-self: start;
 }
 .page-head-text {
-  flex: 1;
-  min-width: min(100%, 18rem);
+  grid-column: 2;
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 2.6rem;
+  background: radial-gradient(ellipse at 50% 55%, rgb(0 0 0 / 0.55), transparent 70%);
+}
+.page-head-text::before,
+.page-head-text::after {
+  content: '';
+  width: 2.2rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-2), transparent);
+}
+.page-head-text::before {
+  order: -1;
+}
+:root .page-head .page-title {
+  font-size: clamp(2rem, 2.8vw, 2.9rem);
+  white-space: nowrap;
+}
+.page-help {
+  position: relative;
+  order: 1;
+}
+.page-head-text::after {
+  order: 2;
 }
 .page-lead {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 26rem;
+  translate: -50% 0;
   margin: 0;
-  max-width: 62ch;
-  font-size: 1.02rem;
-  line-height: 1.45;
-  color: var(--text-muted);
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--glass-border-hi);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: 400 1rem/1.4 var(--font-body);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+}
+.page-help:is(:hover, :focus-visible, :focus-within) .page-lead {
+  opacity: 1;
+  visibility: visible;
 }
 .page-head-actions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: var(--space-2);
