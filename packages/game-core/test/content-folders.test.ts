@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_ELEMENTS, STATUS_IDS } from '@realms/shared';
+import { DAMAGE_ELEMENTS, ROOM_TYPES, STATUS_IDS } from '@realms/shared';
 import {
   getAbility,
   getItemDef,
@@ -79,6 +79,14 @@ describe('content folders (request #79)', () => {
       const [dir, name] = file.split('/').slice(-2);
       if (name!.endsWith('.png'))
         expect(name, file).toMatch(new RegExp(`^_(damage|effect)_icon_${dir}\\.png$`));
+    }
+  });
+
+  it('every Rift room type has its folder, and only those (request #186)', () => {
+    expect(folders('rooms').sort()).toEqual([...ROOM_TYPES].sort());
+    for (const file of walk(join(content, 'rooms'))) {
+      const [dir, name] = file.split('/').slice(-2);
+      if (name!.endsWith('.png')) expect(name, file).toMatch(new RegExp(`^_room_icon_${dir}\\.png$`));
     }
   });
 });

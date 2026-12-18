@@ -173,8 +173,9 @@ describe('Rifts', () => {
     expect(run.map.nodes.length).toBeGreaterThanOrEqual(10);
     expect(run.map.nodes.filter((n) => n.available).length).toBeGreaterThanOrEqual(2);
     expect(run.map.nodes.some((n) => n.type === 'secret')).toBe(false); // hidden until found
-    // Request #69: behind each door is unknown, except the boss lair.
-    expect(run.map.nodes.filter((n) => n.type !== null).map((n) => n.type)).toEqual(['boss']);
+    // Request #186: the whole map is visible — first row fights, one boss at the end.
+    expect(run.map.nodes.filter((n) => n.type === 'boss')).toHaveLength(1);
+    expect(run.map.nodes.filter((n) => n.available).every((n) => n.type === 'combat')).toBe(true);
     expect(run.party[0]).toMatchObject({ characterId: h.characterId, conditions: [] });
     const left = new Date(run.deadline!).getTime() - Date.now();
     expect(left).toBeGreaterThan(55_000);

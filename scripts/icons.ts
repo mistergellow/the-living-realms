@@ -9,7 +9,7 @@ import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ITEMS, type ItemDef } from '../packages/game-core/src/index.js';
-import { DAMAGE_ELEMENTS, STATUS_IDS } from '../packages/shared/src/index.js';
+import { DAMAGE_ELEMENTS, ROOM_TYPES, STATUS_IDS } from '../packages/shared/src/index.js';
 
 const content = fileURLToPath(new URL('../packages/game-core/src/content', import.meta.url));
 const onlyMissing = process.argv.includes('--missing');
@@ -98,6 +98,15 @@ print(
     name: e,
     art: files.get(`_damage_icon_${e}.png`) ?? null,
     target: `damage-types/${e}/_damage_icon_${e}.png`,
+  })),
+);
+print(
+  'Rift rooms',
+  ROOM_TYPES.map((t) => ({
+    id: t,
+    name: t,
+    art: files.get(`_room_icon_${t}.png`) ?? null,
+    target: `rooms/${t}/_room_icon_${t}.png`,
   })),
 );
 const intents = ['attack', 'ranged', 'magic', 'dodge', 'heal', 'summon', 'swap', 'buff', 'debuff'];

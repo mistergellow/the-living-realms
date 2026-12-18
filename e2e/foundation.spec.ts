@@ -361,10 +361,13 @@ test('Rift: map, live actions, block, end turn, enemy phase, abandon', async ({ 
   await expect(page.getByTestId('top-ap')).toHaveText(/^1\d\d\/120$/);
   await page.getByRole('button', { name: 'Enter solo' }).click();
   await expect(page).toHaveURL(/\/rifts\/runs\//);
-  // The Rift map: branching paths; the first row is always a fight.
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
-  await page.screenshot({ path: 'test-results/screens/06-rift-doors.png' });
-  await page.getByTestId('door').first().click();
+  // The Rift map (request #186): branching paths; the first row is always a fight.
+  await expect(page.getByTestId('rift-map')).toBeVisible();
+  // Request #186: the whole map is visible — every room shows its type.
+  await expect(page.locator('.map-room[data-type="boss"]')).toBeVisible();
+  await expect(page.getByTestId('map-room').first()).toHaveAttribute('data-type', 'combat');
+  await page.screenshot({ path: 'test-results/screens/06-rift-map.png' });
+  await page.getByTestId('map-room').first().click();
 
   // PvE turn (Slay the Spire): actions happen at once, then the enemies act.
   await expect(page.getByText('Your turn')).toBeVisible();
@@ -422,8 +425,8 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   await travel(page, name, 'rift');
   await page.goto('/rifts');
   await page.getByRole('button', { name: 'Enter solo' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
-  // Make every first room a treasure room (the doors do not say what is behind them).
+  await expect(page.getByTestId('rift-map')).toBeVisible();
+  // Make every first room a treasure room.
   const runId = page.url().split('/').pop()!;
   const { sql, close } = createDb(
     process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
@@ -434,7 +437,7 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   await sql`update rift_runs set state = ${JSON.stringify(state)}::jsonb where id = ${runId}`;
   await close();
   await page.reload();
-  await page.getByTestId('door').first().click();
+  await page.getByTestId('map-room').first().click();
   const outcome = page.getByTestId('room-outcome');
   await expect(outcome).toBeVisible();
   // The window and its button sit inside the screen (they once rendered off it).
@@ -442,7 +445,7 @@ test('rooms without a fight never lock the run, on a phone too (request #70)', a
   expect(box.y + box.height).toBeLessThanOrEqual(844);
   expect(box.y).toBeGreaterThanOrEqual(0);
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
+  await expect(page.getByTestId('rift-map')).toBeVisible();
   await expect(outcome).toHaveCount(0);
 });
 
@@ -495,9 +498,9 @@ test('friends + private lobby + group Rift with two players', async ({ browser }
   await a.getByRole('button', { name: 'Enter the Rift' }).click();
   await expect(a).toHaveURL(/\/rifts\/runs\//);
   await expect(b).toHaveURL(/\/rifts\/runs\//);
-  await a.getByTestId('door').first().click();
+  await a.getByTestId('map-room').first().click();
   await expect(a.getByText('Waiting for the others to vote')).toBeVisible();
-  await b.getByTestId('door').first().click();
+  await b.getByTestId('map-room').first().click();
   await expect(a.getByTestId('unit-party')).toHaveCount(2, { timeout: 10_000 });
   await expect(b.getByTestId('unit-party')).toHaveCount(2, { timeout: 10_000 });
 
@@ -756,15 +759,15 @@ test('screens fit every screen size', async ({ page }) => {
   await travel(page, name, 'rift');
   await page.goto('/rifts');
   await page.getByRole('button', { name: 'Enter solo' }).click();
-  await expect(page.getByTestId('rift-doors')).toBeVisible();
+  await expect(page.getByTestId('rift-map')).toBeVisible();
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await expect(page.getByTestId('rift-doors')).toBeVisible();
+    await expect(page.getByTestId('rift-map')).toBeVisible();
     await expectFitsViewport(page);
-    await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-rift-doors.png` });
+    await page.screenshot({ path: `test-results/screens/sizes/${vp.name}-rift-map.png` });
   }
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.getByTestId('door').first().click();
+  await page.getByTestId('map-room').first().click();
   await expect(page.getByText('Your turn')).toBeVisible();
   for (const vp of VIEWPORTS) {
     await page.setViewportSize({ width: vp.width, height: vp.height });

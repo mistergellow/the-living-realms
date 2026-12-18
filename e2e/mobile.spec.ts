@@ -67,7 +67,7 @@ test('a Rift fight on a phone keeps going (request #101)', async ({ page }) => {
   await enter.click();
   await page.getByRole('button', { name: 'Enter solo' }).click();
   await expect(page).toHaveURL(/\/rifts\/runs\//);
-  await page.getByTestId('door').first().tap();
+  await page.getByTestId('map-room').first().tap();
   const end = page.getByRole('button', { name: 'End turn' });
   await expect(end).toBeEnabled({ timeout: 15_000 });
 
@@ -93,7 +93,7 @@ test('a Rift fight on a phone keeps going (request #101)', async ({ page }) => {
   }
   if (await page.getByRole('heading', { name: 'Room cleared' }).isVisible()) {
     await page.getByRole('button', { name: 'Back to the map' }).tap();
-    await expect(page.getByTestId('rift-doors')).toBeVisible();
+    await expect(page.getByTestId('rift-map')).toBeVisible();
   } else if (await page.getByTestId('run-result').isVisible()) {
     // Nothing covers the result card's buttons.
     await page.getByRole('link', { name: 'Return home' }).tap();

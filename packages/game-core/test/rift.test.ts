@@ -279,17 +279,11 @@ describe('exploration run', () => {
     }
   });
 
-  it('players do not see what is behind a door until they go in (request #69)', () => {
+  it('players see the type of every room on the map, as in Slay the Spire (request #186)', () => {
     const s = createRun({ rift, party: [hero('a')], leaderId: 'a', seed: 21 });
     const dto = toMapDto(s);
-    for (const n of dto.nodes) {
-      const real = findNode(s.map, n.id)!.type;
-      expect(n.type).toBe(real === 'boss' || real === 'secret' ? real : null);
-    }
-    const first = availableRooms(s)[0]!;
-    s.visited.push(first);
-    s.currentId = first;
-    expect(toMapDto(s).nodes.find((n) => n.id === first)!.type).toBe(findNode(s.map, first)!.type);
+    expect(dto.nodes.length).toBeGreaterThan(5);
+    for (const n of dto.nodes) expect(n.type).toBe(findNode(s.map, n.id)!.type);
   });
 
   it('exploration conditions carry into the next fight', () => {

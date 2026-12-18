@@ -57,6 +57,13 @@ transparent background, 64×64 or larger. Shown next to the type's name on
 weapon and ability tooltips, ability cards, the combat readout, enemy
 weaknesses/resistances and armour that resists a type.
 
+## Rift rooms
+
+`rooms/<type>/_room_icon_<type>.png` for `combat`, `elite`, `campsite`,
+`event`, `loot`, `secret`, `boss` (request #186). Square PNG, transparent
+background, 128×128 or larger. Shown in the round room markers of the Rift
+map; until it exists, a drawn glyph in the room's colour.
+
 ## Combat effects
 
 `effects/<id>/_effect_icon_<id>.png` (request #177) for every status (`bleed`,

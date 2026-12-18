@@ -1,6 +1,6 @@
 /*
- * The Rift exploration screen (request #31; doors since request #69): party
- * on the left, a stone corridor with the doors you can take in the middle.
+ * The Rift exploration screen (request #31; the whole map again since
+ * request #186): party on the left, the branching map in the middle.
  */
 .explore {
   grid-template-rows: auto minmax(0, 1fr);
@@ -83,141 +83,189 @@
     radial-gradient(ellipse 60% 50% at 50% 60%, rgb(208 145 47 / 0.1), transparent 70%),
     linear-gradient(180deg, #0a0806 0%, #17120e 55%, #0b0806 56%, #050403 100%);
 }
-:root .doors-title {
-  font-family: var(--font-title);
-  font-weight: 800;
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--bone);
-  text-shadow:
-    0 2px 0 var(--ink),
-    0 0 1.4rem rgb(0 0 0 / 0.9);
-}
-.rift-doors {
+/* Request #186: the whole Rift map, Slay-the-Spire style, left to right. */
+.rift-map {
+  width: min(100%, 78rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  width: 100%;
+  gap: var(--space-3);
 }
-.doors {
-  display: flex;
-  justify-content: center;
-  gap: clamp(0.75rem, 3vw, 3rem);
-  width: 100%;
-}
-.door {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  width: clamp(8rem, 22vw, 16rem);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--bone);
-  font: inherit;
-  cursor: pointer;
-  text-align: center;
-}
-.door:disabled {
-  cursor: default;
-}
-.door-art {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 0.6rem 1rem rgb(0 0 0 / 0.9));
-  transition:
-    filter 0.2s,
-    transform 0.2s;
-}
-.door-leaf {
-  transform-origin: 24px 100px;
-  transition: transform 0.25s ease-out;
-}
-.door:hover:not(:disabled) .door-leaf,
-.door:focus-visible .door-leaf,
-.door[data-mine='true'] .door-leaf {
-  transform: scaleX(0.55);
-}
-.door:hover:not(:disabled) .door-art,
-.door:focus-visible .door-art {
-  filter: drop-shadow(0 0 1.2rem rgb(208 145 47 / 0.45)) drop-shadow(0 0.6rem 1rem rgb(0 0 0 / 0.9));
-  transform: translateY(-2px);
-}
-.door:focus-visible {
-  outline: none;
-}
-.door:focus-visible .door-name {
-  outline: 2px solid var(--torch-hi);
-  outline-offset: 3px;
-}
-.door[data-mine='true'] .door-art {
-  filter: drop-shadow(0 0 1.4rem rgb(208 145 47 / 0.7));
-}
-.door[data-known='boss'] .door-name {
-  color: #e47a62;
-}
-.door-name {
+.rift-map-depth {
   font-family: var(--font-title);
   font-weight: 800;
   font-size: 1.6rem;
-  line-height: 1;
+  color: var(--bone);
+  text-shadow: 0 2px 0 var(--ink);
 }
-.door-hint {
-  font-size: 0.88rem;
-  font-style: italic;
-  max-width: 12rem;
+.rift-map-board {
+  position: relative;
+  width: 100%;
+  height: min(62vh, 40rem);
+  border-radius: 1.2rem;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 50%, rgb(208 145 47 / 0.08), transparent 75%),
+    rgb(0 0 0 / 0.25);
+  box-shadow: inset 0 0 3rem rgb(0 0 0 / 0.8);
 }
-.door-votes {
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  color: var(--torch-hi);
+.rift-map-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.rift-path {
-  list-style: none;
-  margin: 0;
+.rift-map-edges line {
+  stroke: #6d5a40;
+  stroke-width: 2;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.rift-map-edges line[data-state='closed'] {
+  stroke: #2e261d;
+}
+.rift-map-edges line[data-state='walked'] {
+  stroke: var(--gold-2);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.rift-map-edges line[data-state='next'] {
+  stroke: #f3d9a0;
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  animation: map-march 0.9s linear infinite;
+}
+@keyframes map-march {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+.map-room {
+  position: absolute;
+  width: 3.6rem;
+  height: 3.6rem;
+  margin: -1.8rem 0 0 -1.8rem;
   padding: 0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35rem;
-}
-.path-step {
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 0.95rem;
-  background: #0a0806;
-  border: 1px solid #4b3f31;
+  border-radius: 50%;
+  border: 2px solid #4a3c2b;
+  background: radial-gradient(circle at 50% 40%, #2a2219, #0d0a07);
+  box-shadow: 0 0.3rem 0.8rem rgb(0 0 0 / 0.8);
+  cursor: default;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+.map-room[data-type='elite'],
+.map-room[data-type='boss'] {
+  width: 4.4rem;
+  height: 4.4rem;
+  margin: -2.2rem 0 0 -2.2rem;
+}
+.map-room[data-type='boss'] {
+  width: 6rem;
+  height: 6rem;
+  margin: -3rem 0 0 -3rem;
+  border-color: #8a2a1c;
+}
+.map-room[data-state='closed'] {
+  opacity: 0.3;
+  filter: grayscale(0.8);
+}
+.map-room[data-state='visited'] {
+  opacity: 0.55;
+  border-color: var(--gold-2);
+}
+.map-room[data-state='current'] {
+  border-color: var(--gold-2);
+  box-shadow:
+    0 0 0 0.35rem rgb(208 162 74 / 0.35),
+    0 0 1.6rem rgb(208 162 74 / 0.6);
+}
+.map-room[data-state='available'] {
+  cursor: pointer;
+  border-color: #f3d9a0;
+  animation: map-pulse 1.6s ease-in-out infinite;
+}
+.map-room[data-state='available']:hover,
+.map-room[data-state='available']:focus-visible,
+.map-room[data-mine='true'] {
+  transform: scale(1.18);
+  animation: none;
+  box-shadow:
+    0 0 0 0.3rem rgb(243 217 160 / 0.5),
+    0 0 2rem rgb(243 217 160 / 0.7);
+}
+.map-room:disabled[data-state='available'] {
+  cursor: default;
+  animation: none;
+}
+@keyframes map-pulse {
+  50% {
+    box-shadow:
+      0 0 0 0.3rem rgb(243 217 160 / 0.25),
+      0 0 1.4rem rgb(243 217 160 / 0.5);
+  }
+}
+.map-room .room-icon {
+  width: 62%;
+  height: 62%;
+}
+.map-room-votes {
+  position: absolute;
+  top: 100%;
+  margin-top: 0.3rem;
+  white-space: nowrap;
+  font-size: 0.8rem;
   color: var(--bone);
+  text-shadow: 0 1px 0 var(--ink);
 }
-.path-step[data-current='true'] {
-  border-color: var(--torch);
-  box-shadow: 0 0 0.6rem rgb(208 145 47 / 0.5);
+.room-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--room);
 }
-.path-step[data-kind='elite'],
-.path-step[data-kind='boss'] {
-  color: #e47a62;
+.room-icon img,
+.room-icon svg {
+  width: 100%;
+  height: 100%;
 }
-.path-depth {
-  margin-left: 0.5rem;
+.room-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--room) 45%, transparent));
+}
+.rift-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-family: var(--font-display);
   font-size: 0.9rem;
+  color: var(--bone);
+}
+.rift-map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 .map-hint {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 1rem;
   font-style: italic;
-  text-align: center;
-}
-.map-lore {
-  margin: 0;
-  max-width: 36rem;
-  text-align: center;
 }
 /* Room messages (errors, the search roll) float over the corridor; rooms
    themselves open as modals. */
@@ -259,15 +307,6 @@
   }
   .party-member {
     min-width: 12rem;
-  }
-  .doors-title {
-    font-size: 1.8rem;
-  }
-  .door-name {
-    font-size: 1.2rem;
-  }
-  .door-hint {
-    display: none;
   }
 }
 .approaches {

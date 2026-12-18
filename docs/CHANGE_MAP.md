@@ -275,6 +275,30 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Thorns do equipamento como estado visível: `shownStatuses` (`UnitChips.tsx`), usado em `StatusChips` e no cartão (`CombatPage.tsx`)
 - Testes: `game-core/test/affixes.test.ts` ("thorns hurt whoever hits the wearer")
 
+## Mapa da Rift visível (pedido #186, ADR-061)
+
+- **O que o jogador vê:** `toMapDto` (`rift/run.ts`) envia o tipo de todas as
+  salas. `MapNodeDto.type` deixou de poder ser `null` (`shared/combat.ts`).
+- **Desenho:** `rifts/RiftMap.tsx`, com `RoomIcon`, `ROOM_GLYPH` e
+  `reachableRooms`. O CSS está em `rifts/rift-map.css` (o antigo
+  `rift-doors.css`), carregado em `app/styles.ts`.
+- **Ecrã:** `RunPage.tsx`. As salas usam testid `rift-map`, e as que se podem
+  escolher têm `map-room`.
+- **Ícones de sala:**
+  - ficheiros `content/rooms/<tipo>/_room_icon_<tipo>.png`;
+  - código: `ROOM_ICON` em `shared/art.ts` e `scripts/icons.ts`;
+  - documentação: `docs/ICONS.md` e `content/rooms/README.md`;
+  - o teste `content-folders.test.ts` exige uma pasta por `ROOM_TYPES`.
+- **Textos das salas:** `ROOM_TYPE_INFO` (`content/rooms.ts`), usados na
+  legenda e nas tooltips.
+- **Testes:**
+  - `rift.test.ts`: "players see the type of every room…";
+  - `apps/server/test/rifts.test.ts`;
+  - e2e `foundation.spec.ts` e `mobile.spec.ts`.
+- **Novo tipo de sala:** acrescentar a `ROOM_TYPES` e criar a pasta em
+  `content/rooms/`. Também é preciso pôr o tipo em `ROOM_GLYPH` e em `ORDER`
+  (`RiftMap.tsx`).
+
 ## Página dos Rifts (pedido #122)
 
 - `RiftsPage.tsx`: só o Rift do hex + lobbies desse Rift (`LobbySummaryDto.riftId`, `lobbies.service.ts`); world boss e arena PvP em `WorldPage.tsx` (`WorldExtras`)
@@ -390,7 +414,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 ## Escolhas dos eventos das Rifts (pedidos #132, #157)
 
-- `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-doors.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
+- `describeEventEffects`, `eventEffectTone` (`content/events.ts`); vista `EventApproachView.onSuccess/onFailure/costs` (`shared/combat.ts`) montada em `rifts.service.ts`; cartões em `RunPage.tsx` (`.event-card`, `.approach[data-tone]`: good/mid/bad/safe/cost) com CSS em `rift-map.css`. **Efeito novo de evento** = acrescentar a `eventEffectTone` se puder magoar
 
 ## Estações de crafting (pedido #158, D165, A191)
 

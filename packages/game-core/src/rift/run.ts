@@ -1065,10 +1065,9 @@ export function toMapDto(s: RunState): MapDto {
       id: n.id,
       row: n.row,
       col: n.col,
-      type:
-        n.type === 'boss' || n.type === 'secret' || s.visited.includes(n.id) || s.currentId === n.id
-          ? n.type
-          : null,
+      // Request #186 (replaces D129): the whole map is visible, as in Slay
+      // the Spire — only secret rooms stay hidden until found.
+      type: n.type,
       visited: s.visited.includes(n.id),
       current: s.currentId === n.id,
       available: available.has(n.id),

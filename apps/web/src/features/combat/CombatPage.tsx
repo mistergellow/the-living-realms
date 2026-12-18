@@ -329,8 +329,7 @@ export function CombatScreen({
               <div className="panel stack end-card">
                 <h2>Room cleared</h2>
                 <p className="muted" style={{ margin: 0 }}>
-                  Your HP and Mana carry over. Fallen allies get back up with 1 HP. No drops here —
-                  the main rewards wait at the boss.
+                  Your HP and Mana carry over. Fallen allies get back up with 1 HP.
                 </p>
                 <button
                   className="btn btn-primary"

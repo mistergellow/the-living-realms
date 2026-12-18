@@ -14,8 +14,8 @@ import { CombatScreen } from '../combat/CombatPage';
 import '../combat/combat.css';
 import { LootList } from './LootList';
 import { EndOverlay } from './EndOverlay';
-import { RiftDoors } from './RiftDoors';
-import './rift-doors.css';
+import { RiftMap } from './RiftMap';
+import './rift-map.css';
 import { useAmbience } from '../../lib/audio';
 import { PortalIntro } from './PortalIntro';
 
@@ -205,10 +205,7 @@ function ExplorationScreen({
         </aside>
 
         <main className="map-area">
-          {run.phase === 'map' && run.status === 'active' && (
-            <h2 className="doors-title">Which way?</h2>
-          )}
-          <RiftDoors
+          <RiftMap
             map={run.map}
             votes={run.votes}
             nameOf={nameOf}
@@ -218,17 +215,17 @@ function ExplorationScreen({
           />
           {run.phase === 'map' && run.status === 'active' && (
             <p className="map-hint muted">
-              {myVote
-                ? active.length > 1
-                  ? 'Waiting for the others to vote…'
-                  : ''
-                : 'Pick a door. You will only know what waits behind it once you step through.'}
-            </p>
-          )}
-          {run.phase === 'map' && (
-            <p className="map-lore muted small">
-              Fights cost HP and Mana; monsters sometimes drop materials. What you find is kept only
-              if the party beats the boss. Campsites heal part of your HP and Mana.
+              {myVote && active.length > 1
+                ? 'Waiting for the others to vote…'
+                : 'Choose your path.'}
+              <span
+                className="help-dot"
+                tabIndex={0}
+                aria-label="About the Rift"
+                title="Fights cost HP and Mana; monsters sometimes drop materials. What you find is kept only if the party beats the boss. Campsites heal part of your HP and Mana. Elites are dangerous but lower the Threat."
+              >
+                ?
+              </span>
             </p>
           )}
         </main>
