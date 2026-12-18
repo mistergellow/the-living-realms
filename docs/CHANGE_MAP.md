@@ -205,14 +205,25 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 
 - `RIFT_SIZE_RULES`, `riftLength`, `mapTemplateForTier` (`content/rifts.ts`, usado em `siteRift`); `MapTemplate.maxCampsitesPerPath`, `maxOnAnyPath`, `validateMap` (`rift/map.ts`); testes `rift-size.test.ts`, `rifts.test.ts` (servidor)
 
-## Mercado de jogadores (pedido #63, D120)
+## Mercado de jogadores (pedidos #63 e #189, D120)
 
 - Regras: `MARKET_RULES` (`economy.ts`); ação `market` no hub (`locations.ts`, `HomePage.tsx`)
-- BD: `market_listings` (migração 0021; TRUNCATE em `helpers.ts`/`worker.test.ts`); eventos `market.listed`, `market.sold`
+- BD: `market_listings` (migração 0021; `price` por unidade desde a 0038) e `market_orders` (pedido #189, migração 0038). Ambas têm TRUNCATE em `helpers.ts` e `worker.test.ts`. Eventos: `market.listed`, `market.sold`, `market.wanted`, `market.filled`. Documentado em `DATABASE.md`
 - Servidor: `apps/server/src/modules/market/` (`market.service.ts`, `market.routes.ts` em `/api/characters/:id/market…`), registado em `app.ts`
-- Contrato: `packages/shared/src/market.ts` (`MarketDto`, `MarketListingDto`, esquemas)
-- Web: `Market` em `market/MarketPage.tsx` (página `/market`, CSS `market.css`), `useMarket`/`useMarketAction` (`city/api.ts`)
-- Testes: `apps/server/test/market.test.ts`, e2e "city storage"
+- **Contrato:** `packages/shared/src/market.ts`:
+  - DTOs `MarketDto`, `MarketListingDto` (`unitPrice`), `MarketOrderDto` e `MarketSearchDto`;
+  - `MARKET_CATEGORIES`, `MARKET_SORTS` e `marketSearchSchema`;
+  - esquemas das ações.
+- **Pesquisa e pedidos de compra (pedido #189):**
+  - regras puras em `game-core/src/market.ts`: `marketCategoryOf`, `marketItemMatches` e `marketSort`;
+  - `MARKET_RULES.maxOrders` e `pageSize` (`economy.ts`);
+  - servidor: `search`, `order`, `cancelOrder` e `fill` (`market.service.ts`); `giveToStorage` (`bag.ts`) entrega na cidade.
+- **Web:** `market/MarketPage.tsx` (abas Buy, Wanted e Sell), `MarketFilters.tsx`, `market/api.ts` (`useMarket`, `useMarketSearch`, `useMarketAction`) e CSS `market.css` (`mk-*`).
+- **Nova categoria:** juntar a `MARKET_CATEGORIES`, `marketCategoryOf` e `CATEGORY_LABELS` (`MarketFilters.tsx`).
+- **Testes:**
+  - `apps/server/test/market.test.ts`;
+  - `game-core/test/market.test.ts`;
+  - e2e "city storage".
 
 ## Itens com nome e classes de armadura (pedido #62, D119)
 

@@ -173,10 +173,22 @@ fields as `items` (rows move between the two tables).
 ### `market_listings`
 
 Player market (request #63): an item for sale in one city (`world_id`,
-`hex_q`, `hex_r`), by `seller_character_id`, for `price` gold (> 0). The item's
+`hex_q`, `hex_r`), by `seller_character_id`, for `price` gold per unit (> 0;
+request #189 — a stack can be bought in part). The item's
 fields (`item_def_id`, `quality`, `quantity`, `upgrade_level`, `grade`,
 `specials`, `rune_slots`, `source`) live here while it is listed; buying or
 taking it back moves it into a bag.
+
+### `market_orders`
+
+Buy orders, "Wanted" (request #189, migration 0038): a buyer
+(`buyer_character_id`) asks for `item_def_id` in one city (`world_id`,
+`hex_q`, `hex_r`) at `unit_price` gold (> 0), optionally of `min_grade` or
+better. `quantity` is what is still wanted (0 … `quantity_total`); the gold for
+it is held, taken from the buyer when the order is placed and given back on
+cancel. A seller in that city fills it from the bag: the gold goes to the
+seller, the items to the buyer's storage in that city. A filled order is
+deleted.
 
 ### `profession_jobs`
 

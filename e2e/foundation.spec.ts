@@ -633,12 +633,50 @@ test('city storage: grids, drag and drop, search, sort (requests #52, #59)', asy
   await page.screenshot({ path: 'test-results/screens/12d-artisan.png' });
   // Request #63: the player market — on its own page (request #166).
   await page.goto('/market');
+  // Request #189: tabs Buy / Wanted / Sell; sell from the bag at a price per unit.
+  await page.getByTestId('tab-sell').click();
   await page.getByTestId('market-bag').getByTestId('bag-item-fishing_rod').click();
   await page.getByLabel('Price in gold').fill('15');
   await page.getByRole('button', { name: 'Put up for sale' }).click();
   await expect(page.getByTestId('my-listings')).toContainText('Fishing Rod');
-  await expect(page.getByTestId('market-grid')).toBeVisible();
+  // It shows in Buy, found by search and category.
+  await page.getByTestId('tab-buy').click();
+  await page.getByLabel('Search the market').fill('rod');
+  await expect(
+    page.getByTestId('market-offer').filter({ has: page.getByText('You', { exact: true }) }),
+  ).toContainText('Fishing Rod');
+  await page.getByRole('radio', { name: 'Materials' }).click();
+  await expect(page.getByTestId('market-offer')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByTestId('market-offer').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/12c-market.png' });
+  // A buy order ("Wanted") holds the gold until someone fills it.
+  {
+    const { characters } = (await (await page.request.get('/api/characters')).json()) as {
+      characters: Array<{ id: string }>;
+    };
+    const { sql, close } = createDb(
+      process.env.TEST_DATABASE_URL ?? 'postgres://realms:realms@localhost:5432/living_realms_test',
+    );
+    await sql`update characters set gold = 50 where id = ${characters[0]!.id}`;
+    await close();
+    await page.reload();
+  }
+  await page.getByTestId('tab-wanted').click();
+  await page.getByRole('button', { name: 'Post a buy order' }).click();
+  await page.getByLabel('Find an item to ask for').fill('moss');
+  await page.getByRole('option', { name: /Rift Moss/ }).click();
+  const gold = Number((await page.getByTestId('market-gold').textContent())!.split(' ')[0]);
+  await page.getByLabel('Gold each').fill('1');
+  await page.getByRole('button', { name: 'Hold 1 gold and post' }).click();
+  await expect(
+    page.getByTestId('market-order').filter({ has: page.getByText('You', { exact: true }) }),
+  ).toContainText('Rift Moss');
+  await expect(page.getByTestId('market-gold')).toHaveText(`${gold - 1} gold`);
+  await page.screenshot({ path: 'test-results/screens/12e-market-wanted.png' });
+  await page.getByRole('button', { name: 'Cancel the order for Rift Moss' }).click();
+  await expect(page.getByTestId('market-gold')).toHaveText(`${gold} gold`);
+  await page.getByTestId('tab-sell').click();
   await page.getByRole('button', { name: 'Take back Fishing Rod' }).click();
   await expect(page.getByTestId('my-listings')).toHaveCount(0);
   // Request #54: the blacksmith shows what an upgrade changes (request #182: its own place).

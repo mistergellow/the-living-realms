@@ -184,6 +184,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D172 | Pedido #184 (revisão): **sem builds diretas** — sem papéis nem bónus de papel, apesar de haver skills "meio específicas"; **algumas skills sem recarga**; **equilibrar todas as skills** pela simulação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 2026-12-16 | `docs/SKILLS_REDESIGN.md` §3.1, §3.5, §6, §7                                                                                                     |
 | D173 | Pedido #186: **mapa da Rift inteiro visível** (anula a D129); **sem** recompensas à escolha nem eventos com trocas; **a derrota não dá nada**; direção **MMORPG**: o ciclo é o grind para fazer conteúdo mais difícil e ficar mais forte em PvP | 2026-12-18 | `toMapDto`, `RiftMap.tsx`, ADR-061 |
 | D174 | Pedido #188: os livros são raros **para haver comércio entre jogadores**; quer **muita troca**; sozinho é possível mas mais difícil | 2026-12-18 | `docs/GRIND.md` (G1) |
+| D175 | Pedido #189: **G1 revisto aprovado** (livros raros pelo comércio, pedidos de compra, via a solo lenta com Páginas de Tomo); começar pelo **Wanted** e por um **mercado decente com pesquisa e filtros** | 2026-12-18 | `market.service.ts`, `MarketPage.tsx`, `docs/GRIND.md` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -388,12 +389,16 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A197 | Skills e combate 2 (pedido #184)                                 | **8 lugares** de skills mantêm-se; recarga 0–5 rondas; **60 skills, 12 por grupo** (catálogo do `docs/SKILLS_REDESIGN.md` §4); COMBO +50 % e +1 Focus; golpe pesado ≥ 25 % da vida do alvo; treinadores 200 ouro × nº de skills de treinador já aprendidas, sem reputação mínima                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A198 | Força dos heróis com skills (pedido #184)                        | Com 8 skills, solo tier 1 sobe de ~53 % para ~70–85 % e um trio ganha o tier 5 em ~83–88 % (17 % sem skills). Os tiers continuam afinados **sem skills**. Decidir quanto mais forte deve ser um herói com skills e se os tiers 3–5 contam com elas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | A199 | Congelar não pode prender um herói (pedido #185)                 | Provisório. Uma ronda Frozen dá "Steadfast" (`stun_immune`), como o Stun. Enquanto dura, o Chill acumula só até 2 (um abaixo de congelar). Antes, três Chill por ronda (Drowned Thrall) congelavam o herói em todas as rondas até morrer. Confirmar se esta é a regra pretendida |
-| A205 | Livros pelo comércio (pedidos #187, #188, G1) | Proposta revista: os livros continuam raros e são a via principal pelo mercado; pedidos de compra ("Wanted") e o ecrã de skills mostra as ofertas; via a solo lenta com Páginas de Tomo presas ao herói (20 páginas = livro à escolha) |
+| A205 | ~~Aprovado → D175~~ Livros pelo comércio (pedidos #187, #188, G1) | Proposta revista: os livros continuam raros e são a via principal pelo mercado; pedidos de compra ("Wanted") e o ecrã de skills mostra as ofertas; via a solo lenta com Páginas de Tomo presas ao herói (20 páginas = livro à escolha) |
 | A206 | Escada de tiers (pedido #187, G2) | Proposta: o tier N+1 de um reino abre ao vencer o tier N |
 | A207 | Poder do herói (pedido #187, G3) | Proposta: um número (gear score) com upgrades, grau e níveis de skill; Rifts mostram o poder recomendado |
 | A208 | Materiais do reino nos upgrades (pedido #187, G4) | Proposta: +4 em diante pedem material do reino ligado ao tipo de dano; sem falha, custo a subir |
 | A209 | Primeira vitória do dia (pedido #187, G5) | Proposta: páginas e materiais ×2 na primeira vitória diária de cada tier |
 | A210 | PvP ranked (pedido #187, G6) | Proposta: temporadas, rating, sem normalização; recompensas só títulos e cosméticos |
+| A211 | Pedidos de compra por jogador (pedido #189) | Provisório: até 20 abertos (`MARKET_RULES.maxOrders`), em todas as cidades |
+| A212 | Pedidos de compra por cidade (pedido #189) | Provisório: como as ofertas (D120), um pedido só se satisfaz na sua cidade; os itens vão para o armazém do comprador nessa cidade; cancelar dá o ouro de volta em qualquer sítio |
+| A213 | Preço por unidade (pedido #189) | Provisório: as ofertas têm preço por unidade e compra-se parte de uma pilha; as ofertas antigas foram convertidas (preço ÷ quantidade) |
+| A214 | Sem encontro automático (pedido #189) | Provisório: uma oferta mais barata que um pedido não se vende sozinha; quem vende escolhe ("Sell now" no ecrã de venda) |
 
 ### #187 — 2026-12-18 — "Propõe tu o grind de equipamento e skills"
 
@@ -437,3 +442,43 @@ mais difícil."
 O mercado de hoje só tem ofertas de venda, e a troca é cara a cara.
 
 **Estado:** à espera das decisões do dono.
+
+### #189 — 2026-12-18 — G1 aprovado; "Wanted" no mercado e um mercado decente com pesquisa e filtros
+
+**Pedido:** "Aprovo o G1 revisto, começa pelo Wanted no mercado. E um sistema
+de mercado decente com search e tal. Filtros de valores, etc etc."
+
+**Decisões do dono:** o G1 revisto está aprovado (A205 → D175).
+
+**Valores e escolhas provisórios** (decisões em aberto A211–A214):
+- o mercado continua por cidade (D120), e os pedidos de compra também;
+- até 20 pedidos de compra abertos por jogador;
+- os preços passam a ser por unidade, e pode comprar-se parte de uma pilha
+  (as ofertas antigas foram convertidas);
+- não há encontro automático entre ofertas e pedidos: quem vende escolhe
+  vender a um pedido;
+- os itens de um pedido vão para o armazém do comprador nessa cidade.
+
+**Feito:**
+- **Servidor:**
+  - tabela `market_orders` (migração 0038), com o ouro do pedido retido;
+  - pesquisa por cidade com palavras, categoria (incluindo Skill Books),
+    raridade, preço mínimo e máximo, grau, upgrade, ordem e páginas;
+  - comprar ou vender parte de uma pilha;
+  - criar, cancelar e satisfazer pedidos (o grau mínimo é respeitado).
+- **Ecrã:** o mercado tem três abas:
+  - **Buy:** filtros à esquerda e ofertas em linhas, com quantidade e total;
+  - **Wanted:** pedidos com "Sell" se tiveres o item, e o filtro "Only what I
+    can sell"; para publicar, escolhe-se o item no catálogo e vê-se o preço
+    mais baixo à venda;
+  - **Sell:** o saco, o preço por unidade, a oferta mais baixa da cidade,
+    "Sell now" quando alguém pede esse item, e as tuas ofertas.
+- **Testes:** game-core `market.test.ts`; servidor `market.test.ts`, com
+  testes novos de compra parcial, pesquisa e pedidos; e2e "city storage".
+
+**Ainda não feito (G1):**
+- vender a um pedido a partir do saque da Rift;
+- mostrar as ofertas no ecrã de skills;
+- as Páginas de Tomo.
+
+**Estado:** feito (primeira parte do G1).

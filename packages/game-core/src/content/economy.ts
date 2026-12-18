@@ -46,6 +46,10 @@ export const MARKET_RULES = {
   maxListings: 20,
   /** Share of the price kept by the city (none for now). */
   feePct: 0,
+  /** Request #189: open buy orders ("Wanted") a player can have, in all cities. PROVISIONAL (A211). */
+  maxOrders: 20,
+  /** Request #189: search results per page. */
+  pageSize: 40,
 } as const;
 
 /** Request #59: the order "Sort" puts items in (by kind, then best first, then name). */
