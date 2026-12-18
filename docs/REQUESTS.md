@@ -387,3 +387,32 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A197 | Skills e combate 2 (pedido #184)                                 | **8 lugares** de skills mantêm-se; recarga 0–5 rondas; **60 skills, 12 por grupo** (catálogo do `docs/SKILLS_REDESIGN.md` §4); COMBO +50 % e +1 Focus; golpe pesado ≥ 25 % da vida do alvo; treinadores 200 ouro × nº de skills de treinador já aprendidas, sem reputação mínima                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A198 | Força dos heróis com skills (pedido #184)                        | Com 8 skills, solo tier 1 sobe de ~53 % para ~70–85 % e um trio ganha o tier 5 em ~83–88 % (17 % sem skills). Os tiers continuam afinados **sem skills**. Decidir quanto mais forte deve ser um herói com skills e se os tiers 3–5 contam com elas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | A199 | Congelar não pode prender um herói (pedido #185)                 | Provisório. Uma ronda Frozen dá "Steadfast" (`stun_immune`), como o Stun. Enquanto dura, o Chill acumula só até 2 (um abaixo de congelar). Antes, três Chill por ronda (Drowned Thrall) congelavam o herói em todas as rondas até morrer. Confirmar se esta é a regra pretendida |
+| A205 | Páginas de Tomo (pedido #187, G1) | Proposta: vitória dá páginas do reino (Elite 1, boss 3, ×tier); 5 páginas = livro de uma skill à escolha do reino; vendem-se no mercado |
+| A206 | Escada de tiers (pedido #187, G2) | Proposta: o tier N+1 de um reino abre ao vencer o tier N |
+| A207 | Poder do herói (pedido #187, G3) | Proposta: um número (gear score) com upgrades, grau e níveis de skill; Rifts mostram o poder recomendado |
+| A208 | Materiais do reino nos upgrades (pedido #187, G4) | Proposta: +4 em diante pedem material do reino ligado ao tipo de dano; sem falha, custo a subir |
+| A209 | Primeira vitória do dia (pedido #187, G5) | Proposta: páginas e materiais ×2 na primeira vitória diária de cada tier |
+| A210 | PvP ranked (pedido #187, G6) | Proposta: temporadas, rating, sem normalização; recompensas só títulos e cosméticos |
+
+### #187 — 2026-12-18 — "Propõe tu o grind de equipamento e skills"
+
+**Pedido:** propor o grind de MMORPG (D173) para o equipamento e as skills.
+
+**Feito:** a proposta está em [`GRIND.md`](GRIND.md). Nada está implementado.
+
+**Achado principal:** com as taxas de livros de hoje (D171), subir uma skill
+escolhida ao nível 2 custa cerca de 1000 vitórias T1 (200 no T5), e o nível
+10 custa cerca de 25 000. Na prática, as skills não sobem.
+
+**Propostas (decisões em aberto A205–A210):**
+
+| Proposta | O que é                                                          |
+| -------- | ---------------------------------------------------------------- |
+| G1       | Páginas de Tomo do reino, com o livro da skill à escolha         |
+| G2       | Tier seguinte desbloqueado ao vencer o anterior                  |
+| G3       | Poder do herói (gear score)                                      |
+| G4       | Materiais do reino nos upgrades +4 em diante                     |
+| G5       | Primeira vitória do dia de cada tier vale a dobrar               |
+| G6       | Arena ranked por temporadas, sem normalização                    |
+
+**Estado:** à espera das decisões do dono.
