@@ -227,8 +227,8 @@ function ExplorationScreen({
           )}
           {run.phase === 'map' && (
             <p className="map-lore muted small">
-              Fights cost HP and Mana and give no drops. The main rewards wait at the boss — arrive
-              with as much strength as you can. Campsites heal part of your HP and Mana.
+              Fights cost HP and Mana; monsters sometimes drop materials. What you find is kept only
+              if the party beats the boss. Campsites heal part of your HP and Mana.
             </p>
           )}
         </main>
