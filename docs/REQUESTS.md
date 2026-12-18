@@ -186,6 +186,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D174 | Pedido #188: os livros são raros **para haver comércio entre jogadores**; quer **muita troca**; sozinho é possível mas mais difícil | 2026-12-18 | `docs/GRIND.md` (G1) |
 | D175 | Pedido #189: **G1 revisto aprovado** (livros raros pelo comércio, pedidos de compra, via a solo lenta com Páginas de Tomo); começar pelo **Wanted** e por um **mercado decente com pesquisa e filtros** | 2026-12-18 | `market.service.ts`, `MarketPage.tsx`, `docs/GRIND.md` |
 | D176 | Pedido #190: **pedidos de compra** — até 20 abertos por jogador (A211); um pedido só se satisfaz na sua cidade e o item vai para o armazém do comprador lá, cancelar devolve o ouro em qualquer sítio (A212); **preço por unidade** nas ofertas (A213); **sem encontro automático** entre ofertas e pedidos, quem vende escolhe (A214) | 2026-12-18 | `economy.ts`, `market.service.ts`, `MarketPage.tsx` |
+| D177 | Pedido #191: **não há venda a pedidos a partir do saque da Rift**, nem aviso de "procurado" no saque. Com muitos jogadores seria uma loja instantânea que fura o mercado por cidade; o aviso seria uma pesquisa na base de dados por pouco interesse. Vende-se ao chegar à cidade | 2026-12-18 | `docs/GRIND.md` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -478,7 +479,7 @@ de mercado decente com search e tal. Filtros de valores, etc etc."
   testes novos de compra parcial, pesquisa e pedidos; e2e "city storage".
 
 **Ainda não feito (G1):**
-- vender a um pedido a partir do saque da Rift;
+- ~~vender a um pedido a partir do saque da Rift~~ (retirado: D177, pedido #191);
 - mostrar as ofertas no ecrã de skills;
 - as Páginas de Tomo.
 
@@ -491,5 +492,15 @@ de mercado decente com search e tal. Filtros de valores, etc etc."
 **Decisões do dono:** A211–A214 aprovadas como estavam → D176 (20 pedidos por jogador; pedidos por cidade com entrega no armazém; preço por unidade; sem encontro automático).
 
 **Ficheiros alterados:** `docs/REQUESTS.md` (sem mudanças de código: os valores já estavam implementados no pedido #189).
+
+**Estado:** feito.
+
+### #191 — 2026-12-18 — Sem venda a partir da Rift
+
+**Pedido:** "Vender a partir do rift é meio complicado porque havendo 10000 jogadores, vai haver sempre 1 que quer o item, nao?" e, sobre a alternativa de um aviso no saque: "Isso parece meio estranho, vai fazer um search na base de dados por algo com pouco interesse."
+
+**Decisões do dono:** retirar do G1 a venda a pedidos a partir do saque da Rift, sem aviso no saque → D177. Para vender a um pedido, leva-se o item à cidade.
+
+**Ficheiros alterados:** `docs/GRIND.md`, `docs/REQUESTS.md`.
 
 **Estado:** feito.

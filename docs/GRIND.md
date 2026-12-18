@@ -53,7 +53,8 @@ os livros que caem a todos vão parar ao mercado.
 - Já se podem vender no mercado e trocar cara a cara.
 - **Pedidos de compra no mercado ("Wanted").** Quem quer o livro de uma skill
   publica um pedido com preço e quantidade, e o ouro fica reservado. Quem
-  apanha esse livro vende-o com um clique, mesmo dentro do saque da Rift.
+  apanha esse livro leva-o à cidade do pedido e vende-o lá com um clique
+  (sem venda a partir do saque da Rift: D177).
   Assim, um livro que não serve a quem o apanha vale sempre ouro.
 - **O ecrã de skills mostra o mercado.** Cada skill mostra quantos livros há à
   venda e o preço mais baixo, e tem um botão para publicar um pedido. Aprender
