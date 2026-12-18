@@ -110,7 +110,7 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 ## Ícones dos itens (pedidos #73, #75, #177)
 
 - **Guia: `docs/ICONS.md`**; `pnpm icons` (`scripts/icons.ts`) lista cada item/tipo de dano/efeito, se tem imagem e onde pôr o PNG
-- Padrões de nomes: `apps/web/src/shared/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
+- Padrões de nomes: `apps/web/src/shared/art.ts` (`ITEM_ICON`, `ITEM_VARIANT`, `WEAPON_ICON`, `WEAPON_HAND`, `ABILITY_ICON`, `DAMAGE_ICON`, `EFFECT_ICON`, `ROOM_ICON`, `PROFESSION_ICON`) — **padrão novo = acrescentar aqui, em `docs/ICONS.md`, em `scripts/icons.ts` e no teste `content-folders.test.ts`**
 - Ordem de procura do ícone de um item: `paintedIconFor` em `apps/web/src/features/items/ItemIcon.tsx` (`_item_icon_<id>.png` em qualquer pasta de `content/items/**` → `_weapon_icon_<tipo>.png` → variantes `content/items/_variants/<helm|boots|belt|mask|book>_<n>.webp` por `variant(defId)`, capacetes/botas por peso em `BY_WEIGHT`, espaço → variante em `SLOT_VARIANT` → mobília `FurnitureIcon` → `GLYPHS`); `ItemIcon` (instância) e `DefIcon` (definição) partilham `ItemPicture`
 - Moldura/fundo: `content/items/_item_frame.png`, `_item_tile.png`; estilos `.item-icon` em `styles/theme.css` (`::before` = cor da raridade, `::after` = moldura)
 - **Item novo:** nada a fazer para o ícone (segue o tipo); imagem própria = `content/items/<grupo>/<id>/_item_icon_<id>.png`
@@ -179,7 +179,8 @@ dados (db + migração) → servidor → worker → web → testes → documenta
 - Header do jogo (pedido #84): `features/game/hud/HudTop.tsx` + `hud.css` (classes `tb-*`; NÃO usar `hud-*`, já usado no mapa do mundo), ligado em `GameShell.tsx`; fonte `Cormorant Garamond` (`main.tsx`, `--tb-face`); testids `self-name`, `connection-status` (escondido quando online), `top-reputation`, `top-gold`, `top-ap`, `world-tick`
 - Página do sítio (pedido #83; Professions saiu em #84): ações de `locationAt` viram estações (botões, testes e2e usam `getByRole('button')`); coisa nova num sítio = novo tipo em `Station` (`HomePage.tsx`)
 - Painel estilo PZ (pedido #81): `SkillsPanel.tsx` (tab Professions do `CharacterSheetPage.tsx`); `?p=<id>` abre a profissão em `ProfessionsPage.tsx`
-- **Profissão/atividade nova:** só dados em `content/professions.ts` (+ item novo em `MATERIALS`/`TOOLS` se precisar); mudar os 15 ids obriga a migração (como a 0016) e a `RENAMED_PROFESSIONS`
+- **Ícones das profissões (pedido #192):** pastas `game-core/src/content/professions/<id>/` (`_profession_icon_<id>.png`, README), `PROFESSION_ICON` (`shared/art.ts`), desenhos provisórios `PROFESSION_GLYPH` (`professions/profession-glyphs.ts`), `ProfessionIcon.tsx` (lista e cabeçalho em `ProfessionsPage.tsx`, cartões em `InspectPage.tsx`), CSS `.prof-icon`/`.prof-head`/`.rank-ladder` (`professions.css`); `scripts/icons.ts`, `docs/ICONS.md`; testes `content-folders.test.ts`, `apps/web/test/profession-glyphs.test.ts`
+- **Profissão/atividade nova:** só dados em `content/professions.ts` (+ pasta em `content/professions/<id>/` e desenho em `PROFESSION_GLYPH`) (+ item novo em `MATERIALS`/`TOOLS` se precisar); mudar os 15 ids obriga a migração (como a 0016) e a `RENAMED_PROFESSIONS`
 - **Tipo de ferramenta novo:** `ToolType`, `TOOL_TYPE_NAMES`, `TOOLS`, `STARTER_TOOLS`?, `BY_TOOL` (`ItemIcon.tsx`)
 - Testes: `game-core/test/professions.test.ts`, `game-core/test/world-systems.test.ts`, `apps/server/test/professions.test.ts` (+ `character-sheet`, `city`, `rifts` contam com as ferramentas na mochila), `e2e` ("professions")
 

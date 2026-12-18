@@ -504,3 +504,18 @@ de mercado decente com search e tal. Filtros de valores, etc etc."
 **Ficheiros alterados:** `docs/GRIND.md`, `docs/REQUESTS.md`.
 
 **Estado:** feito.
+
+### #192 — 2026-12-18 — Aspeto de jogo nos ecrãs que faltam
+
+**Pedido:** "Aspeto dos ecrãs" (continuar a tarefa do pedido #185: ecrãs que ainda parecem de browser).
+
+**Feito:**
+- **Armazém:** a grelha estava deformada (14 colunas de células com alturas diferentes). Duas regras antigas de `city.css` ganhavam à grelha que se ajusta à caixa; foram retiradas. Agora são 10 × 5 células quadradas.
+- **Mercado:** os filtros e os resultados deslizam por dentro e a página já não desliza toda; os resultados têm moldura como os filtros; o ouro passou para a direita dos separadores.
+- **Menus (selects) do jogo todo:** fonte do jogo e seta dourada, em vez do menu do browser (`theme.css`).
+- **Profissões:** cada profissão tem um ícone (desenho provisório; uma imagem pintada em `content/professions/<id>/` ganha, como nas salas da Rift); o ícone grande no cabeçalho; os ranks são losangos numa linha em vez de seis caixas de texto; o perfil de outro jogador é uma grelha de cartões pequenos.
+- **Texto corrigido:** "Travel to a river hex to fishing." → "Fishing needs a river hex. Travel to one on the world map."
+
+**Ficheiros alterados:** `city.css`, `market.css`, `theme.css`, `professions/` (`ProfessionIcon.tsx`, `profession-glyphs.ts`, `ProfessionsPage.tsx`, `InspectPage.tsx`, `GatherPanel.tsx`, `professions.css`), `shared/art.ts`, `game-core/src/content/professions/*` (pastas), `scripts/icons.ts`, `docs/ICONS.md`, `docs/CHANGE_MAP.md`; testes `content-folders.test.ts`, `apps/web/test/profession-glyphs.test.ts`.
+
+**Estado:** feito. O mapa do mundo ficou como estava (os painéis já estavam no estilo do jogo).

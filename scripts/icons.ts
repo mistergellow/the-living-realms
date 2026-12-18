@@ -8,7 +8,7 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ITEMS, type ItemDef } from '../packages/game-core/src/index.js';
+import { ITEMS, PROFESSIONS, type ItemDef } from '../packages/game-core/src/index.js';
 import { DAMAGE_ELEMENTS, ROOM_TYPES, STATUS_IDS } from '../packages/shared/src/index.js';
 
 const content = fileURLToPath(new URL('../packages/game-core/src/content', import.meta.url));
@@ -107,6 +107,15 @@ print(
     name: t,
     art: files.get(`_room_icon_${t}.png`) ?? null,
     target: `rooms/${t}/_room_icon_${t}.png`,
+  })),
+);
+print(
+  'Professions',
+  Object.values(PROFESSIONS).map((p) => ({
+    id: p.id,
+    name: p.name,
+    art: files.get(`_profession_icon_${p.id}.png`) ?? null,
+    target: `professions/${p.id}/_profession_icon_${p.id}.png`,
   })),
 );
 const intents = ['attack', 'ranged', 'magic', 'dodge', 'heal', 'summon', 'swap', 'buff', 'debuff'];

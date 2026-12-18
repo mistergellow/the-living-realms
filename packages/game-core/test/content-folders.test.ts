@@ -8,6 +8,7 @@ import {
   getItemDef,
   getSkill,
   getWeaponType,
+  PROFESSIONS,
   RETIRED_SKILLS,
   SKILLS,
 } from '../src/index.js';
@@ -86,7 +87,17 @@ describe('content folders (request #79)', () => {
     expect(folders('rooms').sort()).toEqual([...ROOM_TYPES].sort());
     for (const file of walk(join(content, 'rooms'))) {
       const [dir, name] = file.split('/').slice(-2);
-      if (name!.endsWith('.png')) expect(name, file).toMatch(new RegExp(`^_room_icon_${dir}\\.png$`));
+      if (name!.endsWith('.png'))
+        expect(name, file).toMatch(new RegExp(`^_room_icon_${dir}\\.png$`));
+    }
+  });
+
+  it('every profession has its folder, and only those (request #192)', () => {
+    expect(folders('professions').sort()).toEqual(Object.keys(PROFESSIONS).sort());
+    for (const file of walk(join(content, 'professions'))) {
+      const [dir, name] = file.split('/').slice(-2);
+      if (name!.endsWith('.png'))
+        expect(name, file).toMatch(new RegExp(`^_profession_icon_${dir}\\.png$`));
     }
   });
 });

@@ -27,22 +27,30 @@
 }
 
 /* Request #189: the market — filters on the left, results as rows. */
+/* Request #192: the market fills the screen; filters and results scroll inside. */
 .market {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-3);
   min-height: 0;
 }
 .mk-gold {
-  margin-right: var(--space-3);
+  order: 99;
+  margin-left: auto;
   font-size: 1.1rem;
 }
 .mk-layout {
   display: grid;
+  flex: 1;
   grid-template-columns: 15rem minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
   min-height: 0;
+}
+.mk-layout > * {
+  min-height: 0;
+  overflow-y: auto;
 }
 .mk-filters {
   display: flex;
@@ -110,6 +118,10 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--frame);
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.25);
 }
 .mk-head {
   display: flex;
@@ -276,9 +288,15 @@
 }
 .mk-sell {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
+  min-height: 0;
+}
+.mk-sell > * {
+  min-height: 0;
+  overflow-y: auto;
 }
 .mk-instant {
   display: flex;
@@ -299,6 +317,6 @@
 }
 /* The bag grid sizes its cells from its box (container query): give it a height. */
 .mk-sell .pane-fit {
-  flex: none;
-  height: 24rem;
+  flex: 1;
+  min-height: 12rem;
 }

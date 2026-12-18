@@ -27,6 +27,7 @@ import { useActiveCharacter } from '../characters/active-character';
 import { useCharacterSheet } from '../characters/api';
 import { DefIcon, ItemIcon } from '../items/ItemIcon';
 import { GatherPanel } from './GatherPanel';
+import { ProfessionIcon } from './ProfessionIcon';
 import { LootReveal } from './LootReveal';
 import {
   useCancelJob,
@@ -129,6 +130,7 @@ export function ProfessionsPanel({ characterId }: { characterId: string }) {
                   data-testid={`profession-${p.id}`}
                   onClick={() => setSelected(p.id)}
                 >
+                  <ProfessionIcon id={p.id} category={p.category} size="sm" />
                   <span>{p.name}</span>
                   <span className="prof-level" data-rank={p.rank}>
                     {p.rankName}
@@ -156,13 +158,18 @@ export function ProfessionsPanel({ characterId }: { characterId: string }) {
   );
 }
 
-/** Six pips, Novice → Grandmaster. */
-export function RankLadder({ rank }: { rank: number }) {
+/** Six pips on a track, Novice → Grandmaster (compact: pips only, names on hover). */
+export function RankLadder({ rank, compact = false }: { rank: number; compact?: boolean }) {
   return (
-    <ol className="rank-ladder" aria-label="Mastery ranks">
+    <ol className="rank-ladder" data-compact={compact} aria-label="Mastery ranks">
       {MASTERY_RANKS.map((r, i) => (
-        <li key={r} data-reached={i <= rank} data-current={i === rank}>
-          {MASTERY_RANK_NAMES[r]}
+        <li
+          key={r}
+          data-reached={i <= rank}
+          data-current={i === rank}
+          title={MASTERY_RANK_NAMES[r]}
+        >
+          <span>{MASTERY_RANK_NAMES[r]}</span>
         </li>
       ))}
     </ol>
@@ -493,12 +500,17 @@ function ProfessionDetail({
   return (
     <section className="panel stack prof-detail" data-testid="profession-detail">
       <header className="stack" style={{ gap: '0.35rem' }}>
-        <h2>
-          {p.name} <span className="muted">· {p.title}</span>
-        </h2>
-        <p className="muted" style={{ margin: 0 }}>
-          {p.description}
-        </p>
+        <div className="prof-head">
+          <ProfessionIcon id={p.id} category={p.category} size="lg" />
+          <div>
+            <h2>
+              {p.name} <span className="muted">· {p.title}</span>
+            </h2>
+            <p className="muted" style={{ margin: 0 }}>
+              {p.description}
+            </p>
+          </div>
+        </div>
         <RankLadder rank={p.rank} />
         <p style={{ margin: 0 }} data-testid="profession-level">
           <strong>{p.rankName}</strong>
