@@ -185,6 +185,7 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | D173 | Pedido #186: **mapa da Rift inteiro visível** (anula a D129); **sem** recompensas à escolha nem eventos com trocas; **a derrota não dá nada**; direção **MMORPG**: o ciclo é o grind para fazer conteúdo mais difícil e ficar mais forte em PvP | 2026-12-18 | `toMapDto`, `RiftMap.tsx`, ADR-061 |
 | D174 | Pedido #188: os livros são raros **para haver comércio entre jogadores**; quer **muita troca**; sozinho é possível mas mais difícil | 2026-12-18 | `docs/GRIND.md` (G1) |
 | D175 | Pedido #189: **G1 revisto aprovado** (livros raros pelo comércio, pedidos de compra, via a solo lenta com Páginas de Tomo); começar pelo **Wanted** e por um **mercado decente com pesquisa e filtros** | 2026-12-18 | `market.service.ts`, `MarketPage.tsx`, `docs/GRIND.md` |
+| D176 | Pedido #190: **pedidos de compra** — até 20 abertos por jogador (A211); um pedido só se satisfaz na sua cidade e o item vai para o armazém do comprador lá, cancelar devolve o ouro em qualquer sítio (A212); **preço por unidade** nas ofertas (A213); **sem encontro automático** entre ofertas e pedidos, quem vende escolhe (A214) | 2026-12-18 | `economy.ts`, `market.service.ts`, `MarketPage.tsx` |
 
 ## Decisões em aberto / valores provisórios (confirmar com o dono)
 
@@ -395,10 +396,10 @@ onde foi implementado. **Entradas mais recentes no fim.** Ver regras em
 | A208 | Materiais do reino nos upgrades (pedido #187, G4) | Proposta: +4 em diante pedem material do reino ligado ao tipo de dano; sem falha, custo a subir |
 | A209 | Primeira vitória do dia (pedido #187, G5) | Proposta: páginas e materiais ×2 na primeira vitória diária de cada tier |
 | A210 | PvP ranked (pedido #187, G6) | Proposta: temporadas, rating, sem normalização; recompensas só títulos e cosméticos |
-| A211 | Pedidos de compra por jogador (pedido #189) | Provisório: até 20 abertos (`MARKET_RULES.maxOrders`), em todas as cidades |
-| A212 | Pedidos de compra por cidade (pedido #189) | Provisório: como as ofertas (D120), um pedido só se satisfaz na sua cidade; os itens vão para o armazém do comprador nessa cidade; cancelar dá o ouro de volta em qualquer sítio |
-| A213 | Preço por unidade (pedido #189) | Provisório: as ofertas têm preço por unidade e compra-se parte de uma pilha; as ofertas antigas foram convertidas (preço ÷ quantidade) |
-| A214 | Sem encontro automático (pedido #189) | Provisório: uma oferta mais barata que um pedido não se vende sozinha; quem vende escolhe ("Sell now" no ecrã de venda) |
+| A211 | ~~Aprovado → D176~~ Pedidos de compra por jogador (pedido #189) | Provisório: até 20 abertos (`MARKET_RULES.maxOrders`), em todas as cidades |
+| A212 | ~~Aprovado → D176~~ Pedidos de compra por cidade (pedido #189) | Provisório: como as ofertas (D120), um pedido só se satisfaz na sua cidade; os itens vão para o armazém do comprador nessa cidade; cancelar dá o ouro de volta em qualquer sítio |
+| A213 | ~~Aprovado → D176~~ Preço por unidade (pedido #189) | Provisório: as ofertas têm preço por unidade e compra-se parte de uma pilha; as ofertas antigas foram convertidas (preço ÷ quantidade) |
+| A214 | ~~Aprovado → D176~~ Sem encontro automático (pedido #189) | Provisório: uma oferta mais barata que um pedido não se vende sozinha; quem vende escolhe ("Sell now" no ecrã de venda) |
 
 ### #187 — 2026-12-18 — "Propõe tu o grind de equipamento e skills"
 
@@ -482,3 +483,13 @@ de mercado decente com search e tal. Filtros de valores, etc etc."
 - as Páginas de Tomo.
 
 **Estado:** feito (primeira parte do G1).
+
+### #190 — 2026-12-18 — Confirmadas as escolhas do mercado (A211–A214)
+
+**Pedido:** "Confirmo A211 a A214".
+
+**Decisões do dono:** A211–A214 aprovadas como estavam → D176 (20 pedidos por jogador; pedidos por cidade com entrega no armazém; preço por unidade; sem encontro automático).
+
+**Ficheiros alterados:** `docs/REQUESTS.md` (sem mudanças de código: os valores já estavam implementados no pedido #189).
+
+**Estado:** feito.
